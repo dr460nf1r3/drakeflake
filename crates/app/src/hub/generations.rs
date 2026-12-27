@@ -55,6 +55,16 @@ pub enum GenerationAction {
 }
 
 impl GenerationAction {
+    const fn operation(&self) -> Operation {
+        match self {
+            Self::Compare => Operation::Compare,
+            Self::Delete => Operation::DeleteGeneration,
+            Self::Switch | Self::Test | Self::Boot | Self::Specialisation(_) => {
+                Operation::Generation
+            }
+        }
+    }
+
     pub const fn mode(&self) -> Option<Mode> {
         match self {
             Self::Compare | Self::Delete => None,
@@ -213,7 +223,7 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
         return Err(HubError::invalid(reason));
     }
 
-    hub.spawn_exclusive(Operation::Generation, move |run| {
+    hub.spawn_exclusive(action.operation(), move |run| {
         let activate = |mode| system.activate_generation(run, &generation, mode);
 
         match action {

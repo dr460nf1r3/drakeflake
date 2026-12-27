@@ -144,7 +144,7 @@ fn the_tree_lists_folders_and_values_without_templates() {
         ["boot", "enable", "services", "ssh", "enable", "port"]
     );
     assert_eq!(node("services.ssh.port").value, "2222");
-    assert!(node("services.ssh.port").user_set);
+    assert_eq!(node("services.ssh.port").set_by, "user");
     assert_eq!(node("services.ssh.enable").value, "false");
     assert_eq!(
         (

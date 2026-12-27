@@ -186,6 +186,19 @@ fn a_key_of_a_set_is_compared_by_itself() {
 }
 
 #[test]
+fn a_staged_value_is_not_set_yet() {
+    let mut setup = Setup::default();
+    setup.stage(shipped("battery"), &choices(&[]));
+
+    let state = |of: &Setup| of.outcome(shipped("battery"), &choices(&[])).rows[0].state;
+
+    assert_eq!(state(&setup), RowState::Staged);
+
+    setup.saved = setup.plan.clone();
+    assert_eq!(state(&setup), RowState::Fits);
+}
+
+#[test]
 fn a_rival_is_turned_off_only_on_request() {
     let setup = Setup::with(PROFILES, json!(true));
     let tlp = choices(&[("tool", "tlp")]);
@@ -332,7 +345,7 @@ fn a_package_of_a_home_is_added_and_removed() {
     assert!(setup.plan.home_packages[&UserName::from("alice")].contains("flatpak"));
     assert_eq!(
         setup.outcome(shipped("flathub"), &home).rows[1].state,
-        RowState::Fits
+        RowState::Staged
     );
 
     setup.remove("flathub");

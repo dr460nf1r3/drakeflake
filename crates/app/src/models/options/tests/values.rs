@@ -53,11 +53,13 @@ fn value_column_prefers_known_values_over_defaults() {
         info("a.broken", Some("1")),
         info("a.evaluated", Some("1")),
         info("a.failed", Some("1")),
+        info("a.module", Some("1")),
     ];
 
     let snapshot = r#"{
         "a.set": { "v": 7, "u": ["/etc/nixos/a.nix"] },
         "a.default": {},
+        "a.module": { "u": [], "m": true },
         "a.broken": { "v": { "_drakeflakeError": "boom" }, "u": ["/etc/nixos/a.nix"] }
     }"#;
 
@@ -79,11 +81,15 @@ fn value_column_prefers_known_values_over_defaults() {
         ("a.broken", ""),
         ("a.evaluated", "8"),
         ("a.failed", ""),
+        ("a.module", ""),
     ];
 
     for (name, expected) in cases {
         assert_eq!(value_of(&model, name), expected, "{name}");
     }
+
+    let module = model.index.get("a.module").unwrap();
+    assert_eq!(model.row_for(module).set_by, "module");
 
     let mut loading = OptionModel::default();
     loading.handle(OptionsMsg::Index(Arc::new(OptionIndex::from_entries(
@@ -112,8 +118,8 @@ fn rows_name_the_files_that_define_the_option() {
     assert_eq!(row("a.none").defined_in, "");
     assert_eq!(row("a.one").defined_in, "hosts/a.nix");
     assert_eq!(row("a.two").defined_in, "/etc/nixos/a.nix (+2)");
-    assert!(row("a.two").user_set);
-    assert!(!row("a.none").user_set);
+    assert_eq!(row("a.two").set_by, "user");
+    assert_eq!(row("a.none").set_by, "");
     assert!(
         row("a.<name>.x").read_only,
         "templated options are not settable"

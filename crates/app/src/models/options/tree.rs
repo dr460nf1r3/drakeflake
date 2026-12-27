@@ -94,13 +94,13 @@ impl OptionModel {
             };
 
             let value = self.value_text(info);
-            let user_set = self.row_values().is_user_set(&name);
+            let set_by = self.row_values().set_by(&name);
             let Some(node) = self.tree.nodes.get_mut(position) else {
                 continue;
             };
 
             node.value = value;
-            node.user_set = user_set;
+            set_by.clone_into(&mut node.set_by);
             let node = node.clone();
 
             if let Some(&row) = self.tree.shown_rows.get(&name)

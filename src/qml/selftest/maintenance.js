@@ -2,6 +2,12 @@
 
 function steps(test) {
     const keeper = (kind, end) => test.app.generationsModel.keepers.rows.find(row => row.kind === kind && row.path.endsWith(end));
+    const generation = {
+        id: 41,
+        date: 1766480000,
+        version: "26.05.20261220.abcdef1",
+        kernel: "6.18.2"
+    };
 
     return [
         {
@@ -208,15 +214,21 @@ function steps(test) {
             run: () => {
                 test.app.showSection("generations");
                 const page = test.app.pageStack.currentItem;
-                page.switchSheet.show({
-                    id: 41,
-                    date: 1766480000,
-                    version: "26.05.20261220.abcdef1",
-                    kernel: "6.18.2"
-                });
+                page.switchSheet.show(generation, "switch");
             },
             until: () => test.app.pageStack.currentItem.switchSheet.opened,
             then: () => test.shot("09g-switch-dialog"),
+            delay: 600
+        },
+        {
+            name: "testing a generation asks first",
+            run: () => {
+                const sheet = test.app.pageStack.currentItem.switchSheet;
+                sheet.close();
+                sheet.show(generation, "test");
+            },
+            until: () => test.app.pageStack.currentItem.switchSheet.opened,
+            then: () => test.shot("09g-test-dialog"),
             delay: 600
         },
         {

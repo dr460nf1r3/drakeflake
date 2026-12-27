@@ -17,12 +17,12 @@ use runs::RunState;
 use serde_json::{Value, json};
 use target::TargetState;
 
-use crate::hub::{Answer, CacheUse, Hub, Warning, apply};
+use crate::hub::{Answer, Attempt, CacheUse, Hub, Warning, apply};
 use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
-const API_VERSION: i32 = 84;
+const API_VERSION: i32 = 85;
 
 #[derive(Default)]
 pub struct SystemModel {
@@ -33,6 +33,7 @@ pub struct SystemModel {
     run: RunState,
     activities: Vec<String>,
     warnings: Vec<Warning>,
+    unapplied: Option<Attempt>,
     home_users: Vec<String>,
     home_user: Option<String>,
     home_check: HomeCheck,
@@ -80,6 +81,7 @@ impl SystemModel {
     qproperty!("activity", Read = activity, Notify = state_changed);
     qproperty!("busy", Read = busy, Notify = state_changed);
     qproperty!("warnings", Read = warnings, Notify = state_changed);
+    qproperty!("unapplied", Read = unapplied, Notify = state_changed);
     qproperty!("home_users", Read = home_users, Notify = state_changed);
     qproperty!("home_user", Read = home_user, Notify = state_changed);
     qproperty!("home_state", Read = home_state, Notify = state_changed);
@@ -168,6 +170,10 @@ impl SystemModel {
 
     pub fn warnings(&self) -> Value {
         json!(self.warnings)
+    }
+
+    pub fn unapplied(&self) -> String {
+        self.unapplied.map_or("", Attempt::as_str).to_owned()
     }
 
     pub fn home_users(&self) -> Value {

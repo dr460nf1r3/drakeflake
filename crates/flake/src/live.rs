@@ -289,6 +289,8 @@ fn live_packages_snapshot() {
         values_skip.list.len()
     );
     assert!(snapshot.contains_key("networking.hostName"));
+    assert!(snapshot["networking.hostName"].get("m").is_none());
+    assert!(snapshot.values().any(|option| option["m"] == true));
 }
 
 #[test]

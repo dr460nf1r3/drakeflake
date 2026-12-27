@@ -63,14 +63,15 @@ While the app still evaluates the current values, the count line adds
 
 Each row shows the option name, the start of its description and these tags:
 
-| Tag                            | Meaning                                          |
-| ------------------------------ | ------------------------------------------------ |
-| type, for example `boolean`    | The option's type                                |
-| `= …`                          | Its current value, once values are evaluated     |
-| **set in your configuration**  | Your own configuration sets it                   |
-| **managed**                    | The generated file sets it                       |
-| **staged** or **staged reset** | You have a change for it that is not applied yet |
-| **read-only**                  | It cannot be set                                 |
+| Tag                            | Meaning                                            |
+| ------------------------------ | -------------------------------------------------- |
+| type, for example `boolean`    | The option's type                                  |
+| `= …`                          | Its current value, once values are evaluated       |
+| **set in your configuration**  | Your own configuration sets it                     |
+| **set by a module**            | A module sets it. Open the option to see its value |
+| **managed**                    | The generated file sets it                         |
+| **staged** or **staged reset** | You have a change for it that is not applied yet   |
+| **read-only**                  | It cannot be set                                   |
 
 To re-evaluate options and values, click **Refresh** at the top.
 

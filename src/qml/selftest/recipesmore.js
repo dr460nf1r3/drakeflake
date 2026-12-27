@@ -108,7 +108,7 @@ function ssh(test) {
             then: () => {
                 const text = changes(test).preview();
                 test.check(text.includes(KEY), "the key is not in the file:\n" + text);
-                test.check(recipes(test).current.rows.some(row => row.name.endsWith(KEYS) && row.state === "fits"), "the key is not set: " + JSON.stringify(recipes(test).current.rows));
+                test.check(recipes(test).current.rows.some(row => row.name.endsWith(KEYS) && row.state === "staged"), "the key is not set: " + JSON.stringify(recipes(test).current.rows));
                 action(test, "recipeRemove").trigger();
             }
         },

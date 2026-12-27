@@ -1,5 +1,5 @@
 use core::str::FromStr;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 use drakeflake_render::OptionName;
@@ -16,6 +16,8 @@ struct RawEntry {
     value: Option<Value>,
     #[serde(default, rename = "u")]
     files: Lenient<Vec<Lenient<String>>>,
+    #[serde(default, rename = "m")]
+    by_module: bool,
     #[serde(flatten)]
     _rest: IgnoredAny,
 }
@@ -24,6 +26,7 @@ struct RawEntry {
 pub struct ValueSnapshot {
     values: HashMap<OptionName, Value>,
     user_files: HashMap<OptionName, Vec<String>>,
+    by_module: HashSet<OptionName>,
     entries: usize,
 }
 
@@ -43,6 +46,7 @@ impl FromStr for ValueSnapshot {
             let Some(RawEntry {
                 value,
                 files,
+                by_module,
                 _rest: _,
             }) = entry.valid()
             else {
@@ -56,6 +60,10 @@ impl FromStr for ValueSnapshot {
                 .into_iter()
                 .filter_map(Lenient::valid)
                 .collect();
+
+            if by_module {
+                snapshot.by_module.insert(name.clone());
+            }
 
             if !files.is_empty() {
                 snapshot.user_files.insert(name.clone(), files);
@@ -98,6 +106,12 @@ impl ValueSnapshot {
     #[must_use = "the lookup has no other effect"]
     pub fn is_user_set(&self, name: &OptionName) -> bool {
         self.user_files.contains_key(name)
+    }
+
+    /// Set by a module of NixOS or of an input. Its value was not evaluated.
+    #[must_use = "the lookup has no other effect"]
+    pub fn is_module_set(&self, name: &OptionName) -> bool {
+        self.by_module.contains(name)
     }
 
     #[must_use = "counting has no other effect"]

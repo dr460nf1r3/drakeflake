@@ -22,32 +22,32 @@ Tags mark three generations:
 
 ### Go back to an earlier generation
 
-Each generation that is not running has these buttons (**Boot** is offered for
+Each generation that is not running has these buttons (**Boot…** is offered for
 every generation that is not the default at boot):
 
 | Button         | What it does                                                                                                                                                                                                |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Compare**    | List what differs from the running system (packages added, removed and changed, and the size). This uses `nvd` when it is installed, otherwise `nix store diff-closures`. The result is in the **Console**. |
-| **Test**       | Run that generation until the next reboot.                                                                                                                                                                  |
-| **Boot**       | Make it the default from the next boot on.                                                                                                                                                                  |
+| **Test…**      | Run that generation until the next reboot. Asks first.                                                                                                                                                      |
+| **Boot…**      | Make it the default from the next boot on. Asks first.                                                                                                                                                      |
 | **Switch To…** | Both: run it now and make it the default. A dialog shows the date, version and kernel first. With nh this runs `nh os rollback --to` that generation.                                                       |
 
 To go back to an earlier system:
 
 1. Click **Compare** on the generation to see what would change.
-2. Click **Test** to try it until the next reboot, or **Switch To…**
+2. Click **Test…** to try it until the next reboot, or **Switch To…**
    and **Switch** to keep it.
 3. Enter your password when asked. The command shows no output and only
    reports how it ended. If it fails, the app shows what the command wrote.
 
-> **Warning:** **Test**, **Boot** and **Switch** change the running system or
+> **Warning:** **Test…**, **Boot…** and **Switch To…** change the running system or
 > the boot default and ask for your password. To undo, pick the generation you
 > came from the same way.
 
-**Test** and **Boot** (and **Switch To…** when nh is not installed) go through
+**Test…** and **Boot…** (and **Switch To…** when nh is not installed) go through
 the app's privileged helper, so they need the packaged app.
 
-After you activate a system with **Test**, the page notes that the running
+After you activate a system with **Test…**, the page notes that the running
 system is not one of the listed generations. The default generation replaces
 that system at the next boot.
 

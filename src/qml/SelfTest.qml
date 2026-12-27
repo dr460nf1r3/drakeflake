@@ -99,6 +99,8 @@ Item {
         }
     ])
     property bool started: false
+    // A picture is taken on the next frame, so the next step would change what it shows.
+    property int pendingShots: 0
 
     function log(text: string): void {
         console.warn("SELFTEST " + text);
@@ -139,7 +141,9 @@ Item {
             overview.versionHiddenForShot = themed;
 
         // One image pixel per point, so a Retina display gives the same size as any other.
+        test.pendingShots++;
         top.grabToImage(result => {
+            test.pendingShots--;
             bar.hiddenForShot = false;
             result.saveToFile(test.dir + "/" + name + ".png");
             test.log("screenshot " + name);
@@ -246,7 +250,7 @@ Item {
                 return;
             }
 
-            if (Date.now() < test.waitUntil)
+            if (Date.now() < test.waitUntil || test.pendingShots > 0)
                 return;
 
             if (!test.started) {

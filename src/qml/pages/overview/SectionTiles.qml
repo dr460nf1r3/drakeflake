@@ -19,6 +19,7 @@ ColumnLayout {
     readonly property var running: tiles.generations ? tiles.app.generationsModel.generations.find(generation => generation.running) || null : null
     readonly property int updates: tiles.app.inputsModel.inputs.filter(input => input.check && input.check.state === "available").length
     readonly property int staged: tiles.app.changeModel.count
+    readonly property bool unapplied: tiles.app.systemModel.unapplied.length > 0
     readonly property bool hasTarget: tiles.app.systemModel.target_error === ""
     readonly property var options: tiles.app.optionModel
     readonly property var packages: tiles.app.packageModel
@@ -128,7 +129,9 @@ ColumnLayout {
                 return qsTr("%1 ready to update").arg(tiles.pulls.waiting_count);
             return tiles.pulls.pulls.length > 0 ? qsTr("%1 tracked").arg(tiles.pulls.pulls.length) : qsTr("None tracked");
         case "changes":
-            return tiles.staged > 0 ? qsTr("%1 staged").arg(tiles.staged) : qsTr("Nothing staged");
+            if (tiles.staged > 0)
+                return qsTr("%1 staged").arg(tiles.staged);
+            return tiles.unapplied ? qsTr("Saved, not applied") : qsTr("Nothing staged");
         case "actions":
             return tiles.app.systemModel.capabilities.images ? qsTr("Images and test VM") : qsTr("Recommendations");
         case "fleet":
@@ -147,7 +150,7 @@ ColumnLayout {
         case "pulls":
             return tiles.pulls.waiting_count > 0;
         case "changes":
-            return tiles.staged > 0;
+            return tiles.staged > 0 || tiles.unapplied;
         default:
             return false;
         }

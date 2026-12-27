@@ -2,7 +2,7 @@ use crate::error::FlakeError;
 use crate::tree::OptionSource;
 
 /// Bump on every expression change, so cached results of an older app version are not reused.
-pub const EVAL_VERSION: u32 = 7;
+pub const EVAL_VERSION: u32 = 8;
 
 pub const UNDOCUMENTED: &str = "(This option's documentation could not be evaluated.)";
 

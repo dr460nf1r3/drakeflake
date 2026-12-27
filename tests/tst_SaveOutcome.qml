@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtTest
 
@@ -18,8 +20,16 @@ Item {
             property bool running: false
             property string operation: ""
             property string last_result: ""
+            property string unapplied: ""
 
             of: "SystemModel"
+        }
+        changeModel: FakeModel {
+            id: fakeChanges
+
+            property int count: 0
+
+            of: "ChangeModel"
         }
     }
 
@@ -51,6 +61,26 @@ Item {
             compare(message.result, "failed");
             message.actions.find(action => action.objectName === "saveConsole").trigger();
             compare(fakeApp.section, "log");
+        }
+
+        function test_theNextChangeEndsIt(): void {
+            const message = createTemporaryObject(messageComponent, root);
+            run("save", "ok");
+            verify(message.visible);
+            fakeChanges.count = 1;
+            compare(message.result, "");
+
+            run("save", "failed");
+            fakeChanges.count = 0;
+            compare(message.result, "");
+        }
+
+        function test_whatIsNotAppliedSaysMore(): void {
+            const message = createTemporaryObject(messageComponent, root);
+            run("save", "ok");
+            fakeSystem.unapplied = "saved";
+            verify(!message.visible);
+            fakeSystem.unapplied = "";
         }
 
         name: "SaveOutcome"

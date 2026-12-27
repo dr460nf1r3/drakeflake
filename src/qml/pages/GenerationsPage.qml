@@ -131,7 +131,7 @@ Kirigami.ScrollablePage {
                 padding: Kirigami.Units.largeSpacing
                 wrapMode: Text.Wrap
                 opacity: 0.75
-                text: !page.wholeSystem ? qsTr("Every switch to a changed home creates a generation. “Switch To…” goes back to an older one, “Compare” lists what differs from the home that is in use. Generations of the system are not listed here.") : qsTr("Every rebuild creates a generation. “Test” runs one until the next reboot, “Boot” makes it the default from the next boot on, “Switch To…” does both now. “Compare” lists what differs from the running system.")
+                text: !page.wholeSystem ? qsTr("Every switch to a changed home creates a generation. “Switch To…” goes back to an older one, “Compare” lists what differs from the home that is in use. Generations of the system are not listed here.") : qsTr("Every rebuild creates a generation. “Test…” runs one until the next reboot, “Boot…” makes it the default from the next boot on, “Switch To…” does both now. “Compare” lists what differs from the running system.")
             }
 
             RescueMessage {
@@ -250,13 +250,13 @@ Kirigami.ScrollablePage {
                         enabled: !page.system.running && !row.modelData.running
                         visible: !row.modelData.running && page.modes.includes("switch")
 
-                        onClicked: switchSheet.show(row.modelData)
+                        onClicked: switchSheet.show(row.modelData, "switch")
                     }
 
                     RowButton {
                         id: bootButton
 
-                        text: qsTr("Boot")
+                        text: qsTr("Boot…")
                         Controls.ToolTip.visible: bootButton.hovered || bootButton.visualFocus
                         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                         Controls.ToolTip.text: qsTr("Make it the default from the next boot on")
@@ -265,13 +265,13 @@ Kirigami.ScrollablePage {
                         enabled: !page.system.running && !row.modelData.current
                         visible: !row.modelData.current && page.modes.includes("boot")
 
-                        onClicked: page.act(row.modelData.id, "boot")
+                        onClicked: switchSheet.show(row.modelData, "boot")
                     }
 
                     RowButton {
                         id: testButton
 
-                        text: qsTr("Test")
+                        text: qsTr("Test…")
                         Controls.ToolTip.visible: testButton.hovered || testButton.visualFocus
                         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                         Controls.ToolTip.text: qsTr("Run it now, until the next reboot")
@@ -280,7 +280,7 @@ Kirigami.ScrollablePage {
                         enabled: !page.system.running && !row.modelData.running
                         visible: !row.modelData.running && page.modes.includes("test")
 
-                        onClicked: page.act(row.modelData.id, "test")
+                        onClicked: switchSheet.show(row.modelData, "test")
                     }
 
                     RowButton {

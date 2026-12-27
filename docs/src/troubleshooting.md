@@ -48,7 +48,7 @@ not exist or the flake does not evaluate.
 
 - The **Changes** page warns "Your configuration does not import … yet".
 - Applying stops with "Not rebuilding: the flake does not import …. Add it to
-  the imports of host "…" first (Save Only still works)."
+  the imports of host "…" first (Save only still works)."
 
 **Cause**
 

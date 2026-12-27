@@ -13,7 +13,7 @@ use super::operations::{Exclusive, Operation, Outcome};
 use super::preview::is_this_machine;
 use super::rescue::record;
 use super::system::System;
-use super::{Hub, HubError, InputsMsg, Mode};
+use super::{Hub, HubError, InputsMsg, Mode, unapplied};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
@@ -113,6 +113,7 @@ impl Exclusive {
     fn apply_and_commit(&self, target: &Target, dir: &Path, mode: Mode) -> Outcome {
         self.tell(GuidedMsg::At(Step::Apply));
         let applied = self.rebuild(target, mode);
+        unapplied::ended(self, target, mode, applied);
 
         if !applied.is_success() {
             return applied;

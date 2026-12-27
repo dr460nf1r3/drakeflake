@@ -84,6 +84,7 @@
     "running": "bool",
     "target_error": "string",
     "target_ready": "bool",
+    "unapplied": "string",
     "warnings": "json"
   },
   "signals": {

@@ -75,6 +75,7 @@ ignores:
   - crates/app/src/hub/impact.rs
   - crates/app/src/hub/lock.rs
   - crates/app/src/hub/rescue/record.rs
+  - crates/app/src/hub/unapplied.rs
   - crates/app/src/models/recorded.rs
   - crates/app/src/models/settings/tray.rs
   - crates/app/src/hub/integration.rs

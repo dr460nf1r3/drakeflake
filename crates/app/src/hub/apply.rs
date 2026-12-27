@@ -20,7 +20,7 @@ use super::rescue::record;
 use super::session::Session;
 use super::setup::ImportCheck;
 use super::system::module_kind;
-use super::{ChangesMsg, Hub, HubError, Mode, import, reload, target};
+use super::{ChangesMsg, Hub, HubError, Mode, import, reload, target, unapplied};
 use crate::hub::load;
 
 pub(super) struct Saved {
@@ -62,6 +62,7 @@ impl Exclusive {
             record::activated(self, &target, mode);
         }
 
+        unapplied::ended(self, &target, mode, outcome);
         outcome
     }
 
@@ -93,7 +94,9 @@ impl Exclusive {
 
         if let Ok(earlier) = earlier {
             let unbuilt = self.hub().operations().unbuilt();
-            unbuilt.note_saved(target, earlier);
+            unbuilt.note_saved(target, earlier.clone());
+
+            unapplied::saved(self, target, earlier, state, set.sets_own_options());
         }
 
         self.track_written(&written);
@@ -174,12 +177,12 @@ impl Exclusive {
                 return true;
             }
             ImportCheck::Missing => self.console().error(format!(
-                "Not rebuilding: the flake does not import {}. Add it to the imports of host \"{}\" first (Save Only still works).",
+                "Not rebuilding: the flake does not import {}. Add it to the imports of host \"{}\" first (Save only still works).",
                 path.display(),
                 target.host
             )),
             ImportCheck::Failed(error) => self.console().error(format!(
-                "Not rebuilding: no file of the flake names {} in its imports, and Nix cannot tell whether host \"{}\" uses it (Save Only still works):\n{error}",
+                "Not rebuilding: no file of the flake names {} in its imports, and Nix cannot tell whether host \"{}\" uses it (Save only still works):\n{error}",
                 path.display(),
                 target.host
             )),
@@ -230,6 +233,28 @@ pub fn start(hub: &Arc<Hub>, plan: ManagedState, mode: Mode) -> Result<(), HubEr
                 run.rebuild(target, mode)
             }
         })
+    })
+}
+
+pub fn take_back(hub: &Arc<Hub>, backup: PathBuf) -> Result<(), HubError> {
+    log::info!("taking back a save with {}", backup.display());
+
+    hub.spawn_exclusive(Operation::Restore, move |run| {
+        let saved = run
+            .session()
+            .managed_file()
+            .ok()
+            .and_then(|path| run.session().load_managed(&path).ok());
+
+        let outcome = run.run_restore(&backup);
+
+        if outcome.is_success()
+            && let Some(saved) = saved
+        {
+            run.mail().changes.post(ChangesMsg::TakenBack(saved));
+        }
+
+        outcome
     })
 }
 

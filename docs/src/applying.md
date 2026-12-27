@@ -5,7 +5,12 @@ your changes, preview the files they produce and apply them to your system.
 This page also covers the **Console**, git commits and the **History** page.
 
 The sidebar entry shows the number of pending changes, for example "Changes
-(3)". With nothing staged, the page says **Nothing staged**.
+(3)". With nothing staged, the page says **Nothing Staged**.
+
+Settings that are saved and not applied yet keep a banner on this page and on
+the **Overview**, also after a restart of the app. It goes away when you rebuild,
+when you put the earlier file back, or when the running system changes in
+another way. After a failed apply, the banner leads to the **Console**.
 
 ![The Changes page with seven pending changes](images/changes.png)
 
@@ -283,7 +288,7 @@ and when another command starts.
 - **Copy** copies the whole output.
 - **Clear** empties the console.
 - **Restore Previous File** appears after a failed apply. It puts the generated
-  file back as it was before.
+  file back as it was before and stages the changes again.
 
 ### Closing the window during a run
 

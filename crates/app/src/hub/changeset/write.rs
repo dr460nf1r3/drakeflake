@@ -11,7 +11,7 @@ use super::super::argv::{arg, echo};
 use super::super::commit::{PendingFile, commit_applied};
 use super::super::operations::{Exclusive, Outcome};
 use super::super::reload::{self, BeforeWrite};
-use super::super::{HubError, InputsMsg, Mode};
+use super::super::{HubError, InputsMsg, Mode, unapplied};
 use super::verdict::verify;
 use super::{
     Affects, ChangeSet, FileChange, Handover, InGit, LOCK_FILE, Progress, Verdict, inside, put,
@@ -117,6 +117,13 @@ impl Exclusive {
             });
 
         self.write_own(target, set)?;
+
+        if set.sets_own_options()
+            && let Ok(path) = self.session().managed_file()
+            && let Ok(settings) = self.session().load_managed(&path)
+        {
+            unapplied::saved(self, target, settings.clone(), &settings, true);
+        }
 
         let state = previous
             .as_ref()

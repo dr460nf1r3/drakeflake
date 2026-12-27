@@ -115,7 +115,7 @@ Kirigami.ScrollablePage {
             required property string type_name
             required property string kind
             required property string value
-            required property bool user_set
+            required property string set_by
             required property bool read_only
             required property bool has_entries
             readonly property string stagedState: {
@@ -175,9 +175,14 @@ Kirigami.ScrollablePage {
                         }
 
                         Tag {
-                            visible: row.user_set
+                            visible: row.set_by === "user"
                             text: qsTr("set in your configuration")
                             tone: "positive"
+                        }
+
+                        Tag {
+                            visible: row.set_by === "module"
+                            text: qsTr("set by a module")
                         }
 
                         Tag {

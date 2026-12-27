@@ -32,6 +32,8 @@ operations! {
     ReviewApply => "review-apply", Shown;
     Rebuild => "rebuild", Shown;
     Generation => "generation", Shown;
+    Compare => "compare", Shown;
+    DeleteGeneration => "delete-generation", Shown;
     Restore => "restore", Shown;
     Cleanup => "cleanup", Shown;
     UpdateLock => "update-lock", Shown;

@@ -128,7 +128,6 @@ Item {
         function init(): void {
             root.calls = [];
             root.staged = "";
-            fakeApp.section = "";
             fakeSystem.running = false;
             fakeCaches.loaded = true;
             fakeCaches.enabled = true;

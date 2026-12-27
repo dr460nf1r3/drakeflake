@@ -56,7 +56,7 @@ function optionGroup(key, title, more, model, query, kind, strip) {
     const items = found.rows.map(row => ({
                 title: strip(row.name),
                 subtitle: kind === "configured" && row.defined_in ? qsTr("Set in %1").arg(row.defined_in) : row.summary,
-                trailing: row.value,
+                trailing: row.value.length === 0 && row.set_by === "module" ? qsTr("set by a module") : row.value,
                 mono: true,
                 open: {
                     kind: kind,

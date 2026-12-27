@@ -10,6 +10,10 @@ function finished(operation) {
         return qsTr("The rebuild finished.");
     case "generation":
         return qsTr("The generation was changed.");
+    case "compare":
+        return qsTr("The comparison is done. Nothing was changed.");
+    case "delete-generation":
+        return qsTr("The generation was deleted.");
     case "restore":
         return qsTr("The earlier settings are back in your files.");
     case "cleanup":

@@ -244,7 +244,7 @@ impl SystemModel {
         };
 
         log::info!("restoring backup {}", backup.display());
-        let result = apply::restore(&self.hub, backup);
+        let result = apply::take_back(&self.hub, backup);
         if result.is_ok() {
             self.run.last_backup = None;
         }

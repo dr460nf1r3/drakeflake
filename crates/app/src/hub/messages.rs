@@ -102,6 +102,8 @@ pub enum ChangesMsg {
     Reset(Staged),
     Managed(Result<ManagedState, ManagedError>),
     Saved(ManagedState),
+    /// What the save that was taken back had written.
+    TakenBack(ManagedState),
     Pinned(super::pins::Pinned),
     Customised(PackageAttr, Customisation),
     FlakeModules(Vec<drakeflake_state::FlakeModule>),
@@ -196,6 +198,8 @@ pub enum SystemMsg {
         error: Option<String>,
     },
     Warnings(Vec<Warning>),
+    /// `None` when no saved setting waits to be applied.
+    Unapplied(Option<super::Attempt>),
     /// The new system runs until then, in seconds since the epoch, unless the user keeps it.
     GuardWaits(i64),
     /// An update moved every input it should.

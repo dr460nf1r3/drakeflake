@@ -44,6 +44,8 @@ pub struct ChangeModel {
     saved: StagedChanges,
     /// What the last `clear` dropped, for its undo.
     cleared: Option<StagedChanges>,
+    /// The last save of staged changes, for when it is taken back.
+    applied: Option<(ManagedState, StagedChanges)>,
     checks: HashMap<SettingName, Check>,
     rows: Vec<ChangeRow>,
     /// The file these edits are kept in. Unknown until the saved edits are restored, since a save

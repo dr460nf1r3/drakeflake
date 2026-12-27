@@ -27,6 +27,18 @@ function describe(name) {
             quit: qsTr("Quit while the generation is being changed?"),
             effect: qsTr("A switch that already started can leave some services on the old version.")
         };
+    case "compare":
+        return {
+            doing: qsTr("Comparing a generation…"),
+            quit: qsTr("Quit while a generation is being compared?"),
+            effect: qsTr("The comparison stops. Nothing changes.")
+        };
+    case "delete-generation":
+        return {
+            doing: qsTr("Deleting a generation…"),
+            quit: qsTr("Quit while a generation is being deleted?"),
+            effect: qsTr("The generation can already be gone.")
+        };
     case "restore":
         return {
             doing: qsTr("Restoring earlier settings…"),

@@ -102,6 +102,12 @@ Kirigami.ScrollablePage {
                 asks: true
             }
 
+            UnappliedMessage {
+                Layout.fillWidth: true
+                app: page.app
+                leadsToChanges: true
+            }
+
             NoSystemMessage {
                 Layout.fillWidth: true
                 app: page.app

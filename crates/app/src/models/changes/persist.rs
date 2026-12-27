@@ -107,8 +107,18 @@ impl ChangeModel {
                     plan.options.len(),
                     plan.packages.len()
                 );
+
+                if self.plan() == plan {
+                    self.applied = Some((plan.clone(), self.changes.clone()));
+                }
+
                 self.set_managed(plan);
                 self.impact.outdate();
+            }
+            ChangesMsg::TakenBack(saved) => {
+                if let Some((_, changes)) = self.applied.take().filter(|(plan, _)| *plan == saved) {
+                    self.merge_staged(changes);
+                }
             }
             ChangesMsg::Pinned(change) => self.stage_from_source(change),
             ChangesMsg::Customised(attr, custom) => self.stage_custom(&attr, custom),
@@ -137,6 +147,7 @@ impl ChangeModel {
         if staged == Staged::Drop {
             self.impact.forget();
             self.cleared = None;
+            self.applied = None;
             self.draft = None;
             log::debug!(
                 "system changed: dropping {} staged options, {} packages",

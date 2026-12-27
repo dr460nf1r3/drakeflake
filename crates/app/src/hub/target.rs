@@ -11,7 +11,7 @@ use super::scans::generations_of;
 use super::services::Services;
 use super::{
     CacheUse, Capabilities, ChangesMsg, GenerationsMsg, Hub, ManagedError, SystemMsg, TargetInfo,
-    Warning, WarningId, home_place, import,
+    Warning, WarningId, home_place, import, unapplied,
 };
 
 #[derive(Debug, Clone, Copy)]
@@ -211,10 +211,12 @@ fn announce(
     });
 
     let here = impact::is_here(nix, target);
+    let unapplied = unapplied::attempt(services, target);
     let generations = generations_of(Capabilities::selected(services.session));
 
     services.session.post_if_output_is(generation, epoch, || {
         services.mail.system.post(SystemMsg::Target(info));
+        services.mail.system.post(SystemMsg::Unapplied(unapplied));
         services
             .mail
             .generations

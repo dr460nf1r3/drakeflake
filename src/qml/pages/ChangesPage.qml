@@ -28,7 +28,6 @@ Kirigami.ScrollablePage {
     readonly property bool checksClear: Helpers.checksClear(page.changes)
     readonly property bool canApply: Helpers.canApply(page.app)
     readonly property var can: page.system.capabilities
-    readonly property bool canRebuild: page.can.rebuild.includes("switch")
     property string actionError: ""
     readonly property var tourAnchors: ({
             preview: previewAction,
@@ -197,6 +196,11 @@ Kirigami.ScrollablePage {
             app: page.app
         }
 
+        UnappliedMessage {
+            Layout.fillWidth: true
+            app: page.app
+        }
+
         SaveOutcome {
             Layout.fillWidth: true
             app: page.app
@@ -309,28 +313,14 @@ Kirigami.ScrollablePage {
             text: page.changes.count > 0 ? qsTr("Pending Changes (%1)").arg(page.changes.count) : qsTr("Pending Changes")
         }
 
-        Kirigami.PlaceholderMessage {
+        NothingStaged {
             Layout.fillWidth: true
             Layout.maximumWidth: Kirigami.Units.gridUnit * 40
             Layout.alignment: Qt.AlignHCenter
             visible: page.changes.count === 0
-            icon.name: "dialog-ok-apply"
-            text: qsTr("Nothing staged")
-            explanation: page.canRebuild ? qsTr("Change options or add packages. They collect here until you apply them. You can still rebuild, for example after an update of the inputs.") : qsTr("Change options or add packages. They collect here until you apply them.")
+            app: page.app
 
-            helpfulAction: Kirigami.Action {
-                objectName: "rebuildAction"
-                enabled: page.canRebuild && !page.system.running
-                text: qsTr("Rebuild and Switch")
-                icon.name: "run-build-install"
-
-                onTriggered: {
-                    page.actionError = page.system.rebuild("switch");
-
-                    if (page.actionError.length === 0)
-                        page.app.showSection("log");
-                }
-            }
+            onRefused: error => page.actionError = error
         }
 
         Repeater {

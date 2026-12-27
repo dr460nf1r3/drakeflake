@@ -199,6 +199,10 @@ impl ChangeSet {
         }
     }
 
+    pub(super) const fn sets_own_options(&self) -> bool {
+        !self.own.is_empty() && matches!(self.affects, Affects::Options(_))
+    }
+
     /// A project is only locked when it begins, since later changes leave its inputs alone.
     fn changes_inputs(&self) -> bool {
         self.flake_file()

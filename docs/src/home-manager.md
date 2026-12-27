@@ -115,7 +115,7 @@ On NixOS and nix-darwin, the configuration of the system comes first.
 - A change always applies to this home. There is no choice of a host and there
   are no specialisations.
 - Nothing asks for your password.
-- Images, the VM, **Test**, **Boot**, the safety timer and the **Impermanence**
+- Images, the VM, **Test…**, **Boot…**, the safety timer and the **Impermanence**
   page are not available.
 
 ### Apply

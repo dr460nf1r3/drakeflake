@@ -299,9 +299,9 @@
             "open": false,
             "option_count": 0,
             "read_only": false,
+            "set_by": "user",
             "summary": "The port.",
             "type_name": "16 bit unsigned integer; between 0 and 65535 (both inclusive)",
-            "user_set": true,
             "value": "80"
           }
         ],

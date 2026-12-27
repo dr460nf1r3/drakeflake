@@ -144,7 +144,7 @@ function battery(test) {
             until: () => isRead(test, "battery") && test.findChild(page(test), "question_tool") !== null,
             then: () => {
                 test.check(recipes(test).error === "", "battery: " + recipes(test).error);
-                test.check(row(test, PROFILES).state === "fits", "the staged value does not count: " + JSON.stringify(recipes(test).current.rows));
+                test.check(row(test, PROFILES).state === "staged", "the staged value does not count: " + JSON.stringify(recipes(test).current.rows));
                 answer(test, "tool", "tlp");
                 turnOn(test, "limit");
             },

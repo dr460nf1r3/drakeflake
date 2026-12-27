@@ -91,7 +91,7 @@ pub(super) fn act(hub: &Arc<Hub>, id: u32, action: &GenerationAction) -> Result<
     log::info!("generation {id} of the home: {action:?}");
 
     match action {
-        GenerationAction::Compare => hub.spawn_exclusive(Operation::Generation, move |run| {
+        GenerationAction::Compare => hub.spawn_exclusive(Operation::Compare, move |run| {
             run.compare_home(&profile, &generation)
         }),
         GenerationAction::Switch => hub.spawn_exclusive(Operation::Generation, move |run| {
@@ -100,7 +100,7 @@ pub(super) fn act(hub: &Arc<Hub>, id: u32, action: &GenerationAction) -> Result<
         GenerationAction::Delete if generation.current => Err(HubError::invalid(format!(
             "Generation {id} is in use, so it stays."
         ))),
-        GenerationAction::Delete => hub.spawn_exclusive(Operation::Generation, move |run| {
+        GenerationAction::Delete => hub.spawn_exclusive(Operation::DeleteGeneration, move |run| {
             run.delete_home(&profile, id)
         }),
         GenerationAction::Test | GenerationAction::Boot | GenerationAction::Specialisation(_) => {

@@ -85,6 +85,7 @@ pub mod test_support;
 #[cfg(test)]
 mod tests;
 pub mod try_package;
+mod unapplied;
 pub mod units;
 pub mod upgrade;
 mod values;
@@ -132,6 +133,7 @@ pub use secrets::{Declared, PlacedScope, PlacedSecret, SecretFile, SecretsMsg, S
 use services::Services;
 use session::Session;
 pub use system::HomeConflict;
+pub use unapplied::Attempt;
 pub use upgrade::{Basis, NewOptions, UpgradeMsg, UpgradeReport};
 pub use vulnerabilities::VulnerabilitiesMsg;
 

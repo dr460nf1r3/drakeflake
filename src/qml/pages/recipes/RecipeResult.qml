@@ -38,6 +38,7 @@ Card {
                     switch (card.setting.state) {
                     case "fits":
                         return "positive";
+                    case "staged":
                     case "expression":
                         return "warning";
                     case "set":
@@ -50,6 +51,8 @@ Card {
                     switch (card.setting.state) {
                     case "fits":
                         return card.isPackage ? qsTr("already added") : qsTr("already set");
+                    case "staged":
+                        return qsTr("staged");
                     case "kept":
                         return qsTr("not changed");
                     case "expression":

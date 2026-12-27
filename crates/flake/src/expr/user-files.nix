@@ -7,7 +7,12 @@
   filesOf = o:
     let r = builtins.tryEval (builtins.filter isUserFile (map toString (o.files or [ ]))); in
     if r.success then builtins.deepSeq r.value r.value else [ ];
+  byModule = o:
+    let r = builtins.tryEval ((o.highestPrio or 9999) < (lib.mkOptionDefault null).priority); in
+    r.success && r.value;
   # Only values the user defines are evaluated, since all of them take minutes and broken defaults force retries.
   entryOf = o:
     let u = filesOf o; in
-    { u = u; } // lib.optionalAttrs (u != [ ]) { v = valueAt o.loc; };
+    { u = u; }
+    // lib.optionalAttrs (u != [ ]) { v = valueAt o.loc; }
+    // lib.optionalAttrs (u == [ ] && byModule o) { m = true; };

@@ -27,7 +27,7 @@ pub struct OptionRow {
     pub type_name: String,
     pub kind: String,
     pub value: String,
-    pub user_set: bool,
+    pub set_by: String,
     pub read_only: bool,
     pub defined_in: String,
     pub label: String,
@@ -62,6 +62,19 @@ impl<'a> RowValues<'a> {
             .is_some_and(|snapshot| snapshot.is_user_set(name))
     }
 
+    pub(super) fn set_by(&self, name: &OptionName) -> &'static str {
+        if self.is_user_set(name) {
+            "user"
+        } else if self
+            .snapshot
+            .is_some_and(|snapshot| snapshot.is_module_set(name))
+        {
+            "module"
+        } else {
+            ""
+        }
+    }
+
     pub(super) fn user_files(&self, name: &OptionName) -> &'a [String] {
         self.snapshot
             .map_or(&[], |snapshot| snapshot.user_files(name))
@@ -77,7 +90,7 @@ impl<'a> RowValues<'a> {
 
     pub(super) fn value_text(&self, info: &OptionDecl) -> String {
         let undefined = self.snapshot.is_some()
-            && !self.is_user_set(&info.name)
+            && self.set_by(&info.name).is_empty()
             && !self.evaluated.contains_key(&info.name);
 
         match self.current_value(&info.name) {
@@ -97,7 +110,7 @@ impl<'a> RowValues<'a> {
             type_name: info.type_name.clone(),
             kind: OptionType::from(info.type_name.as_str()).kind(),
             value: self.value_text(info),
-            user_set: self.is_user_set(&info.name),
+            set_by: self.set_by(&info.name),
             read_only: info.read_only || info.templated,
             defined_in: match self.user_files(&info.name) {
                 [] => String::new(),
@@ -119,7 +132,7 @@ impl OptionRow {
             type_name,
             kind,
             value,
-            user_set,
+            set_by,
             read_only,
             defined_in,
         } = text;
@@ -130,7 +143,7 @@ impl OptionRow {
             type_name,
             kind: kind.to_owned(),
             value,
-            user_set,
+            set_by: set_by.to_owned(),
             read_only,
             defined_in,
             ..Self::default()

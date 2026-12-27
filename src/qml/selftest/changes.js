@@ -163,8 +163,15 @@ function apply(test) {
             skip: () => test.applyMode !== "save",
             run: () => {
                 test.check(test.app.section === "changes", "a save opened " + test.app.section);
-                test.check(test.findChild(test.app.sectionPages.changes, "saveOutcome").visible, "the page does not say how the save ended");
+                const page = test.app.sectionPages.changes;
+                test.check(["unappliedMessage", "saveOutcome"].some(name => test.findChild(page, name).visible), "the page does not say how the save ended");
+
                 test.shot("12b-saved");
+
+                if (!test.app.systemModel.capabilities.native)
+                    return;
+                test.check(test.app.systemModel.unapplied === "saved", "the save counts as applied: " + test.app.systemModel.unapplied);
+                test.check(test.findChild(page, "nothingStaged").unapplied, "the page looks as if everything was applied");
             }
         },
         {

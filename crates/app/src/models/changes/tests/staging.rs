@@ -7,7 +7,7 @@ use super::{model_with_managed, setting};
 use crate::hub::{ChangesMsg, HubError, ManagedError, Staged};
 use crate::models::changes::ChangeModel;
 
-fn stage(model: &mut ChangeModel, name: &str, input: &str, settings: Value) -> String {
+pub(super) fn stage(model: &mut ChangeModel, name: &str, input: &str, settings: Value) -> String {
     model.stage_setting(
         name.to_owned(),
         "signed integer".to_owned(),
@@ -121,35 +121,6 @@ fn packages_are_staged_and_unstaged() {
         (model.row_count(), state(&model, "git")),
         (0_i32, "managed".to_owned())
     );
-}
-
-#[test]
-fn an_undone_clear_keeps_what_was_staged_since() {
-    let mut model = model_with_managed();
-    stage(&mut model, "b.port", "80", Value::Null);
-    stage(&mut model, "c.port", "81", Value::Null);
-    model.clear();
-    stage(&mut model, "b.port", "90", Value::Null);
-
-    model.restore_cleared();
-    assert_eq!(model.staged_input("b.port".to_owned()), "90");
-    assert_eq!(model.staged_input("c.port".to_owned()), "81");
-
-    model.unstage("option:c.port".to_owned());
-    model.restore_cleared();
-    assert_eq!(model.option_state("c.port".to_owned()), "");
-}
-
-#[test]
-fn another_system_ends_the_undo() {
-    let mut model = model_with_managed();
-    stage(&mut model, "b.port", "80", Value::Null);
-    model.clear();
-
-    model.handle(ChangesMsg::Reset(Staged::Drop));
-    model.restore_cleared();
-
-    assert_eq!(model.row_count(), 0_i32);
 }
 
 #[test]

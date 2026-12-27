@@ -10,7 +10,7 @@ use super::operations::{Exclusive, Operation, Outcome};
 use super::pty::Visibility;
 use super::rescue::record;
 use super::system::System;
-use super::{Hub, HubError, Mode, find_program};
+use super::{Hub, HubError, Mode, find_program, unapplied};
 
 pub(super) const ACTIVATING: &str = "Activating the system (asks for administrator rights)…";
 
@@ -184,6 +184,7 @@ pub fn start(hub: &Arc<Hub>, mode: Mode) -> Result<(), HubError> {
             record::activated(run, &target, mode);
         }
 
+        unapplied::ended(run, &target, mode, outcome);
         outcome
     })
 }

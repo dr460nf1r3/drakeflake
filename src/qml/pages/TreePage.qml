@@ -230,7 +230,7 @@ Kirigami.Page {
                 required property bool has_children
                 required property int option_count
                 required property string value
-                required property bool user_set
+                required property string set_by
                 required property string summary
                 required property int depth
                 required property bool open
@@ -320,9 +320,15 @@ Kirigami.Page {
                             }
 
                             Tag {
-                                visible: node.user_set
+                                visible: node.set_by === "user"
                                 text: qsTr("set in your configuration")
                                 tone: "positive"
+                            }
+
+                            Tag {
+                                objectName: "moduleTag"
+                                visible: node.set_by === "module"
+                                text: qsTr("set by a module")
                             }
                         }
                     }

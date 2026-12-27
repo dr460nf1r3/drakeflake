@@ -26,7 +26,8 @@ pub struct OptionText {
     pub type_name: String,
     pub kind: &'static str,
     pub value: String,
-    pub user_set: bool,
+    /// `user`, `module`, or empty for a default.
+    pub set_by: &'static str,
     pub read_only: bool,
     pub defined_in: String,
 }

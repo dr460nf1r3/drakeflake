@@ -52,6 +52,8 @@ pub enum RowKind {
 pub enum RowState {
     /// Nothing to do.
     Fits,
+    /// Fits because of a change that is not saved yet.
+    Staged,
     Set,
     /// The user keeps the present value.
     Kept,
@@ -191,6 +193,7 @@ impl Outcome {
             });
 
         let state = match (fits, kept, in_expression) {
+            (true, _, _) if planned != config.saved.options.get(name) => RowState::Staged,
             (true, _, _) => RowState::Fits,
             (false, true, _) => RowState::Kept,
             (false, false, true) => RowState::Expression,
@@ -266,7 +269,11 @@ impl Outcome {
             name: attr.to_string(),
             now: String::new(),
             then: String::new(),
-            state: if fits { RowState::Fits } else { RowState::Set },
+            state: match (fits, planned && !is_in(config.saved)) {
+                (true, true) => RowState::Staged,
+                (true, false) => RowState::Fits,
+                (false, _) => RowState::Set,
+            },
             files: Vec::new(),
             keepable: false,
         });

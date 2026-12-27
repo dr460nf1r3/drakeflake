@@ -119,7 +119,7 @@ its section. Most tiles describe the section in a few words. These show its stat
 | **Upgrade Assistant** | How many settings must change for the newest inputs. A click opens the [Upgrade Assistant](upgrade.md) and starts that check if it has not run yet. |
 | **Pull Requests**     | The number of [tracked pull requests](pull-requests.md), or how many only wait for an update of the input                                           |
 | **Fleet**             | How many nodes need a look. Only for a flake with a [colmena hive](fleet.md).                                                                       |
-| **Changes**           | The number of staged changes, or **Nothing staged**                                                                                                 |
+| **Changes**           | The number of staged changes, **Saved, not applied**, or **Nothing staged**                                                                         |
 
 While options and packages are still loading, their tiles show a spinner. The
 **Inputs**, **Upgrade Assistant**, **Pull Requests** and **Changes** tiles are
