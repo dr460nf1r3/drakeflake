@@ -4,6 +4,72 @@
 
 All notable changes to DrakeFlake.
 
+## [1.2.0] - 2026-12-27
+
+### Bug fixes
+
+- _(ui)_ Drop the highlight when a search replaces the picked row
+- _(tray)_ Give every menu entry an icon
+- Correct what a review of the whole app found
+- _(selftest)_ Give the fixture scripts a shebang
+- _(helper)_ Refuse folders of root that a group can write to
+- End cancelled requests and forget data of the old flake
+- _(ci)_ Format all files, complete the fleet fake, run the standalone suite
+- Open lists at their top, explain an unsaved running system, repair two checks
+- Tighter app tiles, apps open with the packages section
+- _(ci)_ The unit tests of a switch pass on macOS
+- Findings of the test drive
+- One set of text conventions, enforced by lint
+- _(ui)_ Entries under the fade of the sidebar open on a click
+- _(ui)_ A failed apply, unsaved states and module values say what is true
+- _(ui)_ Less to look at on Fleet, Settings, Customise, Actions, Inputs and Overview
+- _(ui)_ The same words, icons and edges on every page, and a tree for Home Manager
+- _(ui)_ The recorded capabilities do not depend on an installed nh
+
+### Documentation
+
+- Renew the screenshots of the guide
+- Show the new pages in the guide
+- _(agents)_ Name the new crates and models
+- New screenshots
+
+### Features
+
+- _(fleet)_ Check space, units and containers before a deploy
+- _(fleet)_ Deploy in waves and with a safety timer on each node
+- _(fleet)_ Show which commits a node misses and if they matter
+- _(fleet)_ Collect garbage and restart nodes in groups
+- _(cleanup)_ Show what keeps the store in use and preview a cleanup
+- _(history)_ Compare the options of two commits
+- _(checkup)_ Find leftovers in the flake and fix them
+- _(inputs)_ Guide an update from the preview to the commit
+- Search packages over generations, delete one and tidy up packages
+- _(installed)_ Show what this machine compiled and how long it took
+- _(packages)_ Browse apps with names, icons and categories
+- _(history)_ Fetch and pull the flake from its git remote
+- _(packages)_ Take packages from pull requests and channels
+- _(options)_ Keep settings in specialisations
+- _(settings)_ Split the page into tabs and fix finds of a VM run
+- Edit entries, own files, inputs, caches, secrets and packages, check the impact and search from KRunner
+- Edit, remove and adopt settings in your own files
+- Error explanations, glossary hovers and the own app index
+- Hardware check on the Actions page
+- Recipes for Steam, battery life and Flathub
+- Service view with status, logs and the options behind a unit
+- First-run tour
+- Theme icons in the app list
+- Dependency tree of a system
+- Version and source of a customised package
+- Rescue mode after starting an older generation
+- Apps and all packages as two views of one page
+- Option search by intent
+- Dev shells
+- Recipes as search hits and from the hardware check
+- Package details with about, customise and why here
+- Apps as cards
+- Recipes for every goal of the wiki survey
+- _(ui)_ One review page to apply, staging keeps the page and searches read more
+
 ## [1.1.0] - 2026-12-23
 
 ### Bug fixes
@@ -49,20 +115,6 @@ All notable changes to DrakeFlake.
 ### Performance
 
 - Reload faster after a change to the flake
-
-### Refactoring
-
-- Review and fix all crates
-- Second review pass over all crates
-
-### Tests
-
-- _(vm)_ Give the safety timer step its helper
-- _(darwin)_ Run the QML tests with the style of the app
-- _(darwin)_ Skip names APFS refuses and ignore the host name call
-- _(ui)_ Keep the clicked sidebar entries in view with any font
-- _(selftest)_ Accept an empty console without a second generation
-- _(nix)_ Give the Rust tests their own nix store
 
 ## [1.0.0] - 2026-10-24
 
