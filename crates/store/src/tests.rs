@@ -151,6 +151,38 @@ fn invalid_json_is_an_error_not_a_panic() {
 }
 
 #[test]
+fn packages_are_sorted_without_regard_to_case() {
+    let index =
+        PackageIndex::from_str(r#"{"git": {}, "Fabric": {}, "abc": {}, "fabric": {}}"#).unwrap();
+
+    let sorted: Vec<&str> = index.iter().map(|package| package.attr.as_str()).collect();
+
+    assert_eq!(sorted, ["abc", "Fabric", "fabric", "git"]);
+    assert!(
+        sorted
+            .iter()
+            .all(|attr| index.contains(&package_attr(attr)))
+    );
+}
+
+#[test]
+fn a_program_with_variants_comes_before_its_neighbours() {
+    let index = PackageIndex::from_str(
+        r#"{"fire": {}, "firebird": {}, "firecracker": {}, "firefox": {}, "firefox-bin": {}, "firefox-esr": {}, "git-fire": {}, "campfire": {}, "wood": {"d": "For a fire"}}"#,
+    )
+    .unwrap();
+
+    let hits: Vec<&str> = index
+        .search("Fire")
+        .into_iter()
+        .filter_map(|hit| index.entry(hit).map(|package| package.attr.as_str()))
+        .collect();
+
+    assert_eq!(hits[..3], ["fire", "firefox", "firebird"]);
+    assert_eq!(hits[6..], ["git-fire", "campfire", "wood"]);
+}
+
+#[test]
 fn packages() {
     let index = PackageIndex::from_str(
         r#"{"firefox": {"v": "1.0", "d": "Web browser"}, "firefox-esr": {"v": "0.9", "d": "Web browser (ESR)"}, "git": {"d": "Version control"}, "chromium": {"v": "2", "d": "Another web browser"}, "lib": null, "broken": null}"#,

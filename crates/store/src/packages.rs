@@ -1,4 +1,6 @@
+use core::cmp::Ordering;
 use core::str::FromStr;
+use std::collections::HashMap;
 use std::time::Instant;
 
 use drakeflake_render::PackageAttr;
@@ -7,7 +9,11 @@ use serde::de::IgnoredAny;
 
 use crate::error::ParseError;
 use crate::raw::{Lenient, parse_object};
-use crate::search::{Haystacks, rank};
+use crate::search::{Haystacks, rank_with};
+
+/// Lifts the start of a name over a whole word in the middle of another one.
+const NAME_PREFIX: i64 = 81;
+const MAX_VARIANTS: i64 = 60;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Package {
@@ -20,6 +26,8 @@ pub struct Package {
 pub struct PackageIndex {
     entries: Vec<Package>,
     haystacks: Haystacks,
+    /// How many packages are named after each entry, such as `firefox-esr`. Well-known programs have many.
+    variants: Vec<i64>,
 }
 
 impl FromStr for PackageIndex {
@@ -59,14 +67,19 @@ impl FromStr for PackageIndex {
 impl PackageIndex {
     #[must_use = "building the index is costly and has no other effect"]
     pub fn from_entries(mut entries: Vec<Package>) -> Self {
-        entries.sort_by(|left, right| left.attr.cmp(&right.attr));
+        entries.sort_by(|left, right| by_name(&left.attr, &right.attr));
+        let variants = variants(&entries);
         let haystacks = Haystacks::new(
             entries
                 .iter()
                 .map(|entry| (entry.attr.as_str(), entry.description.as_str())),
         );
 
-        Self { entries, haystacks }
+        Self {
+            entries,
+            haystacks,
+            variants,
+        }
     }
 
     #[must_use = "counting has no other effect"]
@@ -92,7 +105,7 @@ impl PackageIndex {
     #[must_use = "the lookup has no other effect"]
     pub fn position(&self, attr: &PackageAttr) -> Option<usize> {
         self.entries
-            .binary_search_by(|entry| entry.attr.cmp(attr))
+            .binary_search_by(|entry| by_name(&entry.attr, attr))
             .ok()
     }
 
@@ -109,7 +122,23 @@ impl PackageIndex {
 
     #[must_use = "the ranked matches are the only result of the search"]
     pub fn search(&self, query: &str) -> Vec<usize> {
-        rank(query, self.entries.len(), |index| self.haystacks.get(index))
+        rank_with(
+            query,
+            self.entries.len(),
+            |index| self.haystacks.get(index),
+            |index, first| {
+                let starts = self
+                    .haystacks
+                    .get(index)
+                    .is_some_and(|(name, _)| name.starts_with(first));
+
+                if starts {
+                    NAME_PREFIX + self.variants.get(index).copied().unwrap_or(0)
+                } else {
+                    0
+                }
+            },
+        )
     }
 }
 
@@ -121,4 +150,39 @@ struct RawPackage {
     description: Lenient<String>,
     #[serde(flatten)]
     _rest: IgnoredAny,
+}
+
+fn by_name(left: &PackageAttr, right: &PackageAttr) -> Ordering {
+    fn folded(attr: &PackageAttr) -> impl Iterator<Item = u8> {
+        attr.as_str().bytes().map(|byte| byte.to_ascii_lowercase())
+    }
+
+    folded(left)
+        .cmp(folded(right))
+        .then_with(|| left.cmp(right))
+}
+
+fn variants(entries: &[Package]) -> Vec<i64> {
+    let mut counts: HashMap<&str, i64> = HashMap::new();
+
+    for entry in entries {
+        let name = entry.attr.as_str();
+
+        for (end, _) in name.match_indices(['-', '_']) {
+            if let Some(stem) = name.get(..end) {
+                *counts.entry(stem).or_default() += 1;
+            }
+        }
+    }
+
+    entries
+        .iter()
+        .map(|entry| {
+            counts
+                .get(entry.attr.as_str())
+                .copied()
+                .unwrap_or(0)
+                .min(MAX_VARIANTS)
+        })
+        .collect()
 }

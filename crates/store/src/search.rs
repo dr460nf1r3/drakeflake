@@ -97,19 +97,31 @@ pub fn rank<'a>(
     count: usize,
     haystack: impl Fn(usize) -> Option<(&'a str, &'a str)>,
 ) -> Vec<usize> {
+    rank_with(query, count, haystack, |_, _| 0)
+}
+
+/// `extra` gives more points to an entry that matches, by its position and the first word.
+#[must_use = "the ranked matches are the only result"]
+pub fn rank_with<'a>(
+    query: &str,
+    count: usize,
+    haystack: impl Fn(usize) -> Option<(&'a str, &'a str)>,
+    extra: impl Fn(usize, &str) -> i64,
+) -> Vec<usize> {
     let lowered = query.trim().to_lowercase();
     let words: Vec<&str> = lowered.split_whitespace().collect();
 
-    if words.is_empty() {
+    let Some(first) = words.first() else {
         return (0..count)
             .filter(|index| haystack(*index).is_some())
             .collect();
-    }
+    };
 
     let mut scored: Vec<(i64, usize)> = (0..count)
         .filter_map(|index| {
             let (name, description) = haystack(index)?;
-            score(&words, &lowered, name, description).map(|points| (points, index))
+            score(&words, &lowered, name, description)
+                .map(|points| (points + extra(index, first), index))
         })
         .collect();
 
