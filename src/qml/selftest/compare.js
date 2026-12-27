@@ -38,13 +38,11 @@ function steps(test) {
         {
             name: "compare: the commit of that time is chosen",
             timeout: 30000,
-            until: () => model().revisions.known && model().revisions.commits.length >= 2,
+            until: () => model().revisions.known && model().revisions.commits.length >= 2 && model().comparing,
             then: () => {
                 const page = top(test);
                 test.check(page.from === model().revisions.commits[1].hash, "compares from " + page.from);
                 test.check(page.to === "now", "compares to " + page.to);
-                test.check(action(test).enabled, "Compare is off");
-                action(test).trigger();
             }
         },
         {

@@ -115,11 +115,13 @@ Item {
         }
 
         function test_starts_with_the_commit_of_the_entry(data: var): void {
+            root.asked = [];
             const page = show({
                 saved: data.saved
             });
 
             compare(page.from, data.from);
+            compare(root.asked, data.saved > 0 ? [data.from, "now"] : []);
             page.actions[0].trigger();
             compare(root.asked, [data.from, "now"]);
         }

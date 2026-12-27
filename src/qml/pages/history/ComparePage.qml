@@ -12,12 +12,14 @@ Kirigami.ScrollablePage {
     id: page
 
     required property var app
-    // Seconds since the epoch. The commit of that save has the same second, so the page starts with an older one.
+    // Seconds since the epoch, with the comparison started at once. The commit of that save has the same second, so the page starts with an older one.
     property double saved: 0
     property string pickedFrom: ""
     property string to: "now"
     // The last failure belongs to the commits that were compared.
     property bool repicked: false
+    property bool started: false
+    readonly property bool startable: page.saved > 0 && page.from.length > 0 && page.app.systemModel.target_ready && !page.generations.comparing
     readonly property var generations: page.app.generationsModel
     readonly property var revisions: page.generations.revisions
     readonly property var commits: page.revisions.commits
@@ -46,6 +48,21 @@ Kirigami.ScrollablePage {
         return page.rows.filter(row => row.kind === kind).length;
     }
 
+    function start(): void {
+        if (!page.startable || page.started)
+            return;
+
+        page.started = true;
+
+        if (!page.compared)
+            page.compare();
+    }
+
+    function compare(): void {
+        page.repicked = false;
+        page.generations.compare(page.from, page.to);
+    }
+
     title: qsTr("Compare Commits")
 
     actions: [
@@ -58,10 +75,8 @@ Kirigami.ScrollablePage {
             onTriggered: {
                 if (page.generations.comparing)
                     page.generations.cancel_comparison();
-                else {
-                    page.repicked = false;
-                    page.generations.compare(page.from, page.to);
-                }
+                else
+                    page.compare();
             }
         },
         Kirigami.Action {
@@ -157,6 +172,10 @@ Kirigami.ScrollablePage {
             text: Helpers.richText(page.generations.comparison_error)
         }
     }
+
+    // The answer comes while the commits are read, which a comparison would change.
+    onStartableChanged: Qt.callLater(page.start)
+    Component.onCompleted: page.start()
 
     PageLoad {
         owner: page

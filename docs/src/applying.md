@@ -527,12 +527,14 @@ The list above only covers what DrakeFlake wrote. To see every option your
 configuration sets differently, including the ones in your own files, compare
 two commits:
 
-1. Click **Compare…** on an entry. **From** is then the last commit before that
-   state was replaced. **Compare Commits…** in the toolbar starts with the
-   commit before the newest one instead. Both need a flake in a git repository.
-2. Choose the commits under **From** and **To**. **Now** is the flake with your
-   uncommitted changes.
-3. Click **Compare**.
+1. Click **Compare** on an entry. The app compares the last commit before that
+   state was replaced with now.
+2. To compare other commits, click **Compare Commits…** in the toolbar or choose
+   them under **From** and **To**. **Now** is the flake with your uncommitted
+   changes.
+3. Click **Compare** in the toolbar.
+
+Both need a flake in a git repository.
 
 ![An option that changed since an earlier commit](images/compare.png)
 

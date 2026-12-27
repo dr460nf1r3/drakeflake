@@ -176,7 +176,7 @@ Kirigami.ScrollablePage {
                 LabelButton {
                     objectName: "compareEntry"
                     visible: page.hasCommits && row.modelData.saved > 0
-                    text: qsTr("Compare…")
+                    text: qsTr("Compare")
                     icon.name: "vcs-diff"
                     Controls.ToolTip.visible: hovered
                     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
