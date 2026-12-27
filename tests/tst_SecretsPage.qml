@@ -6,6 +6,8 @@ import "../src/qml/pages"
 Item {
     id: root
 
+    property var opened: []
+
     width: 800
     height: 600
 
@@ -73,6 +75,16 @@ Item {
 
     FakeApp {
         id: fakeApp
+
+        readonly property var sectionPages: ({
+                inputs: {
+                    add: reference => root.opened.push(reference)
+                }
+            })
+
+        function showSection(name: string): void {
+            root.opened = [name];
+        }
 
         secretsModel: fakeSecrets
 
@@ -312,11 +324,15 @@ Item {
             const note = findChild(page, "secretsUnsupported");
             verify(note.visible);
             verify(note.text.includes("agenix"));
+            verify(!note.actions[0].visible);
             verify(!findChild(open({
                 unused: ["old"]
             }), "declareKey").visible);
             fakeSecrets.host = host([], false);
             verify(note.text.includes("sops-nix"));
+
+            note.actions[0].trigger();
+            compare(root.opened, ["inputs", "github:Mic92/sops-nix"]);
         }
 
         function test_namesFromTheFlakeAreEscaped(): void {

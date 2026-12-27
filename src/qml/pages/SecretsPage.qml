@@ -109,6 +109,20 @@ Kirigami.ScrollablePage {
             visible: page.secrets.host.known && page.secrets.host.scopes.length === 0
             type: Kirigami.MessageType.Information
             text: page.secrets.host.agenix ? qsTr("This host uses agenix. This page only supports sops, so it cannot show or declare the secrets of agenix.") : qsTr("This host does not load the sops-nix module, so no secret can be declared.")
+
+            actions: [
+                Kirigami.Action {
+                    objectName: "addSopsNix"
+                    text: qsTr("Add Input…")
+                    icon.name: "list-add"
+                    visible: !page.secrets.host.agenix
+
+                    onTriggered: {
+                        page.app.showSection("inputs");
+                        page.app.sectionPages.inputs.add("github:Mic92/sops-nix");
+                    }
+                }
+            ]
         }
 
         InlineMessage {

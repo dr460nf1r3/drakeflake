@@ -58,6 +58,18 @@ function steps(test) {
             run: () => test.shot("09p-secrets")
         },
         {
+            name: "a host without sops-nix gets the way to add it",
+            skip: () => !isPlain(),
+            run: () => test.findChild(page(test), "secretsUnsupported").actions[0].trigger(),
+            then: () => {
+                const top = test.app.pageStack.items[test.app.pageStack.depth - 1];
+                test.check(test.app.section === "inputs" && test.findChild(top, "flakeReference").text === "github:Mic92/sops-nix", "sops-nix is not filled in");
+                test.shot("09p-secrets-add-sops");
+                test.app.showSection("secrets");
+            },
+            delay: 800
+        },
+        {
             name: "edit two files with sops",
             skip: isPlain,
             run: () => {
