@@ -34,7 +34,7 @@ To do the same without the tour, follow these steps yourself.
    the list.
 3. Read **Current Value**. **Set in:** names the file that sets the option. If
    it is missing, the option has its default.
-4. Choose another value under **Change** and click **Stage Change**. The value is
+4. Choose another value under **Change** and click **Stage**. The value is
    now on the **Changes** page. The files of your flake are still the same.
 5. Open **Changes** and click **Review and Apply…** to see the file the app would
    write.

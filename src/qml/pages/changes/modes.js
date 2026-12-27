@@ -27,7 +27,7 @@ function offered(can) {
             value: "boot",
             label: qsTr("On next boot"),
             button: qsTr("Apply"),
-            icon: "system-reboot",
+            icon: "clock",
             hint: qsTr("Build now and leave the running system as it is until you restart")
         },
         {

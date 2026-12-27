@@ -213,7 +213,7 @@ All words are listed in the [glossary](glossary.md). To hide the marks, turn off
 ## Keyboard
 
 The menu bar holds every section under **View**, text commands under **Edit**,
-and **DrakeFlake Handbook** (the
+and **DrakeFlake Documentation** (the
 [built-in documentation](#read-the-documentation-in-the-app)) and **About
 DrakeFlake** under **Help**. On a Mac it is the native menu at the top of the
 screen. On a Linux desktop with a global menu (for example KDE Plasma with the

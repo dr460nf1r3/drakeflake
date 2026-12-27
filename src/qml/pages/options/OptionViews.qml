@@ -6,6 +6,8 @@ ViewTabs {
     id: bar
 
     required property var app
+    // The Tree also shows Home Manager, which has a list of its own.
+    property string listSection: "options"
 
     views: [
         {
@@ -25,5 +27,5 @@ ViewTabs {
         }
     ]
 
-    onPicked: name => bar.app.showSection(name)
+    onPicked: name => bar.app.showSection(name === "options" ? bar.listSection : name)
 }

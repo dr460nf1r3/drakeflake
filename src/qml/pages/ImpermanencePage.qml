@@ -55,11 +55,13 @@ Kirigami.Page {
     }
 
     title: qsTr("Impermanence")
+    padding: Kirigami.Units.largeSpacing
 
     actions: [
         Kirigami.Action {
             text: qsTr("Refresh")
             icon.name: "view-refresh"
+            visible: page.model.error.length === 0
             enabled: !page.model.loading
             displayHint: Kirigami.DisplayHint.IconOnly
             tooltip: qsTr("Evaluate the persisted folders and files of your flake again")

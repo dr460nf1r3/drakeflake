@@ -65,7 +65,7 @@ function stageText(view) {
         return qsTr("This option was staged before, so the tour leaves it alone.");
     if (!view.editable)
         return qsTr("This option cannot be set here. Go back and open another one.");
-    return view.typed ? qsTr("Press Stage Change. It puts the value on a list and writes nothing to your flake.") : qsTr("Choose another value under Change.");
+    return view.typed ? qsTr("Press Stage. It puts the value on a list and writes nothing to your flake.") : qsTr("Choose another value under Change.");
 }
 
 function applyText(system) {

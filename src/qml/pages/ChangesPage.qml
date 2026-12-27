@@ -65,6 +65,7 @@ Kirigami.ScrollablePage {
     }
 
     title: qsTr("Changes")
+    padding: Kirigami.Units.largeSpacing
 
     actions: [
         Kirigami.Action {

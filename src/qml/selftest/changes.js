@@ -48,9 +48,8 @@ function review(test) {
             then: () => {
                 test.check(top(test).mode === "switch", "the review starts with " + top(test).mode);
                 const offered = top(test).modes.map(mode => mode.value);
-                test.check(offered.slice().sort().join() === test.app.systemModel.capabilities.apply.slice().sort().join(), "the review offers " + offered);
+                test.check(offered.sort().join() === test.app.systemModel.capabilities.apply.slice().sort().join(), "the review offers " + offered);
                 test.shot("09d-review");
-                test.app.pageStack.pop();
             },
             skip: () => {
                 const page = test.app.sectionPages.changes;
@@ -60,6 +59,12 @@ function review(test) {
                 return !review || !review.enabled;
             },
             delay: 800
+        },
+        {
+            name: "the review closes",
+            skip: () => top(test).isPreview !== true,
+            run: () => test.app.pageStack.pop(),
+            delay: 300
         },
         {
             name: "impact of the staged changes",

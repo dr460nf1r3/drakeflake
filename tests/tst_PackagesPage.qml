@@ -165,6 +165,15 @@ Item {
             compare(fakeApp.packageQuery, "firefox");
         }
 
+        function test_allPackagesOpenFirstWithoutTheListOfApps(): void {
+            fakeApp.packageView = "";
+            fakeCatalog.state = "absent";
+            const page = makePage(true);
+            verify(findChild(page, "packageList").visible && !findChild(page, "appsView").visible);
+            fakeCatalog.state = "ready";
+            verify(findChild(page, "appsView").visible);
+        }
+
         function test_eachViewOpensTheDetails(): void {
             const page = makePage(true);
             tryVerify(() => findChild(page, "appGrid").itemAtIndex(0) !== null);

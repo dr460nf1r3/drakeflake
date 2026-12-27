@@ -259,7 +259,7 @@ function all() {
             group: 2,
             title: qsTr("Documentation"),
             icon: "documentation",
-            tooltip: qsTr("The DrakeFlake handbook: how to use each page"),
+            tooltip: qsTr("How to use each page"),
             help: ""
         },
         {

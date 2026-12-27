@@ -4,8 +4,9 @@ Use the **Packages** page to find, add, remove and try packages. It searches the
 nixpkgs your system uses, so the versions it shows are the ones your system
 would install.
 
-The page has two views. **Apps** opens first and lists desktop apps (see
-[Browse apps](#browse-apps)). **All Packages** lists every package. Each view
+The page has two views. **Apps** lists desktop apps (see
+[Browse apps](#browse-apps)) and opens first once you have downloaded their
+list. **All Packages** lists every package and opens first until then. Each view
 keeps its search while you use the other one, and the page keeps the view you
 chose until you close the app.
 
@@ -82,9 +83,9 @@ download fails, the page shows the error and offers **Download** again.
 ## Browse apps
 
 The **Apps** view shows desktop apps as cards with their icon, name and a short
-description. The number of columns follows the width of the window. It is the
-first view of the **Packages** page. The list only names packages for Linux, so
-for a macOS system the page has no switch and shows all packages.
+description. The number of columns follows the width of the window. The list
+only names packages for Linux, so for a macOS system the page has no switch and
+shows all packages.
 
 nixpkgs has no such list, so it comes from the
 [drakeflake-appstream](https://github.com/dr460nf1r3/drakeflake-appstream)

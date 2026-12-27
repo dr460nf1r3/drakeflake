@@ -48,6 +48,32 @@ Kirigami.ScrollablePage {
         visible: page.homeState === "available"
         clear: page.app.vibrancy
 
+        ViewTabs {
+            objectName: "homeViews"
+            Layout.fillWidth: true
+            current: "list"
+            views: [
+                {
+                    name: "list",
+                    title: qsTr("List"),
+                    icon: "view-list-details"
+                },
+                {
+                    name: "tree",
+                    title: qsTr("Tree"),
+                    icon: "view-list-tree"
+                }
+            ]
+
+            onPicked: name => {
+                if (name !== "tree")
+                    return;
+
+                page.app.showSection("tree");
+                page.app.sectionPages.tree.showScope("home");
+            }
+        }
+
         DebouncedSearchField {
             id: configuredSearch
 
@@ -120,6 +146,11 @@ Kirigami.ScrollablePage {
         delegate: ConfiguredRow {
             id: row
 
+            required property string kind
+            required property string type_name
+
+            described: true
+            typeText: Helpers.typeText(row.type_name, row.kind)
             changes: page.changes
             prefix: page.prefix
 

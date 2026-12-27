@@ -62,7 +62,7 @@ ColumnLayout {
             id: stage
 
             objectName: "stageChange"
-            text: qsTr("Stage Change")
+            text: qsTr("Stage")
             icon.name: "dialog-ok-apply"
             highlighted: true
             enabled: changeActions.dirty && changeActions.validation.length === 0

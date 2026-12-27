@@ -88,6 +88,16 @@ Item {
             verify(tag.visible);
         }
 
+        function test_aDescribedRowShowsItsTextAndType(): void {
+            const row = rowWith("a.b", "", "");
+            row.summary = "Whether to enable git.";
+            row.typeText = "boolean";
+            verify(!findNamed(row, "configuredSummary").visible && !findNamed(row, "configuredType").visible);
+            row.described = true;
+            compare(findNamed(row, "configuredSummary").text, "Whether to enable git.");
+            verify(findNamed(row, "configuredSummary").visible && findNamed(row, "configuredType").visible);
+        }
+
         function test_clickOpensTheFullName(): void {
             const row = rowWith("home-manager.users.alice.programs.git.enable", "home-manager.users.alice.", "");
             openedSpy.target = row;

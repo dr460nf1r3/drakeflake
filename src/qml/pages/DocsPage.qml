@@ -48,7 +48,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Open Online")
             icon.name: "internet-services"
             displayHint: Kirigami.DisplayHint.IconOnly
-            tooltip: qsTr("Open the handbook in the web browser")
+            tooltip: qsTr("Open the documentation in the web browser")
 
             onTriggered: page.app.openExternal(Helpers.handbookUrl())
         }

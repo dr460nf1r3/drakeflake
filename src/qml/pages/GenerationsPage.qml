@@ -261,7 +261,7 @@ Kirigami.ScrollablePage {
                         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                         Controls.ToolTip.text: qsTr("Make it the default from the next boot on")
                         tight: !row.wide
-                        icon.name: "system-reboot"
+                        icon.name: "clock"
                         enabled: !page.system.running && !row.modelData.current
                         visible: !row.modelData.current && page.modes.includes("boot")
 

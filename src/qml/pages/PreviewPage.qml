@@ -47,6 +47,7 @@ Kirigami.ScrollablePage {
     }
 
     title: page.app.changeModel.count > 0 ? qsTr("Review and Apply") : qsTr("Preview")
+    padding: Kirigami.Units.largeSpacing
 
     actions: [
         // Deaf to the second half of a double click on the button that opened the page.

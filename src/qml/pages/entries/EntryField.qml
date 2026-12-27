@@ -89,7 +89,7 @@ ColumnLayout {
             objectName: "fieldState"
             visible: field.draft !== null || field.setting.state.length > 0
             text: field.draft !== null ? qsTr("not staged") : field.setting.state === Kinds.stagedManaged ? qsTr("managed") : field.setting.state === Kinds.stagedReset ? qsTr("staged reset") : qsTr("staged")
-            tone: field.draft === null && field.setting.state === Kinds.stagedManaged ? "positive" : "warning"
+            tone: field.draft !== null ? "neutral" : field.setting.state === Kinds.stagedManaged ? "positive" : "warning"
         }
 
         IconButton {

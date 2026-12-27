@@ -351,3 +351,8 @@ function canEditText(target, name) {
         return true;
     }
 }
+
+// A long type fills the row, so its short kind stands for it.
+function typeText(typeName, kind) {
+    return typeName.length > 40 ? kind : typeName;
+}

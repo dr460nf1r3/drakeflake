@@ -29,7 +29,7 @@ ColumnLayout {
 
     ScopePicker {
         objectName: "scopeBox"
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         changes: picker.changes
         specialisation: picker.specialisation
         specialisationsAllowed: picker.specialisationsAllowed

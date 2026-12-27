@@ -88,6 +88,7 @@ Kirigami.ScrollablePage {
     }
 
     title: qsTr("Actions")
+    padding: Kirigami.Units.largeSpacing
 
     actions: Kirigami.Action {
         text: qsTr("Refresh")

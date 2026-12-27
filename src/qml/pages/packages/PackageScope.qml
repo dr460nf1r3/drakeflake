@@ -34,7 +34,7 @@ ColumnLayout {
 
         ScopePicker {
             objectName: "packageScopeBox"
-            Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             changes: scope.changes
             specialisation: Places.isSpecialisation(scope.place) ? scope.place : ""
             specialisationsAllowed: scope.specialisationsAllowed

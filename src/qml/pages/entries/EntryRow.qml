@@ -77,7 +77,6 @@ Controls.ItemDelegate {
                 Tag {
                     visible: row.modelData.drafts > 0
                     text: qsTr("not staged")
-                    tone: "warning"
                 }
 
                 Tag {

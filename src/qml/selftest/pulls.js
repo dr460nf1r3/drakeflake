@@ -44,6 +44,7 @@ function steps(test) {
                 test.check(model(test).error === "", "pull requests: " + model(test).error);
                 test.check(model(test).inputs.some(input => input.repo === "NixOS/nixpkgs"), "nixpkgs is not offered");
                 test.check(test.findChild(page(test), "pullsPlaceholder").visible, "no placeholder on the empty page");
+                test.check(!page(test).actions[0].visible && !page(test).actions[1].visible, "the empty page repeats its buttons in the toolbar");
             },
             delay: 500
         },

@@ -54,6 +54,14 @@ Item {
             compare(markedSections(views), ["tree"]);
         }
 
+        function test_theListOfAHomeTreeIsTheHomeManagerPage(): void {
+            const views = createTemporaryObject(viewsComponent, root, {
+                listSection: "home"
+            });
+            mouseClick(button(views, "options"));
+            compare(fakeApp.shownOf("section"), ["home"]);
+        }
+
         name: "OptionViews"
         when: windowShown
     }

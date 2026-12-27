@@ -96,6 +96,8 @@ Kirigami.ScrollablePage {
 
             objectName: "upgradeCheck"
             displayHint: Kirigami.DisplayHint.KeepVisible
+            // The empty page offers the first check itself.
+            visible: page.upgrade.checking || page.checked || list.count + page.newCount > 0
             text: page.upgrade.checking ? qsTr("Cancel") : qsTr("Check for Changed Options")
             icon.name: page.upgrade.checking ? "process-stop" : "view-refresh"
             tooltip: page.upgrade.checking ? qsTr("Stop the check") : qsTr("Evaluate your system and look for renamed, removed and new options")

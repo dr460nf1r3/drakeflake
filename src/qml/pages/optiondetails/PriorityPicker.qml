@@ -25,7 +25,7 @@ RowLayout {
 
     FilterPicker {
         objectName: "priorityBox"
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         options: picker.choices.map(priority => ({
                     value: priority,
                     label: settingText.priorityLabel(priority),

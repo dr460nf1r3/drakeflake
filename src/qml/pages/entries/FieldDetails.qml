@@ -46,7 +46,7 @@ ColumnLayout {
             id: modeBox
 
             objectName: "fieldMode"
-            Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             options: [
                 {
                     value: "typed",

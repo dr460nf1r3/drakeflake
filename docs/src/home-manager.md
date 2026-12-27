@@ -49,7 +49,7 @@ Names are shown relative to the user. You see `programs.git.enable` instead of
 4. Choose a value or a Nix expression, a priority and, if needed, the host.
    This works as described in
    [Change an option](options.md#change-an-option).
-5. Click **Stage Change**.
+5. Click **Stage**.
 
 The change then waits on the **Changes** page, like any other staged change.
 Apply it there (see [Reviewing and applying](applying.md)).
@@ -60,9 +60,9 @@ Options with named entries, such as `accounts.email.accounts`, have an
 **Edit Entries…** button. It works as described in
 [Named entries](options.md#named-entries), for the user you chose.
 
-To browse Home Manager options as a tree, open the **Tree** view of **Options** and choose
-**Home Manager options** in its dropdown (see
-[Browse all options as a tree](options.md#browse-all-options-as-a-tree)).
+To browse the options as a tree, click **Tree** at the top of the page, and
+**List** to go back. See
+[Browse all options as a tree](options.md#browse-all-options-as-a-tree).
 
 ## Reload the host
 

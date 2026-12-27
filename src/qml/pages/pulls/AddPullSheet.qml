@@ -36,7 +36,7 @@ Kirigami.Dialog {
     }
 
     objectName: "addPullSheet"
-    title: qsTr("Track a Pull Request")
+    title: qsTr("Add Pull Request")
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.NoButton

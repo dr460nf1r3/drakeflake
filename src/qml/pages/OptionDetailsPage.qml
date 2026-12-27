@@ -140,6 +140,7 @@ Kirigami.ScrollablePage {
     }
 
     title: page.known ? page.info.name : qsTr("Option")
+    padding: Kirigami.Units.largeSpacing
 
     actions: [
         Kirigami.Action {
@@ -246,7 +247,6 @@ Kirigami.ScrollablePage {
                 Layout.topMargin: Kirigami.Units.largeSpacing
                 visible: page.dirty
                 text: qsTr("not staged")
-                tone: "warning"
             }
         }
 

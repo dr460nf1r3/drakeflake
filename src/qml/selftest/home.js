@@ -72,3 +72,43 @@ function steps(test) {
         }
     ];
 }
+
+function tree(test) {
+    const noHomeUsers = () => test.app.systemModel.home_users.length === 0;
+
+    return [
+        {
+            name: "home manager as a tree",
+            skip: noHomeUsers,
+            run: () => {
+                test.app.sectionPages.tree.query = "openssh";
+                test.app.showSection("home");
+                test.findChild(test.app.sectionPages.home.header, "homeViews").picked("tree");
+            },
+            timeout: 600000,
+            until: () => test.app.homeTreeModel.rowCount() > 0,
+            then: () => {
+                const page = test.app.sectionPages.tree;
+                test.check(page.shownScope === "home" && page.query === "", "the tree shows " + page.shownScope + " and searches " + page.query);
+                test.check(test.findChild(page, "optionTree").count > 0, "the Home Manager tree is empty");
+            },
+            delay: 500
+        },
+        {
+            name: "screenshot home manager as a tree",
+            skip: noHomeUsers,
+            run: () => test.shot("07c-home-tree")
+        },
+        {
+            name: "the list of the home manager tree",
+            skip: noHomeUsers,
+            run: () => {
+                const page = test.app.sectionPages.tree;
+                test.findChild(page.header, "optionViews").picked("options");
+                test.check(test.app.pageStack.items[0] === test.app.sectionPages.home, "List does not lead back to Home Manager");
+                page.showScope("system");
+            },
+            delay: 500
+        }
+    ];
+}

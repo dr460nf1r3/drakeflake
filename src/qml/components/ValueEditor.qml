@@ -77,7 +77,7 @@ ColumnLayout {
         id: enumCombo
 
         objectName: "enumCombo"
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         visible: editor.kind === Kinds.editorEnum
         enabled: !editor.isNull
         options: (editor.info.choices || []).map(choice => ({

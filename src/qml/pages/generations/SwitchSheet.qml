@@ -41,7 +41,7 @@ Kirigami.Dialog {
         Kirigami.Action {
             objectName: "switchConfirm"
             text: sheet.action === "test" ? qsTr("Test") : sheet.action === "boot" ? qsTr("Boot Next Time") : qsTr("Switch")
-            icon.name: sheet.action === "test" ? "media-playback-start" : sheet.action === "boot" ? "system-reboot" : "system-switch-user"
+            icon.name: sheet.action === "test" ? "media-playback-start" : sheet.action === "boot" ? "clock" : "system-switch-user"
             enabled: !sheet.busy
 
             onTriggered: sheet.choose(sheet.action)

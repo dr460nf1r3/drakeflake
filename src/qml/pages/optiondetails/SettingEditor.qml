@@ -54,7 +54,7 @@ GridLayout {
         id: modeBox
 
         objectName: "inputModeBox"
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         options: [
             {
                 value: "typed",

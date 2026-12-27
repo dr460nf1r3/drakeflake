@@ -35,6 +35,11 @@ Kirigami.Page {
     property int keptRow: -1
     property real keptOffset: 0
 
+    function showScope(scope: string): void {
+        page.scope = scope;
+        page.reset();
+    }
+
     function reset(): void {
         page.query = "";
         search.text = "";
@@ -66,9 +71,11 @@ Kirigami.Page {
         clear: page.app.vibrancy
 
         OptionViews {
+            objectName: "optionViews"
             Layout.fillWidth: true
             app: page.app
             current: "tree"
+            listSection: page.shownScope === "home" ? "home" : "options"
         }
 
         DebouncedSearchField {
@@ -101,10 +108,7 @@ Kirigami.Page {
                 currentValue: page.scope
                 purpose: qsTr("Options to show")
 
-                onPicked: value => {
-                    page.scope = value;
-                    page.reset();
-                }
+                onPicked: value => page.showScope(value)
             }
 
             LabelButton {

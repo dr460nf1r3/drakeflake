@@ -17,7 +17,6 @@ Kirigami.ScrollablePage {
     readonly property var options: page.app.optionModel
     readonly property var changes: page.app.changeModel
     readonly property var system: page.app.systemModel
-    readonly property int longTypeName: 40
     readonly property bool filtered: page.app.optionQuery.trim().length > 0 || page.app.optionNamespace.length > 0 || page.app.optionOnlyUser
     readonly property var tourAnchors: ({
             search: search
@@ -165,7 +164,7 @@ Kirigami.ScrollablePage {
                         spacing: Kirigami.Units.smallSpacing
 
                         Tag {
-                            text: row.type_name.length > page.longTypeName ? row.kind : row.type_name
+                            text: Helpers.typeText(row.type_name, row.kind)
                         }
 
                         Tag {
@@ -201,7 +200,6 @@ Kirigami.ScrollablePage {
                             objectName: "draftTag"
                             visible: page.app.drafts.all.some(draft => draft.name === row.name)
                             text: qsTr("not staged")
-                            tone: "warning"
                         }
 
                         Tag {

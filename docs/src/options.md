@@ -170,7 +170,7 @@ To change an option, fill in the **Change** section of its details page:
 3. Optional: choose a **Priority:** (see [Priority](#priority)).
 4. Optional: under **Applies to:**, limit the setting to this host (see
    [Applies to](#applies-to)).
-5. Click **Stage Change**.
+5. Click **Stage**.
 
 When staging worked, the details page shows the **staged** tag, the
 option's row shows **staged** and the **Changes** entry in the sidebar counts
@@ -306,7 +306,7 @@ To set an option only in a specialisation:
    **New specialisation…** for the first one.
 2. For a new one, type a name such as `gaming` and click **Use Name**. A name
    starts with a letter. The rest is letters, digits, `-` and `_`.
-3. Enter the value and click **Stage Change**.
+3. Enter the value and click **Stage**.
 
 The setting is written as `specialisation.gaming.configuration`. With a split
 layout it goes into `specialisation.nix`. The option can have a normal value and
@@ -337,7 +337,7 @@ nix-darwin has no specialisations, so they are not offered there.
 
 | Button                          | What it does                                                                                                                        |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Stage Change**                | Puts the change into the list on the **Changes** page. Nothing is written yet.                                                      |
+| **Stage**                       | Puts the change into the list on the **Changes** page. Nothing is written yet.                                                      |
 | **Revert**                      | Undoes your edits in the editor. Edits you neither stage nor revert are kept until the app closes, marked **not staged**            |
 | **Unstage**                     | Drops the staged change                                                                                                             |
 | **Remove from DrakeFlake File** | For an option the generated file already sets: stages its removal. The rest of your configuration then decides.                     |
@@ -352,7 +352,7 @@ nix-darwin has no specialisations, so they are not offered there.
 Values are checked twice:
 
 1. While you type, the value is checked against the option type. An invalid
-   value shows the reason, and **Stage Change** stays disabled.
+   value shows the reason, and **Stage** stays disabled.
 2. After staging, the app checks the value against your configuration's option
    types in the background. The result appears under the buttons ("Matches the
    option type") and on the **Changes** page. You cannot apply changes while a

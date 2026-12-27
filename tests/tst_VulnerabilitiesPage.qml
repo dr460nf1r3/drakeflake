@@ -121,6 +121,7 @@ Item {
             verify(placeholder().visible);
             verify(placeholder().explanation.includes("nvd.nist.gov"));
             compare(fakeModel.scans, 0);
+            verify(!page.actions[0].visible);
             page.actions[0].trigger();
             placeholder().helpfulAction.trigger();
             compare(fakeModel.scans, 2);

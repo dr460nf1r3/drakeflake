@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "../main/kinds.js" as Kinds
 import "packages"
 
 // A ScrollablePage shows only one Flickable child and hides the rest, so each list here scrolls itself.
@@ -16,7 +17,9 @@ Kirigami.Page {
     readonly property var packages: page.app.packageModel
     readonly property var changes: page.app.changeModel
     readonly property bool hasApps: page.app.systemModel.capabilities.apps === true
-    readonly property bool showsApps: page.hasApps && page.app.packageView === "apps"
+    // Until the user picks a view, the apps come first only when their list is on this computer.
+    readonly property string view: page.app.packageView || ([Kinds.appsAbsent, Kinds.appsFailed].includes(page.app.catalogModel.state) ? "packages" : "apps")
+    readonly property bool showsApps: page.hasApps && page.view === "apps"
     readonly property bool hasSystem: page.app.systemModel.target_error.length === 0
     property string stageError: ""
     readonly property var setList: {
@@ -51,7 +54,7 @@ Kirigami.Page {
             objectName: "packageViews"
             Layout.fillWidth: true
             visible: page.hasApps
-            current: page.app.packageView
+            current: page.view
             views: [
                 {
                     name: "apps",

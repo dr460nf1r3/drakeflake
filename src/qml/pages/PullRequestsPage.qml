@@ -41,6 +41,7 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             text: qsTr("Add Pull Request…")
             icon.name: "list-add"
+            visible: page.pulls.length > 0
             enabled: page.usable
             tooltip: qsTr("Track a pull request of nixpkgs or another GitHub input")
 
@@ -49,7 +50,8 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             text: qsTr("Check Pull Requests")
             icon.name: "view-refresh"
-            enabled: page.pulls.length > 0 && !page.pullsModel.checking
+            visible: page.pulls.length > 0
+            enabled: !page.pullsModel.checking
             tooltip: qsTr("Ask GitHub how far each pull request got")
 
             onTriggered: page.pullsModel.check()

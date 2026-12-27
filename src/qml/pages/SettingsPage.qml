@@ -21,6 +21,7 @@ Kirigami.ScrollablePage {
     readonly property real labelWidth: Math.max(systemSection.labelWidth, targetsSection.labelWidth, layoutSection.labelWidth, traySection.labelWidth, fleetSection.labelWidth, pullsSection.labelWidth, krunnerSection.labelWidth, highlightSection.labelWidth, appearanceSection.labelWidth, loggingSection.labelWidth, applySection.labelWidth)
 
     title: qsTr("Settings")
+    padding: Kirigami.Units.largeSpacing
 
     header: SearchHeader {
         clear: page.app.vibrancy

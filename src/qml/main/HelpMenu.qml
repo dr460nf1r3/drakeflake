@@ -22,7 +22,7 @@ KeyMenu {
     }
 
     Controls.Action {
-        text: qsTr("DrakeFlake Handbook")
+        text: qsTr("DrakeFlake Documentation")
 
         onTriggered: menu.app.showHelp("docs")
     }

@@ -40,12 +40,14 @@ Kirigami.ScrollablePage {
     }
 
     title: qsTr("Dev Shells")
+    padding: Kirigami.Units.largeSpacing
 
     actions: [
         Kirigami.Action {
             objectName: "newShell"
             text: qsTr("New Shell…")
             icon.name: "list-add"
+            visible: page.hasFolder && !emptyArea.visible
             enabled: page.canStart
             tooltip: qsTr("Start a project in this folder, or get the lines for a flake.nix that exists")
 
@@ -55,6 +57,7 @@ Kirigami.ScrollablePage {
             objectName: "addFolder"
             text: qsTr("Add Folder…")
             icon.name: "document-open-folder"
+            visible: page.hasFolder
             tooltip: qsTr("Show the shells of another project here")
 
             onTriggered: picker.open()
@@ -73,7 +76,6 @@ Kirigami.ScrollablePage {
             text: qsTr("Cleanup")
             icon.name: "edit-clear-all"
             tooltip: qsTr("Shells that direnv keeps, with their size")
-            displayHint: Kirigami.DisplayHint.AlwaysHide
 
             onTriggered: page.app.showSection("cleanup")
         }

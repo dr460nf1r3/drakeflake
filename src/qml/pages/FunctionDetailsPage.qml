@@ -34,6 +34,7 @@ Kirigami.ScrollablePage {
     }
 
     title: page.path
+    padding: Kirigami.Units.largeSpacing
 
     actions: [
         Kirigami.Action {

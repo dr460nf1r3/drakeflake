@@ -41,7 +41,7 @@ SearchHeader {
 
         LabelButton {
             objectName: "stageEntry"
-            text: bar.drafts === 0 ? (bar.exists ? qsTr("Stage Changes") : qsTr("Stage Empty Entry")) : bar.drafts === 1 ? qsTr("Stage 1 Option") : qsTr("Stage %1 Options").arg(bar.drafts)
+            text: bar.drafts === 0 ? (bar.exists ? qsTr("Stage") : qsTr("Stage Empty Entry")) : bar.drafts === 1 ? qsTr("Stage 1 Option") : qsTr("Stage %1 Options").arg(bar.drafts)
             icon.name: "dialog-ok-apply"
             highlighted: true
             enabled: bar.canStage && bar.missing.length === 0

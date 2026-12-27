@@ -7,6 +7,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("arrow-up-double", "chevron.up.2"),
     ("checkmark", "checkmark"),
     ("chronometer", "timer"),
+    ("clock", "clock"),
     ("code-context", "chevron.left.forwardslash.chevron.right"),
     ("code-function", "function"),
     ("collapse-all", "rectangle.compress.vertical"),

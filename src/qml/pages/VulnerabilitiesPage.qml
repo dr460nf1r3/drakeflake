@@ -42,6 +42,8 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             objectName: "scanAction"
+            // The empty page offers the first check itself.
+            visible: page.scanned || page.vulnerabilities.scanning
             text: page.vulnerabilities.scanning ? qsTr("Cancel") : qsTr("Check for Vulnerabilities")
             icon.name: page.vulnerabilities.scanning ? "process-stop" : "tools-report-bug"
 
@@ -172,7 +174,15 @@ Kirigami.ScrollablePage {
             width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0
             busy: page.vulnerabilities.scanning
-            icon.name: page.vulnerabilities.scanning ? "" : !page.scanned && page.vulnerabilities.error.length > 0 ? "data-error" : "tools-report-bug"
+            icon.name: {
+                if (page.vulnerabilities.scanning)
+                    return "";
+
+                if (page.scanned)
+                    return page.query.length > 0 || page.onlyHigh ? "search" : "dialog-ok-apply";
+
+                return page.vulnerabilities.error.length > 0 ? "data-error" : "tools-report-bug";
+            }
             text: {
                 if (page.vulnerabilities.scanning)
                     return page.ownHome ? qsTr("Checking your home…") : qsTr("Checking the running system…");
