@@ -37,12 +37,17 @@ Kirigami.ScrollablePage {
     readonly property var recommendations: {
         void page.app.optionModel.revision;
         void page.app.changeModel.revision;
+        void page.app.packageModel.revision;
 
         if (!page.app.optionModel.values_ready)
             return [];
 
         const generations = page.system.capabilities.generations ? page.generationsModel.generations.length : 0;
         const touched = page.app.optionModel.recommendation_options().filter(name => page.app.changeModel.option_state(name) !== "");
+
+        if (page.app.packageModel.details("nh")?.installed)
+            touched.push("programs.nh.enable");
+
         return page.app.optionModel.recommendations(generations, page.nixpkgsDays(), touched);
     }
 

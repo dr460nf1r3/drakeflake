@@ -256,7 +256,7 @@ After the current values of your configuration are evaluated, the app suggests
 settings that your configuration does not have. Until then the section says
 "Recommendations appear once the current values are evaluated." Examples:
 
-- installing nh,
+- installing nh, unless it is installed as a package,
 - deduplicating the Nix store automatically (for a nix-darwin host on a
   schedule with `nix.optimise.automatic`, because nix-darwin refuses
   `nix.settings.auto-optimise-store`),

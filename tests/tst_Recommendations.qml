@@ -141,6 +141,20 @@ Item {
 
             of: "InputsModel"
         }
+        packageModel: FakeModel {
+            property int revision: 0
+            property bool installed: false
+
+            function details(attr: string): var {
+                return like("details", {
+                    attr: attr,
+                    installed: installed
+                });
+            }
+
+            of: "PackageModel"
+            helpers: ["installed"]
+        }
         pinsModel: FakePins {
         }
         hardwareModel: FakeHardware {
@@ -193,6 +207,13 @@ Item {
                 }
             ];
             compare(fakeOptions.asked[1], 40);
+        }
+
+        function test_anInstalledNhIsNotRecommended(): void {
+            fakeApp.packageModel.installed = true;
+            open();
+            compare(fakeOptions.asked[2], ["a.touched", "programs.nh.enable"]);
+            fakeApp.packageModel.installed = false;
         }
 
         function test_onlyUnknownValuesAreRequested(): void {
