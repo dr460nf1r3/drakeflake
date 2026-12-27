@@ -24,6 +24,10 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Overview")
 
+    onVisibleChanged: {
+        if (!page.visible)
+            overviewSearch.searchFor("");
+    }
     Component.onCompleted: page.app.functionModel.load()
 
     PageLoad {

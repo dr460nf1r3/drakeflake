@@ -133,10 +133,15 @@ function steps(test) {
             delay: 500
         },
         {
+            name: "screenshot apps without a match",
+            skip: () => test.offline,
+            run: () => test.shot("08e-apps-no-match"),
+            delay: 300
+        },
+        {
             name: "all packages take over a search without an app",
             skip: () => test.offline,
             run: () => {
-                test.shot("08e-apps-no-match");
                 page().query = "hello";
                 page().allPackagesRequested("hello");
                 test.check(packages().visible && test.app.packageQuery === "hello", "all packages search for " + test.app.packageQuery);
@@ -173,7 +178,7 @@ function steps(test) {
             name: "an old list says that newer apps are missing",
             skip: () => test.offline,
             run: () => {
-                test.check(test.findChild(page(), "appListDate").text.includes("2026"), "date: " + test.findChild(page(), "appListDate").text);
+                test.check(test.findChild(page(), "appListDate").text.includes("26"), "date: " + test.findChild(page(), "appListDate").text);
                 test.check(test.findChild(page(), "appListHint").text !== "", "no hint for a list of February 2026");
             }
         },

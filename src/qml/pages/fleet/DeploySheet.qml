@@ -121,6 +121,8 @@ Kirigami.Dialog {
     objectName: "deploySheet"
     title: qsTr("Deploy")
     preferredWidth: Kirigami.Units.gridUnit * 40
+    // Room for what the options add, so the sheet does not jump while they are set.
+    preferredHeight: Kirigami.Units.gridUnit * 28
     // Kirigami.Dialog has no padding of its own. The same inset as the content of a PromptDialog.
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.NoButton

@@ -31,7 +31,8 @@ page. The Overview itself does not fetch.
 
 1. Start to type, for example `ssh` or `firefox`. On the Overview the text goes
    to the search field by itself and replaces what was there. <kbd>Ctrl+F</kbd>
-   and a click work too. The other pages with a search field do the same.
+   and a click work too. The other pages with a search field do the same. The
+   field is empty again when you come back to the Overview.
 2. A list opens below the field as soon as something matches. It is grouped by
    where the hits come from. Each group shows its three best hits.
 3. Open a hit with the mouse or the keyboard (see

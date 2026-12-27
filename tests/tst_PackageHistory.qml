@@ -88,6 +88,11 @@ Item {
             return found;
         }
 
+        function test_theSearchHasTheFocus(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            tryVerify(() => findChild(page, "packageHistorySearch").activeFocus);
+        }
+
         function test_everyKindOfChangeIsNamed(): void {
             const page = createTemporaryObject(pageComponent, root);
             const list = findChild(page, "packageHistoryList");

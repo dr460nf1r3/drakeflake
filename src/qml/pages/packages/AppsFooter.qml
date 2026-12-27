@@ -42,7 +42,7 @@ ColumnLayout {
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
-            text: qsTr("List of %1").arg(new Date(footer.built).toLocaleDateString(Qt.locale(), "d MMM yyyy"))
+            text: qsTr("List of %1").arg(new Date(footer.built).toLocaleDateString(Qt.locale(), Locale.ShortFormat))
         }
 
         LabelButton {

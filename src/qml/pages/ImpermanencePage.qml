@@ -56,6 +56,8 @@ Kirigami.Page {
 
     title: qsTr("Impermanence")
     padding: Kirigami.Units.largeSpacing
+    Kirigami.Theme.inherit: false
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
 
     actions: [
         Kirigami.Action {
@@ -191,7 +193,7 @@ Kirigami.Page {
         anchors.centerIn: parent
         width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
         visible: page.model.loaded && !page.model.available && page.system.target_error.length === 0
-        icon.name: "edit-clear-history"
+        icon.name: "window-pin"
         text: page.model.error.length > 0 ? qsTr("The persisted folders could not be read") : qsTr("This host does not use impermanence")
         explanation: page.model.error.length > 0 ? Helpers.richText(page.model.error) : qsTr("Import the impermanence module (nixosModules.impermanence) in your flake. This page then lists what your host keeps and what a reboot removes.")
 

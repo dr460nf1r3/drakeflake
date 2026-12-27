@@ -20,6 +20,10 @@ Kirigami.ScrollablePage {
         return page.generations.package_history(page.query);
     }
 
+    function focusSearch(): void {
+        searchField.forceActiveFocus();
+    }
+
     title: qsTr("Find a Package")
 
     actions: [
@@ -35,6 +39,8 @@ Kirigami.ScrollablePage {
         clear: page.app.vibrancy
 
         DebouncedSearchField {
+            id: searchField
+
             objectName: "packageHistorySearch"
             Layout.fillWidth: true
             placeholderText: qsTr("Package name, for example firefox")
@@ -61,7 +67,10 @@ Kirigami.ScrollablePage {
         }
     }
 
-    Component.onCompleted: page.generations.load_timeline()
+    Component.onCompleted: {
+        page.generations.load_timeline();
+        Qt.callLater(page.focusSearch);
+    }
 
     ListView {
         id: list

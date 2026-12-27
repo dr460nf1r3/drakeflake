@@ -373,7 +373,7 @@ Item {
             const hint = findChild(page, "appListHint");
             const day = 86400000;
             fakeCatalog.built = "2026-02-19T09:15:59Z";
-            compare(findChild(page, "appListDate").text, "List of 19 Feb 2026");
+            compare(findChild(page, "appListDate").text, "List of " + new Date(2026, 1, 19).toLocaleDateString(Qt.locale(), Locale.ShortFormat));
             fakeCatalog.built = new Date(Date.now() - 13 * day).toISOString();
             compare(hint.text, "");
             fakeCatalog.built = new Date(Date.now() - 15 * day).toISOString();

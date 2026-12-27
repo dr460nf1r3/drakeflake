@@ -106,6 +106,8 @@ Kirigami.Page {
 
     title: qsTr("Fleet")
     padding: 0
+    Kirigami.Theme.inherit: false
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
 
     actions: [
         Kirigami.Action {

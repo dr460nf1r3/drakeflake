@@ -42,6 +42,8 @@ ColumnLayout {
         id: loading
 
         Layout.fillWidth: true
+        // The height of a value on one line, so nothing below moves when it arrives.
+        Layout.preferredHeight: valueBlock.implicitHeight
         visible: section.info.valueState === Kinds.valueLoading
         spacing: Kirigami.Units.smallSpacing
 
@@ -59,6 +61,8 @@ ColumnLayout {
     }
 
     CodeBlock {
+        id: valueBlock
+
         Layout.fillWidth: true
         themeName: section.app.highlightTheme
         visible: section.info.valueState === Kinds.valueReady

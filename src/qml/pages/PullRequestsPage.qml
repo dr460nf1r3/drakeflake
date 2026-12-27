@@ -36,6 +36,8 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Pull Requests")
     padding: 0
+    Kirigami.Theme.inherit: false
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
 
     actions: [
         Kirigami.Action {

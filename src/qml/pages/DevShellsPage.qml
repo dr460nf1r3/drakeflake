@@ -41,6 +41,8 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Dev Shells")
     padding: Kirigami.Units.largeSpacing
+    Kirigami.Theme.inherit: false
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
 
     actions: [
         Kirigami.Action {
