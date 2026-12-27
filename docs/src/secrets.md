@@ -99,7 +99,7 @@ own with another name.
   hold is refused. Rename the file.
 - Nix does not see a file that is **not in git**, so the build fails until you
   add it. The sheet warns about such a file. A file you add in DrakeFlake is
-  part of the next automatic commit, if DrakeFlake was not closed in between.
+  part of the next automatic commit, also after a restart.
 
 **Remove** takes a secret out again. It is only offered for secrets DrakeFlake
 wrote. Secrets of your own configuration have to be removed there.

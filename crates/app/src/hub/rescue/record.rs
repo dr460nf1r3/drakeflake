@@ -1,6 +1,5 @@
 //! Which commits of the app the default system came from. Nothing else links a generation to a commit.
 
-use std::io;
 use std::path::{Path, PathBuf};
 
 use drakeflake_closure::system_profile;
@@ -10,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::root;
 use crate::hub::operations::Exclusive;
-use crate::hub::{CacheRoot, Mode};
+use crate::hub::{CacheRoot, Mode, state_file};
 
 const FILE: &str = "saves.json";
 /// Far more than a system profile has generations.
@@ -28,22 +27,13 @@ pub struct Save {
     pub undoes: Option<String>,
 }
 
-/// The saves of every target, the oldest first. A test hub keeps them in its temporary folder.
+/// The saves of every target, the oldest first.
 #[derive(Debug)]
 pub struct SaveFile(PathBuf);
 
 impl SaveFile {
-    #[cfg(not(test))]
-    pub fn for_hub(_caches: &CacheRoot) -> Option<Self> {
-        drakeflake_fs::state_dir()
-            .inspect_err(|error| log::warn!("no state dir for the saves: {error}"))
-            .ok()
-            .map(|dir| Self(dir.join(FILE)))
-    }
-
-    #[cfg(test)]
     pub fn for_hub(caches: &CacheRoot) -> Option<Self> {
-        Some(Self(caches.path()?.join(FILE)))
+        state_file::locate(caches, FILE).map(Self)
     }
 
     pub fn of(&self, dir: &Path, host: &str) -> Vec<Save> {
@@ -71,33 +61,11 @@ impl SaveFile {
     }
 
     fn read(&self) -> Vec<Save> {
-        let text = match std::fs::read_to_string(&self.0) {
-            Ok(text) => text,
-            Err(error) => {
-                if error.kind() != io::ErrorKind::NotFound {
-                    log::warn!("the saves in {} are not read: {error}", self.0.display());
-                }
-
-                return Vec::new();
-            }
-        };
-
-        serde_json::from_str(&text)
-            .inspect_err(|error| log::warn!("the saves in {} are lost: {error}", self.0.display()))
-            .unwrap_or_default()
+        state_file::read(&self.0)
     }
 
     fn update(&self, edit: impl FnOnce(&mut Vec<Save>)) {
-        let mut saves = self.read();
-        edit(&mut saves);
-
-        let written = serde_json::to_string(&saves)
-            .map_err(io::Error::from)
-            .and_then(|text| drakeflake_fs::atomic_write(&self.0, &text));
-
-        if let Err(error) = written {
-            log::warn!("cannot remember the save: {error}");
-        }
+        state_file::update(&self.0, edit);
     }
 }
 

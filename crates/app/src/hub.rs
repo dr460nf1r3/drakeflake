@@ -76,6 +76,7 @@ pub mod secrets;
 mod services;
 mod session;
 pub mod setup;
+mod state_file;
 mod steps;
 pub mod system;
 pub mod target;
@@ -158,6 +159,7 @@ impl Default for Hub {
 impl Hub {
     fn with_processes(processes: Context) -> Self {
         let mail = Arc::new(Mailboxes::default());
+        let caches = Self::cache_root();
 
         Self {
             console: Console::new(Arc::clone(&mail)),
@@ -167,8 +169,8 @@ impl Hub {
             operations: Operations::default(),
             evaluation: Evaluation::default(),
             background: CancelToken::new(),
-            caches: Self::cache_root(),
-            pending_files: PendingFiles::default(),
+            pending_files: PendingFiles::for_hub(&caches),
+            caches,
         }
     }
 

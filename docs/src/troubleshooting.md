@@ -548,6 +548,7 @@ or keep more generations with `nix.gc.options`.
 | Backups of the generated settings                                                | `~/.local/state/drakeflake/backups/`                          |
 | Staged changes                                                                   | `~/.local/state/drakeflake/staged/`                           |
 | Which commit a generation came from                                              | `~/.local/state/drakeflake/saves.json`                        |
+| Files you added to git that are not committed yet                                | `~/.local/state/drakeflake/added-files.json`                  |
 | Fleet roll back records                                                          | `~/.local/state/drakeflake/fleet/rollback.json`               |
 | Tracked pull requests                                                            | `~/.local/state/drakeflake/pulls/pull-requests.json`          |
 | Caches (option and package indexes, tried packages, command index, list of apps) | `~/.cache/drakeflake/`                                        |

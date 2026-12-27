@@ -4,9 +4,11 @@ use std::sync::Mutex;
 use drakeflake_file::resolve_existing;
 use drakeflake_plan::WritePlan;
 
-use super::repo::head_text;
-use crate::hub::lock;
+use super::repo::{head_text, is_tracked};
 use crate::hub::operations::Exclusive;
+use crate::hub::{CacheRoot, lock, state_file};
+
+const ADDED: &str = "added-files.json";
 
 /// A file of the user with a setting that moved there, before the move is committed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,13 +20,50 @@ pub struct PendingFile {
 
 /// Without these files a commit would hold only the generated half of a move, or name a secret file
 /// that it does not contain.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct PendingFiles {
     moved: Mutex<Vec<PendingFile>>,
-    added: Mutex<Vec<PathBuf>>,
+    added: Mutex<AddedFiles>,
+}
+
+/// The new files the user added to git in the app, also before a restart.
+#[derive(Debug)]
+struct AddedFiles(Option<PathBuf>);
+
+impl AddedFiles {
+    fn read(&self) -> Vec<PathBuf> {
+        self.0.as_deref().map(state_file::read).unwrap_or_default()
+    }
+
+    fn add(&self, file: PathBuf) {
+        self.update(|files| {
+            if !files.contains(&file) {
+                files.push(file);
+            }
+        });
+    }
+
+    fn forget(&self, paths: &[PathBuf]) {
+        if self.read().iter().any(|file| paths.contains(file)) {
+            self.update(|files| files.retain(|file| !paths.contains(file)));
+        }
+    }
+
+    fn update(&self, edit: impl FnOnce(&mut Vec<PathBuf>)) {
+        if let Some(path) = &self.0 {
+            state_file::update(path, edit);
+        }
+    }
 }
 
 impl PendingFiles {
+    pub fn for_hub(caches: &CacheRoot) -> Self {
+        Self {
+            moved: Mutex::default(),
+            added: Mutex::new(AddedFiles(state_file::locate(caches, ADDED))),
+        }
+    }
+
     /// Taking a move back is another write, which cancels the first one out.
     pub fn add(&self, mut file: PendingFile) {
         let mut files = lock(&self.moved);
@@ -42,15 +81,14 @@ impl PendingFiles {
         }
     }
 
-    /// A new file that the user added to git in the app.
     pub fn add_new(&self, file: &Path) {
         // `resolve_existing` ends an existing file with a slash.
-        lock(&self.added).push(resolve_existing(file).components().collect());
+        lock(&self.added).add(resolve_existing(file).components().collect());
     }
 
     pub fn forget(&self, paths: &[PathBuf]) {
         lock(&self.moved).retain(|file| !paths.contains(&file.path));
-        lock(&self.added).retain(|file| !paths.contains(file));
+        lock(&self.added).forget(paths);
     }
 
     /// Whether a commit of `path` takes no other work of the user with it.
@@ -82,16 +120,20 @@ impl PendingFiles {
         let root = resolve_existing(dir);
         let known = lock(&self.moved).clone();
 
-        // The user may have edited or committed them since.
-        let mut ready: Vec<PathBuf> = lock(&self.added)
-            .iter()
-            .filter(|file| {
-                file.starts_with(&root)
-                    && file.is_file()
-                    && head_text(run.nix().context(), dir, file).is_none()
-            })
-            .cloned()
-            .collect();
+        let context = run.nix().context();
+        let added = lock(&self.added).read();
+
+        // The user may have edited, committed or unstaged them since.
+        let (mut ready, gone): (Vec<PathBuf>, Vec<PathBuf>) = added
+            .into_iter()
+            .filter(|file| file.starts_with(&root))
+            .partition(|file| {
+                file.is_file()
+                    && is_tracked(context, dir, file)
+                    && head_text(context, dir, file).is_none()
+            });
+
+        self.forget(&gone);
 
         for file in known {
             if !file.path.starts_with(&root) || written.write.contains_key(&file.path) {

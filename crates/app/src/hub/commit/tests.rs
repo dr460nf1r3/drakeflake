@@ -112,6 +112,24 @@ fn a_file_added_to_git_in_the_app_is_committed_with_the_settings() {
     assert_eq!(apply_in(&hub, path, "{}\n"), " M secrets/mail.yaml\n");
 }
 
+#[test]
+fn a_file_added_before_a_restart_is_committed_unless_it_left_git() {
+    let dir = repository();
+    let path = dir.path();
+    let hub = Arc::new(Hub::default());
+
+    for name in ["mail.yaml", "web.yaml"] {
+        std::fs::write(path.join(name), "password: ENC\n").unwrap();
+        git(path, &["add", "--intent-to-add", name]);
+        PendingFiles::for_hub(hub.caches()).add_new(&path.join(name));
+    }
+
+    git(path, &["rm", "-q", "--cached", "web.yaml"]);
+
+    assert_eq!(apply_in(&hub, path, "{}\n"), "?? web.yaml\n");
+    assert_eq!(git(path, &["show", "HEAD:mail.yaml"]), "password: ENC\n");
+}
+
 /// Commits `facter.json` as after an install, in a repository where `known` ran first.
 fn wrote_hardware(known: impl FnOnce(&Path), auto_commit: bool) -> (FileInGit, String) {
     let dir = repository();
