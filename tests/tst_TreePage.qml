@@ -60,6 +60,7 @@ Item {
 
         optionModel: fakeOptions
         treeModel: fakeTree
+        homeTreeModel: fakeTree
 
         homeModel: FakeModel {
             property int size: 0
@@ -67,10 +68,13 @@ Item {
             of: "OptionModel"
         }
         systemModel: FakeModel {
+            id: fakeSystem
+
             property var home_users: like("home_users", [])
             property string home_user: ""
             property bool running: false
             property string target_error: ""
+            property string home_state: "available"
             property bool busy: false
 
             of: "SystemModel"
@@ -95,6 +99,24 @@ Item {
             compare(fakeOptions.searches, []);
             tryCompare(page, "query", "alpha");
             compare(fakeOptions.searches, ["alpha"]);
+        }
+
+        function test_aHostWithoutHomeManagerLeadsToItsList(): void {
+            fakeApp.section = "hometree";
+            createTemporaryObject(pageComponent, root, {
+                home: true
+            });
+            wait(0);
+            compare(fakeApp.section, "hometree");
+
+            fakeApp.section = "overview";
+            fakeSystem.home_state = "none";
+            wait(0);
+            compare(fakeApp.section, "overview");
+
+            fakeApp.section = "hometree";
+            compare(fakeApp.section, "hometree");
+            tryCompare(fakeApp, "section", "home");
         }
 
         name: "TreePage"

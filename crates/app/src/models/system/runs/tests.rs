@@ -57,7 +57,7 @@ fn restore_is_offered_only_after_a_failed_run_with_a_backup() {
 #[test]
 fn a_finished_lock_update_offers_a_rebuild_until_the_next_run() {
     let mut run = RunState::default();
-    run.start();
+    run.start(None);
     run.mark_running(Operation::UpdateLock);
     run.lock_was_updated();
     assert!(!run.lock_updated(), "not while the update runs");
@@ -69,10 +69,24 @@ fn a_finished_lock_update_offers_a_rebuild_until_the_next_run() {
     run.finished(Outcome::Succeeded, None, None);
     assert!(!run.lock_updated(), "a run of another page used the update");
 
-    run.start();
+    run.start(None);
     run.mark_running(Operation::UpdateLock);
     run.finished(Outcome::Succeeded, None, None);
     assert!(!run.lock_updated(), "there was nothing to update");
+}
+
+#[test]
+fn another_run_does_not_change_why_applying_stopped() {
+    let mut run = RunState::default();
+    run.mark_running(Operation::Apply);
+    run.stopped(Stop::NoRights);
+
+    run.mark_running(Operation::Generation);
+    run.stopped(Stop::Declined);
+    assert_eq!((run.stop(), run.apply_stop()), ("declined", "no-rights"));
+
+    run.mark_running(Operation::Rebuild);
+    assert_eq!(run.apply_stop(), "");
 }
 
 #[test]

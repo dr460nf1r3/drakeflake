@@ -17,6 +17,7 @@ Item {
         rescueModel: FakeModel {
             id: fakeRescue
 
+            property bool active: true
             property var state: null
 
             of: "RescueModel"
@@ -28,7 +29,7 @@ Item {
             property bool can_restore: false
             property string last_result: ""
             property string unapplied: ""
-            property string last_stop: ""
+            property string apply_stop: ""
 
             of: "SystemModel"
         }
@@ -92,6 +93,9 @@ Item {
             verify(message.visible);
             fakeRescue.state = start(false);
             verify(!message.visible);
+            fakeRescue.active = false;
+            verify(message.visible);
+            fakeRescue.active = true;
             fakeSystem.unapplied = "until-reboot";
             verify(message.visible);
             fakeRescue.state = null;

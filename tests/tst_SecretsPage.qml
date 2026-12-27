@@ -222,7 +222,7 @@ Item {
             compare(recipient.lineCount, 1);
             const copy = findChild(row, "copyRecipient");
             tryVerify(() => copy.mapToItem(row, copy.width, 0).x <= row.width, 1000, "the button ends at " + copy.mapToItem(row, copy.width, 0).x);
-            findChild(row, "copyRecipient").clicked();
+            copy.clicked();
             const field = createTemporaryObject(fieldComponent, root);
             field.paste();
             compare(field.text, fakeSecrets.rows[0].recipients[0]);

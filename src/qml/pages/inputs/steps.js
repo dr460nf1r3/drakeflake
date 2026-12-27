@@ -29,7 +29,12 @@ function stateOf(name, previewing, preview, guided) {
     return guided.state === "running" || previewing ? "running" : "waiting";
 }
 
-function applied(commit) {
+function applied(guided) {
+    const done = committed(guided.commit);
+    return guided.reboot ? qsTr("%1 Restart the computer to use the new kernel.").arg(done) : done;
+}
+
+function committed(commit) {
     switch (commit) {
     case "committed":
         return qsTr("The new system runs, and flake.lock is committed.");
@@ -52,7 +57,7 @@ function summary(guided) {
     case "ready":
         return qsTr("A guided update built the new system. It waits for you to apply it.");
     case "applied":
-        return qsTr("The guided update finished. The new system runs.");
+        return qsTr("The guided update finished. %1").arg(applied(guided));
     case "cancelled":
         return qsTr("The guided update was stopped before its end.");
     case "failed":

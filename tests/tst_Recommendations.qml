@@ -182,6 +182,17 @@ Item {
             fakeChanges.staged = [];
             fakeApp.section = "actions";
             fakeApp.inputsModel.inputs = [];
+            fakeApp.imagesModel.formats = [];
+            fakeApp.imagesModel.failed = false;
+            fakeApp.packageModel.installed = false;
+            offerImages(false);
+        }
+
+        function offerImages(images: bool): void {
+            fakeSystem.capabilities = fakeSystem.like("capabilities", {
+                images: images,
+                generations: true
+            });
         }
 
         function open(): var {
@@ -191,26 +202,15 @@ Item {
         }
 
         function test_oneSentenceStandsForAHostWithoutImages(): void {
-            fakeSystem.capabilities = fakeSystem.like("capabilities", {
-                images: true,
-                generations: true
-            });
+            offerImages(true);
             const page = open();
             tryVerify(() => findChild(page, "noFormats").visible);
             fakeApp.imagesModel.formats = ["iso"];
             verify(!findChild(page, "noFormats").visible);
-            fakeApp.imagesModel.formats = [];
-            fakeSystem.capabilities = fakeSystem.like("capabilities", {
-                images: false,
-                generations: true
-            });
         }
 
         function test_onlyAFailedImageIsReported(): void {
-            fakeSystem.capabilities = fakeSystem.like("capabilities", {
-                images: true,
-                generations: true
-            });
+            offerImages(true);
             const page = open();
             verify(!findChild(page, "imageFailed").visible);
             fakeApp.imagesModel.format = "iso";
@@ -219,11 +219,6 @@ Item {
             tryVerify(() => findChild(page, "imageFailed").visible);
             const shown = findChild(page, "imageFailed").text;
             verify(shown.includes("The Live ISO image of alpha was not built."), shown);
-            fakeApp.imagesModel.failed = false;
-            fakeSystem.capabilities = fakeSystem.like("capabilities", {
-                images: false,
-                generations: true
-            });
         }
 
         function test_thePageHandsOverWhatItKnows(): void {
@@ -254,7 +249,6 @@ Item {
             fakeApp.packageModel.installed = true;
             open();
             compare(fakeOptions.asked[2], ["a.touched", "programs.nh.enable"]);
-            fakeApp.packageModel.installed = false;
         }
 
         function test_onlyUnknownValuesAreRequested(): void {

@@ -14,6 +14,7 @@ ColumnLayout {
     id: tiles
 
     required property var app
+    readonly property bool wholeSystem: tiles.app.systemModel.capabilities.whole_system !== false
     readonly property bool generations: tiles.app.systemModel.target_ready && tiles.app.systemModel.capabilities.generations
     readonly property var running: tiles.generations ? tiles.app.generationsModel.running : null
     readonly property int updates: tiles.app.inputsModel.inputs.filter(input => input.check && input.check.state === "available").length
@@ -57,7 +58,7 @@ ColumnLayout {
     // Only the section list is the model, so a loading tick updates the labels and keeps the cards.
     readonly property var entries: Sections.sidebar({
         macos: tiles.app.macos,
-        wholeSystem: tiles.app.systemModel.capabilities.whole_system !== false,
+        wholeSystem: tiles.wholeSystem,
         generations: tiles.generations,
         hive: tiles.app.fleetModel?.available === true
     }).filter(entry => tiles.useful.includes(entry.name))
@@ -101,8 +102,8 @@ ColumnLayout {
             if (!tiles.running.of_this_host)
                 return qsTr("Of this machine");
             if (tiles.running.id === null)
-                return tiles.app.systemModel.capabilities.whole_system === false ? qsTr("None yet") : qsTr("None of them is running");
-            return (tiles.app.systemModel.capabilities.whole_system === false ? qsTr("Generation %1 is in use") : qsTr("Generation %1 is running")).arg(tiles.running.id);
+                return tiles.wholeSystem ? qsTr("None of them is running") : qsTr("None yet");
+            return (tiles.wholeSystem ? qsTr("Generation %1 is running") : qsTr("Generation %1 is in use")).arg(tiles.running.id);
         case "inputs":
             if (tiles.updates > 0)
                 return tiles.updates === 1 ? qsTr("1 update available") : qsTr("%1 updates available").arg(tiles.updates);

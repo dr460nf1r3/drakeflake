@@ -123,6 +123,10 @@ Kirigami.Page {
         onAllPackagesRequested: query => {
             page.app.packageView = "packages";
             page.app.packageQuery = query;
+            page.app.packageOnlyInstalled = false;
+            page.packages.set_only_installed(false);
+            page.packages.set_package_set("");
+            page.packages.set_command_mode(false);
             page.packages.search(query);
         }
     }

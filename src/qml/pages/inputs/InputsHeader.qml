@@ -60,7 +60,16 @@ ListHeader {
         Layout.margins: Kirigami.Units.largeSpacing
         Layout.bottomMargin: 0
         visible: text.length > 0 && !header.guidedOpen
-        type: guidedMessage.guided.state === "failed" ? Kirigami.MessageType.Error : guidedMessage.guided.state === "applied" ? Kirigami.MessageType.Positive : Kirigami.MessageType.Information
+        type: {
+            switch (guidedMessage.guided.state) {
+            case "failed":
+                return Kirigami.MessageType.Error;
+            case "applied":
+                return guidedMessage.guided.commit === "failed" ? Kirigami.MessageType.Warning : Kirigami.MessageType.Positive;
+            default:
+                return Kirigami.MessageType.Information;
+            }
+        }
         text: Steps.summary(guidedMessage.guided)
 
         actions: [
@@ -78,7 +87,7 @@ ListHeader {
                 displayHint: Kirigami.DisplayHint.IconOnly
                 visible: guidedMessage.guided.state !== "running"
 
-                onTriggered: header.app.inputsModel.guided_start_over()
+                onTriggered: header.app.inputsModel.guided_dismiss()
             }
         ]
     }

@@ -1,4 +1,5 @@
 .pragma library
+.import "../../main/kinds.js" as Kinds
 
 function generation(mode) {
     switch (mode) {
@@ -11,7 +12,7 @@ function generation(mode) {
     }
 }
 
-// Empty when the run changed no system.
+// Empty when the run built no system.
 function activated(mode) {
     switch (mode) {
     case "switch":
@@ -31,11 +32,11 @@ function activated(mode) {
 // Why a cancelled run ended, when nobody pressed Cancel.
 function stopped(reason) {
     switch (reason) {
-    case "declined":
+    case Kinds.stopDeclined:
         return qsTr("You answered no, so it stopped there.");
-    case "no-rights":
+    case Kinds.stopNoRights:
         return qsTr("Nothing was activated, because no administrator rights were given. The password was cancelled, wrong or too late.");
-    case "went-back":
+    case Kinds.stopWentBack:
         return qsTr("The new system was not kept. The previous one runs again.");
     default:
         return qsTr("Cancelled.");

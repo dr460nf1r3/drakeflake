@@ -13,7 +13,7 @@ InlineMessage {
     readonly property var system: message.app.systemModel
     readonly property bool failed: message.system.unapplied === Kinds.outcomeFailed
     // The Overview asks about an older start, and that message already names both generations.
-    readonly property bool explained: message.leadsToChanges && message.system.unapplied === Kinds.appliedNextBoot && message.app.rescueModel?.state?.asked === false
+    readonly property bool explained: message.leadsToChanges && message.system.unapplied === Kinds.appliedNextBoot && message.app.rescueModel?.active === true && message.app.rescueModel.state?.asked === false
 
     objectName: "unappliedMessage"
     visible: message.system.unapplied.length > 0 && !message.system.running && !message.explained
@@ -23,7 +23,7 @@ InlineMessage {
         case Kinds.outcomeFailed:
             return qsTr("Applying failed. The changes are in your files, but the running system does not use them.");
         case Kinds.outcomeCancelled:
-            switch (message.system.last_stop) {
+            switch (message.system.apply_stop) {
             case Kinds.stopNoRights:
                 return qsTr("No administrator rights were given. The changes are in your files, but the running system does not use them.");
             case Kinds.stopWentBack:

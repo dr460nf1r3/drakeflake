@@ -63,6 +63,7 @@
   },
   "properties": {
     "activity": "string",
+    "apply_stop": "string",
     "busy": "bool",
     "can_restore": "bool",
     "capabilities": "json",

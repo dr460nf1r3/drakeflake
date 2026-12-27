@@ -283,6 +283,12 @@ impl InputsModel {
     }
 
     #[qslot]
+    pub fn guided_dismiss(&mut self) {
+        self.guided.start_over();
+        self.state_changed();
+    }
+
+    #[qslot]
     pub fn look_up_flake(&mut self, reference: String) {
         self.adding.look_up(&self.hub, &reference);
         self.state_changed();

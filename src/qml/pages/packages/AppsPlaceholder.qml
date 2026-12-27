@@ -41,7 +41,9 @@ LoadingMessage {
             return Helpers.richText(placeholder.packages.error);
         if (placeholder.failed)
             return Helpers.richText(placeholder.catalog.error);
-        return placeholder.downloadable ? qsTr("nixpkgs has no such list, so it comes from the drakeflake-appstream project on GitHub, which reads the desktop and AppStream files of the packages from the binary cache. The download is about 19 MB and stays on this computer.") : placeholder.unmatched ? qsTr("Only programs with a window are listed here. All packages also have command line tools and libraries.") : "";
+        if (placeholder.unmatched)
+            return qsTr("Only programs with a window are listed here. All packages also have command line tools and libraries.");
+        return placeholder.downloadable ? qsTr("nixpkgs has no such list, so it comes from the drakeflake-appstream project on GitHub, which reads the desktop and AppStream files of the packages from the binary cache. The download is about 19 MB and stays on this computer.") : "";
     }
 
     helpfulAction: Kirigami.Action {

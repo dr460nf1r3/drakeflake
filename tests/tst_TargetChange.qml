@@ -232,7 +232,7 @@ Item {
 
             fakeApp.section = "hometree";
             fakeSystem.home_state = "none";
-            compare(fakeApp.section, "home");
+            tryCompare(fakeApp, "section", "home");
         }
 
         name: "TargetChange"

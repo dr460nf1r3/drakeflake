@@ -966,6 +966,10 @@
         "mode: string"
       ]
     },
+    "guided_dismiss": {
+      "returns": "void",
+      "takes": []
+    },
     "guided_put_back": {
       "returns": "string",
       "takes": []

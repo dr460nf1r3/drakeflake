@@ -77,6 +77,7 @@ impl SystemModel {
     qproperty!("last_result", Read = last_result, Notify = state_changed);
     qproperty!("last_mode", Read = last_mode, Notify = state_changed);
     qproperty!("last_stop", Read = last_stop, Notify = state_changed);
+    qproperty!("apply_stop", Read = apply_stop, Notify = state_changed);
     qproperty!("last_commit", Read = last_commit, Notify = state_changed);
     qproperty!("can_restore", Read = can_restore, Notify = state_changed);
     qproperty!("lock_updated", Read = lock_updated, Notify = state_changed);
@@ -156,6 +157,10 @@ impl SystemModel {
 
     pub fn last_stop(&self) -> String {
         self.run.stop().to_owned()
+    }
+
+    pub fn apply_stop(&self) -> String {
+        self.run.apply_stop().to_owned()
     }
 
     pub fn last_commit(&self) -> String {

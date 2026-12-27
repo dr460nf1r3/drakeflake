@@ -40,8 +40,6 @@ ColumnLayout {
         }
 
         FilterPicker {
-            id: modeBox
-
             objectName: "fieldMode"
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             options: [

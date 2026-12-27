@@ -121,9 +121,30 @@ Item {
             });
 
             compare(page.from, data.from);
+            wait(0);
             compare(root.asked, data.saved > 0 ? [data.from, "now"] : []);
             page.actions[0].trigger();
             compare(root.asked, [data.from, "now"]);
+        }
+
+        function test_an_older_list_starts_no_comparison(): void {
+            root.asked = [];
+            const known = fakeModel.revisions.commits;
+            fakeModel.revisions = {
+                known: false,
+                commits: known.slice(1)
+            };
+            show({
+                saved: 250
+            });
+            wait(0);
+            compare(root.asked, []);
+
+            fakeModel.revisions = {
+                known: true,
+                commits: known
+            };
+            tryCompare(root, "asked", ["bb", "now"]);
         }
 
         function test_no_commits(): void {

@@ -38,7 +38,9 @@ impl Guided {
                 self.undo_failed = false;
                 self.stop = None;
             }
-            GuidedMsg::Why(stop) => self.stop = running.then_some(stop),
+            // Every run tells why it stopped, also one that is no guided update.
+            GuidedMsg::Why(stop) if running => self.stop = Some(stop),
+            GuidedMsg::Why(_) => {}
             // The run was started for a host that is not shown anymore.
             GuidedMsg::At(_) | GuidedMsg::Ready(_) | GuidedMsg::Applied(_) if !running => {
                 log::debug!("dropping a step of a guided update for another host");

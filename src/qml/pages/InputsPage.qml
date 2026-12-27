@@ -72,10 +72,6 @@ Kirigami.ScrollablePage {
         if (["idle", "applied", "put-back"].includes(state))
             page.inputsModel.guided_start_over();
 
-        page.openGuided();
-    }
-
-    function openGuided(): void {
         page.openBeside(guidedPage);
     }
 
@@ -237,7 +233,7 @@ Kirigami.ScrollablePage {
             updatableCount: page.updatable.length
 
             onRebuildRequested: mode => page.rebuild(mode)
-            onGuidedRequested: page.openGuided()
+            onGuidedRequested: page.openBeside(guidedPage)
             onMessageDismissed: page.message = ""
             onNothingUpdatedDismissed: page.nothingUpdated = false
         }

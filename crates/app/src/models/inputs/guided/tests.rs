@@ -157,7 +157,8 @@ fn a_second_try_forgets_why_the_first_one_stopped() {
         GuidedMsg::Stopped(Outcome::Cancelled),
     ]);
 
-    assert_eq!(guided.json()["stop"], "no-rights");
+    guided.handle(GuidedMsg::Why(Stop::Declined));
+    assert_eq!(guided.json()["stop"], "no-rights", "of another run");
 
     guided.handle(GuidedMsg::At(Step::Apply));
     assert_eq!(guided.json()["stop"], "");

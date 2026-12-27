@@ -17,7 +17,7 @@ ListView {
     signal entriesRequested(string name)
 
     function showName(name: string): string {
-        return results.prefix.length > 0 && name.startsWith(results.prefix) ? name.slice(results.prefix.length) : name;
+        return name.startsWith(results.prefix) ? name.slice(results.prefix.length) : name;
     }
 
     currentIndex: -1

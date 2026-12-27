@@ -43,6 +43,7 @@ pub struct RunState {
     guard_until: Option<i64>,
     mode: Option<Mode>,
     stop: Option<Stop>,
+    apply_stop: Option<Stop>,
 }
 
 impl RunState {
@@ -81,6 +82,10 @@ impl RunState {
         self.operation = Some(operation);
         self.stop = None;
         self.lock_updated = false;
+
+        if applies(operation) {
+            self.apply_stop = None;
+        }
     }
 
     pub fn operation(&self) -> &'static str {
@@ -106,12 +111,21 @@ impl RunState {
         self.stop.map_or("", Stop::as_str)
     }
 
-    pub const fn stopped(&mut self, stop: Stop) {
-        self.stop = Some(stop);
+    /// The same for the last run that applied what is saved. Other runs do not change it.
+    pub fn apply_stop(&self) -> &'static str {
+        self.apply_stop.map_or("", Stop::as_str)
     }
 
-    pub fn start(&mut self) {
-        self.mode = None;
+    pub fn stopped(&mut self, stop: Stop) {
+        self.stop = Some(stop);
+
+        if self.operation.is_some_and(applies) {
+            self.apply_stop = Some(stop);
+        }
+    }
+
+    pub fn start(&mut self, mode: Option<Mode>) {
+        self.mode = mode;
         self.lock_updated = false;
         self.last_result = LastResult::Unknown;
         self.last_commit = None;
@@ -161,25 +175,24 @@ impl RunState {
 
 impl SystemModel {
     pub(super) fn run_started(&mut self, result: Result<(), HubError>) {
+        self.run_started_in(None, result);
+    }
+
+    fn run_started_in(&mut self, mode: Option<Mode>, result: Result<(), HubError>) {
         match result {
-            Ok(()) => self.run.start(),
+            Ok(()) => self.run.start(mode),
             Err(error) => self.hub.log_error(error.to_string()),
         }
     }
 
-    fn run_started_in(&mut self, mode: Option<Mode>, result: Result<(), HubError>) {
-        let accepted = result.is_ok();
-        self.run_started(result);
-
-        if accepted {
-            self.run.mode = mode;
-        }
+    pub(super) fn started(&mut self, result: Result<(), HubError>) -> String {
+        self.started_in(None, result)
     }
 
-    pub(super) fn started(&mut self, result: Result<(), HubError>) -> String {
+    fn started_in(&mut self, mode: Option<Mode>, result: Result<(), HubError>) -> String {
         let error = match result {
             Ok(()) => {
-                self.run.start();
+                self.run.start(mode);
                 String::new()
             }
             Err(error) => {
@@ -247,13 +260,8 @@ impl SystemModel {
         };
 
         log::info!("rebuild ({mode}) requested");
-        let error = self.started(rebuild::start(&self.hub, parsed));
-
-        if error.is_empty() {
-            self.run.mode = Some(parsed);
-        }
-
-        error
+        let result = rebuild::start(&self.hub, parsed);
+        self.started_in(Some(parsed), result)
     }
 
     pub(super) fn start_lock_update(&mut self, names: &Value) -> String {
@@ -310,6 +318,13 @@ impl SystemModel {
 
 pub fn parse_mode(text: &str, allowed: &[Mode]) -> Option<Mode> {
     text.parse().ok().filter(|mode| allowed.contains(mode))
+}
+
+const fn applies(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::Apply | Operation::ReviewApply | Operation::Rebuild | Operation::GuidedApply
+    )
 }
 
 #[cfg(test)]

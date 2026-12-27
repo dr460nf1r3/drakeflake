@@ -46,8 +46,6 @@ GridLayout {
     }
 
     FilterPicker {
-        id: modeBox
-
         objectName: "inputModeBox"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         options: [

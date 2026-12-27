@@ -186,6 +186,15 @@ Item {
             tryVerify(() => entry(window, "changes").children[0].activeFocus);
         }
 
+        function test_theFocusStaysWhenTheListGetsLower(): void {
+            const window = opened(900);
+            const packages = entry(window, "packages").children[0];
+            packages.forceActiveFocus(Qt.TabFocusReason);
+            window.height = 600;
+            wait(50);
+            verify(packages.activeFocus);
+        }
+
         function test_theCurrentEntryStaysMarkedWhenClickedAgain(): void {
             const window = opened(600);
             mouseClick(entry(window, "overview"));

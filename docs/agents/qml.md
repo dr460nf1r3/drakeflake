@@ -5,7 +5,8 @@
   (`textEdited`, `activated`) for write-back.
 - Every fixed choice is a `FilterPicker`, never a `ComboBox`. Free text with
   suggestions is a `TextField` with a `FilterPicker` next to it.
-- No page takes the keyboard focus by itself. A page with a `typeIn(text)` gets
+- No page takes the keyboard focus by itself, except a column that is only a search
+  (`PackageHistoryPage.qml`). A page with a `typeIn(text)` gets
   what is typed while nothing else wants it (`main/TypeAhead.qml`). A `ListView` with selectable rows
   holds a `ClearSelection`, or Qt frames the first row of every new model.
 - No `Kirigami.FormLayout`: it centres itself and scrolls to focus. Use a

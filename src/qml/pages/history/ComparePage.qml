@@ -12,14 +12,14 @@ Kirigami.ScrollablePage {
     id: page
 
     required property var app
-    // Seconds since the epoch, with the comparison started at once. The commit of that save has the same second, so the page starts with an older one.
+    // Seconds since the epoch. The commit of that save has the same second, so the page starts with an older one.
     property double saved: 0
     property string pickedFrom: ""
     property string to: "now"
     // The last failure belongs to the commits that were compared.
     property bool repicked: false
     property bool started: false
-    readonly property bool startable: page.saved > 0 && page.from.length > 0 && page.app.systemModel.target_ready && !page.generations.comparing
+    readonly property bool startable: page.saved > 0 && page.revisions.known && page.from.length > 0 && page.app.systemModel.target_ready && !page.generations.comparing
     readonly property var generations: page.app.generationsModel
     readonly property var revisions: page.generations.revisions
     readonly property var commits: page.revisions.commits
@@ -175,7 +175,7 @@ Kirigami.ScrollablePage {
 
     // The answer comes while the commits are read, which a comparison would change.
     onStartableChanged: Qt.callLater(page.start)
-    Component.onCompleted: page.start()
+    Component.onCompleted: Qt.callLater(page.start)
 
     PageLoad {
         owner: page

@@ -111,16 +111,13 @@ fn row(file: &SecretFile, secrets: &[&PlacedSecret], is_known: bool, planned: &P
 }
 
 fn access(secret: &DeclaredSecret) -> String {
-    let who: Vec<&str> = [secret.owner.as_str(), secret.group.as_str()]
-        .into_iter()
-        .filter(|name| !name.is_empty())
-        .collect();
+    let mode = &secret.mode;
 
-    [who.join(":").as_str(), secret.mode.as_str()]
-        .into_iter()
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ")
+    match (secret.owner.as_str(), secret.group.as_str()) {
+        ("", "") => mode.clone(),
+        ("", name) | (name, "") => format!("{name} {mode}"),
+        (owner, group) => format!("{owner}:{group} {mode}"),
+    }
 }
 
 fn takes_file(file: &SecretFile, placed: &PlacedSecret) -> bool {

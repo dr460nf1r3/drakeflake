@@ -109,6 +109,7 @@ Kirigami.GlobalDrawer {
     }
 
     function restorePosition(): void {
+        const switched = drawer.switching;
         drawer.switching = false;
 
         // Before the first layout nothing is out of view.
@@ -117,14 +118,13 @@ Kirigami.GlobalDrawer {
 
         const row = Drawer.rowOf(drawer.scroller.contentItem, drawer.leaf(Sections.sidebarEntry(drawer.section)));
         const top = row === null ? drawer.settledY : row.mapToItem(drawer.scroller.contentItem, 0, 0).y;
-        const end = Math.max(0, drawer.scroller.contentHeight - drawer.scroller.height);
         const needed = row === null ? 0 : top + row.height - drawer.scroller.height;
 
         // An entry that was clicked under the fade stays under the pointer.
         const clicked = (row?.children[0] as Controls.ItemDelegate)?.hovered === true;
-        const bottom = clicked ? needed : Math.min(end, needed + drawer.fade.height);
+        const bottom = clicked ? needed : Math.min(Math.max(0, drawer.scroller.contentHeight - drawer.scroller.height), needed + drawer.fade.height);
 
-        drawer.moveFocus(row);
+        drawer.moveFocus(switched ? row : null);
         drawer.scroller.contentY = Math.min(top, Math.max(bottom, drawer.settledY));
         drawer.settledY = drawer.scroller.contentY;
     }

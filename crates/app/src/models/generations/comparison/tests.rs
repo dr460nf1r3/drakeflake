@@ -57,7 +57,7 @@ fn only_a_comparison_with_now_goes_out_of_date() {
     let mut compared = compared();
     assert_eq!(compared.value()["skipped"], 2_i32);
 
-    compared.forget_now();
+    compared.revisions_asked();
     assert!(compared.value().is_null());
 
     arrive(
@@ -70,7 +70,7 @@ fn only_a_comparison_with_now_goes_out_of_date() {
             skipped: 0,
         },
     );
-    compared.forget_now();
+    compared.revisions_asked();
     assert!(!compared.value().is_null());
 }
 

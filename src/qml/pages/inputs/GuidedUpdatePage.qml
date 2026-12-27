@@ -113,7 +113,7 @@ Kirigami.ScrollablePage {
             onTriggered: {
                 // A finished update was read, so the Inputs page need not tell it again.
                 if (["applied", "put-back"].includes(page.guided.state))
-                    page.inputsModel.guided_start_over();
+                    page.inputsModel.guided_dismiss();
 
                 page.app.pageStack.removePage(page);
             }
@@ -175,14 +175,14 @@ Kirigami.ScrollablePage {
             }
         }
 
-        // The newest line of the Console. Its height is always there, so nothing moves when a line comes.
+        // A blank keeps the height, so nothing moves when the first line comes.
         Controls.Label {
             objectName: "guidedProgress"
             Layout.fillWidth: true
             visible: page.running
             elide: Text.ElideRight
             textFormat: Text.PlainText
-            font.family: "monospace"
+            font.family: Kirigami.Theme.fixedWidthFont.family
             opacity: 0.75
             text: page.app.consoleModel?.last_line || " "
         }
@@ -201,10 +201,10 @@ Kirigami.ScrollablePage {
                     return qsTr("flake.lock was not put back. See the Console for details.");
 
                 if (page.guided.stop === Kinds.stopNoRights)
-                    return qsTr("No administrator rights were given: the password was cancelled, wrong or too late. The running system is the old one. Apply it again to try once more.");
+                    return qsTr("No administrator rights were given: the password was cancelled, wrong or too late. The running system is the old one. You can apply it again.");
 
                 if (page.guided.stop === Kinds.stopWentBack)
-                    return qsTr("The new system was not kept. The old one runs again.");
+                    return qsTr("The new system was not kept. The previous one runs again.");
 
                 if (page.guided.step === "apply")
                     return page.guided.state === "cancelled" ? qsTr("The switch was cancelled. Parts of the new system can still run. See the Console for details.") : qsTr("The new system could not be applied. See the Console for details.");
@@ -232,11 +232,7 @@ Kirigami.ScrollablePage {
             visible: page.guided.state === "applied" || page.guided.state === "put-back"
             type: page.guided.commit === "failed" ? Kirigami.MessageType.Warning : Kirigami.MessageType.Positive
             text: {
-                if (page.guided.state === "put-back")
-                    return qsTr("flake.lock is as before the update.");
-
-                const done = Steps.applied(page.guided.commit);
-                return page.guided.reboot ? qsTr("%1 Restart the computer to use the new kernel.").arg(done) : done;
+                return page.guided.state === "put-back" ? qsTr("flake.lock is as before the update.") : Steps.applied(page.guided);
             }
         }
 

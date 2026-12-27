@@ -332,7 +332,7 @@ impl GenerationsModel {
 
     #[qslot]
     pub fn load_revisions(&mut self) {
-        self.compared.forget_now();
+        self.compared.revisions_asked();
         hub::comparison::load_revisions(&self.hub);
         self.state_changed();
     }

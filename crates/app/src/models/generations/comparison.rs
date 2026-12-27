@@ -12,14 +12,17 @@ const VALUE_LENGTH: usize = 300;
 
 #[derive(Default)]
 pub struct Compared {
-    revisions: Option<Vec<Revision>>,
+    revisions: Vec<Revision>,
+    /// The commits are read again whenever they can have changed. Until then the old ones stay.
+    known: bool,
     request: Request,
     result: Option<Comparison>,
 }
 
 impl Compared {
     pub fn revisions_arrived(&mut self, found: Vec<Revision>) {
-        self.revisions = Some(found);
+        self.revisions = found;
+        self.known = true;
     }
 
     pub fn arrived(&mut self, reply: Reply<Comparison, ComparisonError>) {
@@ -29,7 +32,8 @@ impl Compared {
     }
 
     /// A save or an editor may have changed the flake since.
-    pub fn forget_now(&mut self) {
+    pub fn revisions_asked(&mut self) {
+        self.known = false;
         self.result = self
             .result
             .take()
@@ -47,7 +51,8 @@ impl Compared {
 
     pub fn reset(&mut self) {
         self.request.reset();
-        self.revisions = None;
+        self.revisions = Vec::new();
+        self.known = false;
         self.result = None;
     }
 
@@ -63,7 +68,6 @@ impl Compared {
         let commits: Vec<Value> = self
             .revisions
             .iter()
-            .flatten()
             .map(|commit| {
                 json!({
                     "hash": commit.hash,
@@ -73,7 +77,7 @@ impl Compared {
             })
             .collect();
 
-        json!({ "known": self.revisions.is_some(), "commits": commits })
+        json!({ "known": self.known, "commits": commits })
     }
 
     pub fn value(&self) -> Value {

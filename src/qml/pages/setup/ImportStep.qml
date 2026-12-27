@@ -17,7 +17,7 @@ ColumnLayout {
     property bool wholeSystem: true
     required property bool targetReady
     required property string highlightTheme
-    // A found import starts the load again, and no target means no line.
+    // A found import starts the load again, which leaves no target for a while.
     property string shownLine: ""
     // A new output folder keeps the target ready, and the setup model notifies when the target changes.
     readonly property string line: {

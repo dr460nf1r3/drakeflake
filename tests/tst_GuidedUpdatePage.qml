@@ -53,6 +53,10 @@ Item {
             fakeInputs.calls.push("again");
         }
 
+        function guided_dismiss(): void {
+            fakeInputs.calls.push("dismiss");
+        }
+
         of: "InputsModel"
         helpers: ["calls"]
     }
@@ -194,6 +198,7 @@ Item {
                 reboot: true
             });
             verify(done.text.includes("Restart"), done.text);
+            verify(Steps.summary(fakeInputs.guided).includes("Restart"));
         }
 
         function test_the_build_shows_the_newest_line(): void {

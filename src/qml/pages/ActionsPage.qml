@@ -236,7 +236,7 @@ Kirigami.ScrollablePage {
         Controls.Label {
             objectName: "noFormats"
             Layout.fillWidth: true
-            visible: page.canImage && !page.imagesModel.loading && page.imagesModel.error.length === 0 && page.formats.length === 0
+            visible: page.canImage && page.system.target_ready && !page.imagesModel.loading && page.imagesModel.error.length === 0 && page.formats.length === 0
             wrapMode: Text.Wrap
             text: qsTr("No image of this system is known to start.")
         }
@@ -304,7 +304,7 @@ Kirigami.ScrollablePage {
             actions: [
                 Kirigami.Action {
                     text: qsTr("Show Console")
-                    icon.name: "utilities-terminal"
+                    icon.name: "dialog-scripts"
 
                     onTriggered: page.app.showSection("log")
                 }

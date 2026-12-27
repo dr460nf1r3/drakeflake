@@ -23,7 +23,7 @@ Kirigami.Page {
     readonly property int searchLimit: 30
     readonly property var options: page.home ? page.app.homeModel : page.app.optionModel
     readonly property var treeModel: page.home ? page.app.homeTreeModel : page.app.treeModel
-    readonly property string homePrefix: "home-manager.users." + page.system.home_user + "."
+    readonly property bool severalUsers: page.home && page.system.home_users.length > 1
     readonly property var found: {
         if (page.query === "")
             return null;
@@ -32,6 +32,7 @@ Kirigami.Page {
     }
     // The page of the list says why there is no Home Manager.
     readonly property bool homeless: page.home && ["none", "error"].includes(page.system.home_state)
+    readonly property bool leaving: page.homeless && page.app.section === "hometree"
     readonly property bool allOpen: page.treeModel.all_open
     property int keptRow: -1
     property real keptOffset: 0
@@ -48,6 +49,11 @@ Kirigami.Page {
 
     function focusSearch(): void {
         search.forceActiveFocus();
+    }
+
+    function leave(): void {
+        if (page.leaving)
+            page.app.showSection("home");
     }
 
     function restorePlace(): void {
@@ -90,18 +96,18 @@ Kirigami.Page {
             id: search
 
             Layout.fillWidth: true
-            placeholderText: page.home ? qsTr("Search Home Manager options of %1").arg(page.system.home_user) : qsTr("Search options")
+            placeholderText: !page.home ? qsTr("Search options") : page.system.home_user.length > 0 ? qsTr("Search Home Manager options of %1").arg(page.system.home_user) : qsTr("Search Home Manager options")
 
             onQueryCommitted: query => page.query = query
         }
 
         Flow {
             Layout.fillWidth: true
-            visible: page.query === "" || page.home && page.system.home_users.length > 1
+            visible: page.query === "" || page.severalUsers
             spacing: Kirigami.Units.smallSpacing
 
             HomeUserPicker {
-                visible: page.home && page.system.home_users.length > 1
+                visible: page.severalUsers
                 system: page.system
             }
 
@@ -157,10 +163,8 @@ Kirigami.Page {
         }
     }
 
-    onHomelessChanged: {
-        if (page.homeless && page.app.section === "hometree")
-            page.app.showSection("home");
-    }
+    // The section can still be opening, and would put this page on top again.
+    onLeavingChanged: Qt.callLater(page.leave)
     Component.onCompleted: page.treeModel.open_tree()
 
     OptionIndexMessage {
@@ -378,7 +382,7 @@ Kirigami.Page {
             clip: true
             app: page.app
             options: page.options
-            prefix: page.home ? page.homePrefix : ""
+            prefix: page.home ? "home-manager.users." + page.system.home_user + "." : ""
             model: page.found ? page.found.rows : []
 
             onEntriesRequested: name => Entries.showEntries(page.app, page.options, name, page)

@@ -14,6 +14,8 @@ Item {
     height: 400
 
     GridLayout {
+        id: grid
+
         columns: 2
 
         FieldLabel {
@@ -44,6 +46,8 @@ Item {
             Layout.fillWidth: true
 
             CheckBox {
+                id: box
+
                 text: "One"
             }
 
@@ -97,17 +101,17 @@ Item {
         function test_theLabelStandsOnTheFirstLineOfItsField(): void {
             first.visible = false;
             waitForPolish(root.Window.window);
-            const items = Array.from(root.children[0].children);
+            const items = grid.children;
 
             for (let i = 0; i < items.length; i += 2) {
                 const label = items[i];
-                const field = items[i + 1] instanceof Flow ? items[i + 1].children[i === 12 ? 1 : 0] : items[i + 1];
+                const field = items[i + 1] instanceof Flow ? items[i + 1].visibleChildren[0] : items[i + 1];
                 fuzzyCompare(label.mapToItem(root, 0, label.baselineOffset).y, field.mapToItem(root, 0, field.baselineOffset).y, 1, label.text);
             }
         }
 
         function test_aBoxStartsAtTheEdge(): void {
-            compare(root.children[0].children[5].children[0].indicator.x, 0);
+            compare(box.indicator.x, 0);
         }
 
         name: "FieldLabel"
