@@ -37,6 +37,7 @@ Item {
             property string section: "overview"
             property int clicks: 0
             property string target: ""
+            property bool narrow: false
 
             width: 1200
             height: 600
@@ -44,7 +45,7 @@ Item {
 
             globalDrawer: NavigationDrawer {
                 section: window.section
-                windowWidth: 1200
+                windowWidth: window.narrow ? 300 : 1200
                 generations: true
                 hive: true
                 fleetCount: 0
@@ -146,13 +147,29 @@ Item {
             verify(top >= 0 && top + button.height <= row.height, "from " + top + " to " + (top + button.height) + " of " + row.height);
         }
 
-        function test_theFirstEntryIsAboveTheFade(): void {
+        function test_theFirstEntryIsAboveTheFade_data(): var {
+            return [
+                {
+                    tag: "wide",
+                    section: "secrets",
+                    narrow: false
+                },
+                {
+                    tag: "collapsed",
+                    section: "history",
+                    narrow: true
+                }
+            ];
+        }
+
+        function test_theFirstEntryIsAboveTheFade(data: var): void {
             const window = createTemporaryObject(windowComponent, root, {
-                section: "secrets"
+                section: data.section,
+                narrow: data.narrow
             });
             const list = window.globalDrawer.scroller;
             const bottom = () => {
-                const row = entry(window, "secrets");
+                const row = entry(window, data.section);
                 return row.mapToItem(list, 0, row.height).y;
             };
             tryVerify(() => list.height > 0 && bottom() <= list.height - window.globalDrawer.fade.height);
