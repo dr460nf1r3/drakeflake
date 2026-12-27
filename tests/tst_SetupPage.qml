@@ -77,7 +77,7 @@ Item {
         }
 
         function import_line(): string {
-            return "";
+            return fakeSystem.target_ready ? "imports = [ ./drakeflake.nix ];" : "";
         }
 
         of: "SetupModel"
@@ -252,6 +252,19 @@ Item {
             verify(findChild(page, "importHint").text.includes("homeManagerConfiguration"));
             fakeSystem.capabilities = before;
             fakeSystem.hosts = [];
+        }
+
+        function test_theImportLineStaysWhileTheSystemLoadsAgain(): void {
+            const page = openAt(Steps.importing);
+            const line = findChild(page, "importLine");
+            compare(line.text, "imports = [ ./drakeflake.nix ];");
+
+            fakeSystem.target_ready = false;
+            fakeSetup.import_status = "imported";
+            compare(line.text, "imports = [ ./drakeflake.nix ];");
+
+            fakeSystem.target_ready = true;
+            fakeSetup.import_status = "";
         }
 
         name: "SetupPageTests"

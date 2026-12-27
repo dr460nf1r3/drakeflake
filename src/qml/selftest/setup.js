@@ -110,6 +110,7 @@ function steps(test) {
                 test.log("import line: " + setup.import_line() + ", status " + setup.import_status + " " + setup.import_error);
                 test.check(setup.import_status === Kinds.importImported, "fixture imports drakeflake.nix but the check says " + setup.import_status + " " + setup.import_error);
                 test.check(setup.import_line() === "imports = [ ./drakeflake.nix ];", "import line: " + setup.import_line());
+                test.check(test.findChild(test.app.setupItem, "importLine").text === setup.import_line(), "the box shows no line");
                 const shown = test.renderedText(test.findChild(test.app.setupItem, "importedMessage"));
                 test.check(shown.indexOf(test.app.systemModel.host + " imports the generated file") >= 0, "imported message shows: " + shown);
                 test.shot("10f-setup-import");

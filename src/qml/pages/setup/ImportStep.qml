@@ -17,8 +17,20 @@ ColumnLayout {
     property bool wholeSystem: true
     required property bool targetReady
     required property string highlightTheme
+    // A found import starts the load again, and no target means no line.
+    property string shownLine: ""
+    // A new output folder keeps the target ready, and the setup model notifies when the target changes.
+    readonly property string line: {
+        void step.setupModel.import_status;
+        return step.targetReady ? step.setupModel.import_line() : "";
+    }
 
     spacing: Kirigami.Units.largeSpacing
+
+    onLineChanged: {
+        if (step.line.length > 0)
+            step.shownLine = step.line;
+    }
 
     Controls.Label {
         objectName: "importHint"
@@ -32,11 +44,7 @@ ColumnLayout {
         objectName: "importLine"
         Layout.fillWidth: true
         themeName: step.highlightTheme
-        // A new output folder keeps the target ready, and the setup model notifies when the target changes.
-        text: {
-            void step.setupModel.import_status;
-            return step.targetReady ? step.setupModel.import_line() : "";
-        }
+        text: step.shownLine
     }
 
     Controls.Label {
