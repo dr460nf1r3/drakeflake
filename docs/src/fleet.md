@@ -73,10 +73,11 @@ shows as many columns as fit at their full width and hides the rest, in this
 order of importance: Node, Online, State, In Sync, Failed Units, Reboot, Test
 Live, Target, Last Deploy, Tags, Commit, Kernel, Uptime, nixpkgs, Disk, Last
 Checked. The first column in this order that does not fit hides every column
-after it, even a narrow one. The box, Node, Online and the buttons always show. A wider
-window, or a closed sidebar, brings hidden columns back. The
-[row details](#row-details) list the values of the hidden columns, so nothing is
-lost.
+after it, even a narrow one. A column without a value in any row is hidden too,
+for example Kernel before the first check. The box, Node, Online and the buttons
+always show. A wider window, or a closed sidebar, brings back the columns that
+did not fit. The [row details](#row-details) list the values of the hidden
+columns, so nothing is lost.
 
 A cell with a dimmed dash has no value, for example before the first check
 or while the node is offline. "no" means the node answered and the answer is
@@ -629,6 +630,10 @@ run, the app checks the status of the deployed nodes again, which for
 sync tags show the new state.
 
 ### Deploy options
+
+The sheet shows the goal and the options you need most. **More Options** unfolds
+the others. If some of them differ from colmena's own defaults, the button says
+how many, for example "More Options (2 Changed)".
 
 | Option                      | colmena flag                                  | Default              |
 | --------------------------- | --------------------------------------------- | -------------------- |

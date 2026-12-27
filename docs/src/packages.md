@@ -433,7 +433,7 @@ page while the tab is open.
 ### Change an argument
 
 1. Open the package's details and click **Customise**.
-2. Find the argument in **Arguments**, or type into the search field.
+2. Find the argument in the list, or type into the search field.
 3. For a switch, choose **On** or **Off**. For any other argument, click
    **Change…**, choose the value and click **Use**.
 4. Click **Stage**. The app evaluates the package first and only stages it if
@@ -466,7 +466,8 @@ for example `mpv-unwrapped`. The wrapper only uses it if you customise it
 
 ### Add patches and flags
 
-**Patches and Flags** changes how the package is built:
+Choose **Patches and Flags** instead of **Arguments** to change how the package
+is built:
 
 - **Add a File…** adds a patch from your computer.
 - **Download…** loads a patch from an `https` address once.

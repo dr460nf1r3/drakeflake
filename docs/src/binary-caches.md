@@ -5,9 +5,9 @@ package from it when the cache has exactly the build your configuration needs.
 Otherwise this machine builds the package itself.
 
 The **Binary Caches** page lists the caches of your host and of this machine. To
-open it, click **Binary Caches** on the [Inputs](inputs.md) page or in
-**Build Times** on the [Installed](installed.md) page, or search for it on the
-[Overview](overview.md).
+open it, click **Binary Caches** in the `⋮` menu of the [Inputs](inputs.md) page
+or in **Build Times** on the [Installed](installed.md) page, or search for it on
+the [Overview](overview.md).
 
 ## Read the list
 

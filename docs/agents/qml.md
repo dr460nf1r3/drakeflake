@@ -38,7 +38,7 @@
 - An option that was found elsewhere opens through `app.revealOption`, which also
   marks its row in the list.
 - A new section gets one entry in `main/sections.js`, one component of the same
-  name in `main/PageComponents.qml`, one item in `main/ViewMenu.qml`, one text in `pages/overview/notes.js` and one variant of
+  name in `main/PageComponents.qml`, one item in `main/ViewMenu.qml` and one variant of
   `Section` in `crates/open`. `main/Navigation.qml` opens it, and `Main.qml` stays as it is.
 - A model calls the functions of the hub modules, `pins::check(&self.hub)`. `Hub`
   itself answers only for the state it hides. A function that only the hub may

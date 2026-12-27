@@ -609,11 +609,11 @@ Item {
 
         function test_another_tab_keeps_what_was_read(): void {
             shownTabs().picked("about");
-            verify(!findChild(testCase.page, "customiseTabs").visible);
+            verify(!findChild(testCase.page, "customisePart").visible);
             verify(!action("customiseStage").visible);
             wait(0);
             shownTabs().picked("customise");
-            verify(findChild(testCase.page, "customiseTabs").visible);
+            verify(findChild(testCase.page, "customisePart").visible);
             verify(action("customiseStage").visible);
             compare(calls("open").length, 1);
             compare(calls("close").length, 0);
@@ -634,7 +634,7 @@ Item {
             verify(!reason.visible);
             testCase.page.specialisation = "gaming";
             verify(reason.visible && reason.text.includes("whole system"));
-            verify(!findChild(testCase.page, "customiseTabs").visible);
+            verify(!findChild(testCase.page, "customisePart").visible);
             verify(!action("customiseStage").visible);
 
             testCase.page.specialisation = "";
@@ -716,8 +716,8 @@ Item {
                 arguments: 0,
                 others: 0
             });
-            const tabs = findChild(testCase.page, "customiseTabs");
-            compare(tabs.views.map(view => view.name).filter(name => !tabs.hidden.includes(name)), ["build", "source"]);
+            const part = findChild(testCase.page, "customisePart");
+            compare(part.options.map(option => option.value), ["build", "source"]);
             tryVerify(() => findChild(testCase.page, "skipTests") !== null);
             const placeholder = findChild(testCase.page, "customisePlaceholder");
             verify(!placeholder.visible);

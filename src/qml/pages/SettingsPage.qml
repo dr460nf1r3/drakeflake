@@ -119,7 +119,7 @@ Kirigami.ScrollablePage {
         FleetSection {
             id: fleetSection
 
-            visible: page.tab === "integrations"
+            visible: page.tab === "integrations" && page.app.fleetModel.available === true
             labelColumnWidth: page.labelWidth
             fleetModel: page.app.fleetModel
         }

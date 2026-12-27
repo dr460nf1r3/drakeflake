@@ -36,7 +36,7 @@ ListView {
     // The row padding, the check box, the action cell and the spacing after the check box.
     readonly property real fixedWidth: Kirigami.Units.largeSpacing * 2 + table.measured.select + table.measured.actions + table.cellSpacing
     readonly property real rowWidth: table.width - (scrollBar.visible ? scrollBar.width : 0)
-    readonly property var shown: Columns.fitting(table.measured, table.rowWidth - table.fixedWidth, table.cellSpacing)
+    readonly property var shown: Columns.fitting(table.measured, table.rowWidth - table.fixedWidth, table.cellSpacing, table.rows)
     readonly property real spare: Math.max(0, table.rowWidth - table.fixedWidth - table.shown.reduce((sum, column) => sum + table.measured[column] + table.cellSpacing, 0))
     // Node takes the spare width, so the action cell ends at the right edge.
     readonly property var widths: Object.assign({}, table.measured, {

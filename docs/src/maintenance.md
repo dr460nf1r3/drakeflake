@@ -242,97 +242,10 @@ page then switches to the **Console**, which says how many were removed. The nex
 
 ## Actions
 
-The **Actions** page holds one-off tasks and recommendations.
+The **Actions** page holds recommendations and one-off tasks. Problems with the
+disks of this computer come first under **Your Hardware**.
 
 ![The Actions page with image building and recommendations](images/actions.png)
-
-### Create images
-
-You can build your system as an image: a live or installer ISO, a VM disk, an
-SD card image, a container or a cloud image.
-
-The formats offered depend on the host's nixpkgs. The app asks the chosen
-host's NixOS for its built-in image builder (`system.build.images`) and lists
-what it has. That builder needs NixOS 25.05 or newer. On an older NixOS the
-section says "This NixOS has no image builder (system.build.images needs NixOS
-25.05 or newer)."
-
-The app shows each format as its name with the builder's name in brackets, for
-example "Live ISO (iso)". A format the app has no name for shows the builder's
-name alone.
-
-| Format                    | Builder name         | What you get                                               |
-| ------------------------- | -------------------- | ---------------------------------------------------------- |
-| **Live ISO**              | `iso`                | A bootable live ISO.                                       |
-| **Installer ISO**         | `iso-installer`      | A bootable NixOS installer ISO.                            |
-| **QEMU disk**             | `qemu`               | A disk image for QEMU.                                     |
-| **QEMU disk (UEFI)**      | `qemu-efi`           | A QEMU disk image that boots with UEFI.                    |
-| **Raw disk**              | `raw`                | A raw disk image.                                          |
-| **Raw disk (UEFI)**       | `raw-efi`            | A raw disk image that boots with UEFI.                     |
-| **SD card**               | `sd-card`            | An SD card image, for example for single-board computers.  |
-| **VirtualBox**            | `virtualbox`         | A VirtualBox VM image.                                     |
-| **VMware**                | `vmware`             | A VMware VM image.                                         |
-| **Hyper-V**               | `hyperv`             | A Hyper-V VM image.                                        |
-| **Proxmox VM**            | `proxmox`            | A Proxmox VM image.                                        |
-| **Proxmox container**     | `proxmox-lxc`        | A Proxmox LXC container.                                   |
-| **LXC container**         | `lxc`                | An LXC container.                                          |
-| **kexec bundle**          | `kexec`              | A bundle that boots NixOS from a running Linux with kexec. |
-| **Oracle Cloud**          | `oci`                | An Oracle Cloud image.                                     |
-| **Amazon EC2**            | `amazon`             | An Amazon EC2 image.                                       |
-| **Azure**                 | `azure`              | A Microsoft Azure image.                                   |
-| **Google Compute Engine** | `google-compute`     | A Google Compute Engine image.                             |
-| **DigitalOcean**          | `digital-ocean`      | A DigitalOcean image.                                      |
-| **Linode**                | `linode`             | A Linode image.                                            |
-| **OpenStack**             | `openstack`          | An OpenStack image.                                        |
-| **Vagrant (VirtualBox)**  | `vagrant-virtualbox` | A Vagrant box for VirtualBox.                              |
-
-Images are NixOS-only. The section is only shown for a NixOS host on a NixOS
-machine.
-
-1. Choose the system and the format. The system list holds this host ("… (this
-   system)") and the other NixOS hosts of your flake. It only shows when your
-   flake has more than one. Type in **Filter system** or **Filter format**
-   to narrow a long list.
-2. Click **Build Image**. Building can take a long time. The progress is in the
-   **Console**.
-3. When it is done, the page shows "… image ready: …" with:
-   - **Save As…**: copy the image somewhere,
-   - **Show in Folder**: open the folder that holds it,
-   - **Start in VM**: boot it in QEMU (for ISO, QEMU and raw disk images). The
-     image itself is not changed.
-
-### Try in a VM
-
-**Build and Start** builds a system of your flake and starts it in QEMU, as it
-is saved now. Choose another NixOS host first if the flake has more than one.
-To try staged changes, choose **Try in a VM** under **Review and Apply…** on the
-[Changes](applying.md#try-changes-in-a-vm) page.
-
-The VM reads the Nix store of this machine, so it builds much faster than an
-image and needs little space.
-
-- Its disk is empty at every start. Files from the last try are gone.
-- It has none of your files, passwords or secrets. A user without a password in
-  the configuration cannot log in, and a service that needs a secret fails.
-- It gets 4 GiB of memory and 2 cores, unless your configuration sets other
-  values.
-
-Settings for the VM alone go into `virtualisation.vmVariant`. This one lets a
-user log in and gives the VM 8 GiB:
-
-```nix
-virtualisation.vmVariant = {
-  users.users.alice.initialPassword = "test";
-  virtualisation.memorySize = 8192;
-};
-```
-
-A user with `hashedPasswordFile` also needs
-`users.users.alice.hashedPasswordFile = lib.mkForce null;` in there.
-
-If the configuration turns off `virtualisation.graphics`, the VM opens in a
-terminal instead of a window. Without `/dev/kvm` it still starts, but it is
-very slow.
 
 ### Recommendations
 
@@ -472,6 +385,94 @@ module applies to all of them. To update or remove it, see
 
 The module part is hidden in a virtual machine, and when nixos-hardware is an
 input of your flake or a module was added here already.
+
+### Create images
+
+You can build your system as an image: a live or installer ISO, a VM disk, an
+SD card image, a container or a cloud image.
+
+The formats offered depend on the host's nixpkgs. The app asks the chosen
+host's NixOS for its built-in image builder (`system.build.images`) and lists
+what it has. That builder needs NixOS 25.05 or newer. On an older NixOS the
+section says "This NixOS has no image builder (system.build.images needs NixOS
+25.05 or newer)."
+
+The app shows each format as its name with the builder's name in brackets, for
+example "Live ISO (iso)". A format the app has no name for shows the builder's
+name alone.
+
+| Format                    | Builder name         | What you get                                               |
+| ------------------------- | -------------------- | ---------------------------------------------------------- |
+| **Live ISO**              | `iso`                | A bootable live ISO.                                       |
+| **Installer ISO**         | `iso-installer`      | A bootable NixOS installer ISO.                            |
+| **QEMU disk**             | `qemu`               | A disk image for QEMU.                                     |
+| **QEMU disk (UEFI)**      | `qemu-efi`           | A QEMU disk image that boots with UEFI.                    |
+| **Raw disk**              | `raw`                | A raw disk image.                                          |
+| **Raw disk (UEFI)**       | `raw-efi`            | A raw disk image that boots with UEFI.                     |
+| **SD card**               | `sd-card`            | An SD card image, for example for single-board computers.  |
+| **VirtualBox**            | `virtualbox`         | A VirtualBox VM image.                                     |
+| **VMware**                | `vmware`             | A VMware VM image.                                         |
+| **Hyper-V**               | `hyperv`             | A Hyper-V VM image.                                        |
+| **Proxmox VM**            | `proxmox`            | A Proxmox VM image.                                        |
+| **Proxmox container**     | `proxmox-lxc`        | A Proxmox LXC container.                                   |
+| **LXC container**         | `lxc`                | An LXC container.                                          |
+| **kexec bundle**          | `kexec`              | A bundle that boots NixOS from a running Linux with kexec. |
+| **Oracle Cloud**          | `oci`                | An Oracle Cloud image.                                     |
+| **Amazon EC2**            | `amazon`             | An Amazon EC2 image.                                       |
+| **Azure**                 | `azure`              | A Microsoft Azure image.                                   |
+| **Google Compute Engine** | `google-compute`     | A Google Compute Engine image.                             |
+| **DigitalOcean**          | `digital-ocean`      | A DigitalOcean image.                                      |
+| **Linode**                | `linode`             | A Linode image.                                            |
+| **OpenStack**             | `openstack`          | An OpenStack image.                                        |
+| **Vagrant (VirtualBox)**  | `vagrant-virtualbox` | A Vagrant box for VirtualBox.                              |
+
+Images are NixOS-only. The section is only shown for a NixOS host on a NixOS
+machine.
+
+1. Choose the system and the format. The system list holds this host ("… (this
+   system)") and the other NixOS hosts of your flake. It only shows when your
+   flake has more than one. Type in **Filter system** or **Filter format**
+   to narrow a long list.
+2. Click **Build Image**. Building can take a long time. The progress is in the
+   **Console**.
+3. When it is done, the page shows "… image ready: …" with:
+   - **Save As…**: copy the image somewhere,
+   - **Show in Folder**: open the folder that holds it,
+   - **Start in VM**: boot it in QEMU (for ISO, QEMU and raw disk images). The
+     image itself is not changed.
+
+### Try in a VM
+
+**Build and Start** builds a system of your flake and starts it in QEMU, as it
+is saved now. Choose another NixOS host first if the flake has more than one.
+To try staged changes, choose **Try in a VM** under **Review and Apply…** on the
+[Changes](applying.md#try-changes-in-a-vm) page.
+
+The VM reads the Nix store of this machine, so it builds much faster than an
+image and needs little space.
+
+- Its disk is empty at every start. Files from the last try are gone.
+- It has none of your files, passwords or secrets. A user without a password in
+  the configuration cannot log in, and a service that needs a secret fails.
+- It gets 4 GiB of memory and 2 cores, unless your configuration sets other
+  values.
+
+Settings for the VM alone go into `virtualisation.vmVariant`. This one lets a
+user log in and gives the VM 8 GiB:
+
+```nix
+virtualisation.vmVariant = {
+  users.users.alice.initialPassword = "test";
+  virtualisation.memorySize = 8192;
+};
+```
+
+A user with `hashedPasswordFile` also needs
+`users.users.alice.hashedPasswordFile = lib.mkForce null;` in there.
+
+If the configuration turns off `virtualisation.graphics`, the VM opens in a
+terminal instead of a window. Without `/dev/kvm` it still starts, but it is
+very slow.
 
 ## Related
 

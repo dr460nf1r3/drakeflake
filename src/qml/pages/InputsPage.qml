@@ -112,6 +112,7 @@ Kirigami.ScrollablePage {
             objectName: "previewAction"
             text: qsTr("Preview")
             icon.name: "document-preview"
+            displayHint: Kirigami.DisplayHint.AlwaysHide
             enabled: page.inputs.length > 0
             tooltip: qsTr("Show what an update of every input would download, build and change")
 
@@ -138,6 +139,7 @@ Kirigami.ScrollablePage {
         },
         CachesAction {
             app: page.app
+            displayHint: Kirigami.DisplayHint.AlwaysHide
         }
     ]
 

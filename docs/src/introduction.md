@@ -146,7 +146,7 @@ source code and the issue tracker.
 
 The app opens on the **Overview**. It shows which system you manage, one search
 over everything (options, packages, Home Manager, inputs, generations, settings
-and actions) and a tile for each section. See
+and actions) and tiles for the sections with a state to show. See
 [Overview and search](overview.md).
 
 Details of an option or a package open in a second column next to the list. On

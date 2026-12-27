@@ -59,7 +59,6 @@ const appsWaiting = "waiting";
 const appsReady = "ready";
 const appsFailed = "failed";
 
-const functionsLoading = "loading";
 const functionsReady = "ready";
 const functionsMissing = "missing";
 const functionsError = "error";

@@ -15,11 +15,12 @@ ColumnLayout {
     required property var users
     required property string place
     property bool specialisationsAllowed: true
+    property bool shown: true
 
     signal picked(string place)
 
     Layout.fillWidth: true
-    visible: scope.specialisationsAllowed || scope.users.length > 0
+    visible: scope.shown && (scope.specialisationsAllowed || scope.users.length > 0)
     spacing: Kirigami.Units.smallSpacing
 
     RowLayout {

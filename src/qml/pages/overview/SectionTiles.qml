@@ -7,9 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
-import "../../main/kinds.js" as Kinds
 import "../../main/sections.js" as Sections
-import "notes.js" as Notes
 
 ColumnLayout {
     id: tiles
@@ -39,18 +37,6 @@ ColumnLayout {
         return tiles.homeBusy ? qsTr("Loading %1…").arg(tiles.app.systemModel.home_user) : tiles.app.systemModel.home_user;
     }
     readonly property bool packagesLoading: tiles.hasTarget && tiles.packages.error === "" && tiles.packages.total === 0
-    readonly property var functions: tiles.app.functionModel
-    readonly property string functionsNote: {
-        switch (tiles.functions.state) {
-        case Kinds.functionsReady:
-            return qsTr("%1 Nix functions").arg(Helpers.count(tiles.functions.size));
-        case Kinds.functionsMissing:
-        case Kinds.functionsError:
-            return qsTr("Index not available");
-        default:
-            return qsTr("Reading the index…");
-        }
-    }
     readonly property var upgrade: tiles.app.upgradeModel
     readonly property int mustChange: tiles.upgrade.basis === "newest" ? tiles.upgrade.rows.filter(row => row.blocks).length : 0
     readonly property string upgradeNote: {
@@ -65,27 +51,23 @@ ColumnLayout {
         return tiles.upgrade.rows.length > 0 ? qsTr("%1 should change").arg(tiles.upgrade.rows.length) : qsTr("Fits the newest inputs");
     }
     readonly property var pulls: tiles.app.pullsModel
+    // Only what has a state to tell or starts most visits. The sidebar lists every section.
+    readonly property var useful: ["changes", "options", "home", "packages", "recipes", "generations", "inputs", "upgrade", "pulls", "fleet"]
     // Only the section list is the model, so a loading tick updates the labels and keeps the cards.
     readonly property var entries: Sections.sidebar({
         macos: tiles.app.macos,
         wholeSystem: tiles.app.systemModel.capabilities.whole_system !== false,
         generations: tiles.generations,
         hive: tiles.app.fleetModel?.available === true
-    }).filter(entry => entry.name !== "overview")
-    readonly property int perRow: Math.max(1, Math.min(4, Math.floor(tiles.width / (Kirigami.Units.gridUnit * 11))))
-    // The number of tiles at the end that share two rows, since one alone in the last row looks lost.
-    readonly property int spread: tiles.entries.length % tiles.perRow === 1 ? tiles.perRow + 1 : 0
+    }).filter(entry => tiles.useful.includes(entry.name))
+    readonly property int widest: Math.max(1, Math.min(4, Math.floor(tiles.width / (Kirigami.Units.gridUnit * 11))))
+    // One tile alone in the last row looks lost, so fewer columns are better.
+    readonly property int perRow: [4, 3, 2].find(count => count <= tiles.widest && tiles.entries.length % count !== 1) ?? tiles.widest
     readonly property var rows: {
         const rows = [];
-        const left = tiles.entries.length - tiles.spread;
 
-        for (let start = 0; start < left; start += tiles.perRow)
-            rows.push(tiles.entries.slice(start, Math.min(left, start + tiles.perRow)));
-
-        if (tiles.spread > 0) {
-            const middle = left + Math.ceil(tiles.spread / 2);
-            rows.push(tiles.entries.slice(left, middle), tiles.entries.slice(middle));
-        }
+        for (let start = 0; start < tiles.entries.length; start += tiles.perRow)
+            rows.push(tiles.entries.slice(start, start + tiles.perRow));
         return rows;
     }
 
@@ -112,8 +94,6 @@ ColumnLayout {
             return tiles.packages.installed_count > 0 ? qsTr("%1 installed").arg(Helpers.count(tiles.packages.installed_count)) : tiles.packagesLoading ? qsTr("Loading packages…") : "";
         case "recipes":
             return qsTr("Settings for a goal");
-        case "functions":
-            return tiles.functionsNote;
         case "generations":
             return tiles.running ? (tiles.app.systemModel.capabilities.whole_system === false ? qsTr("Generation %1 is in use") : qsTr("Generation %1 is running")).arg(tiles.running.id) : "";
         case "inputs":
@@ -132,12 +112,10 @@ ColumnLayout {
             if (tiles.staged > 0)
                 return qsTr("%1 staged").arg(tiles.staged);
             return tiles.unapplied ? qsTr("Saved, not applied") : qsTr("Nothing staged");
-        case "actions":
-            return tiles.app.systemModel.capabilities.images ? qsTr("Images and test VM") : qsTr("Recommendations");
         case "fleet":
             return tiles.app.fleetModel.attention_count > 0 ? Helpers.nodesToCheck(tiles.app.fleetModel.attention_count) : qsTr("The hosts of your hive");
         default:
-            return Notes.of(section);
+            return "";
         }
     }
 
@@ -166,13 +144,12 @@ ColumnLayout {
             return tiles.upgrade.checking;
         case "packages":
             return tiles.packagesLoading;
-        case "functions":
-            return tiles.functions.state === Kinds.functionsLoading;
         default:
             return false;
         }
     }
 
+    objectName: "sectionTiles"
     spacing: Kirigami.Units.largeSpacing
 
     Repeater {
@@ -235,6 +212,15 @@ ColumnLayout {
                     }
 
                     onClicked: tiles.open(tile.modelData.name)
+                }
+            }
+
+            // Keeps the tiles of a short last row as wide as the others.
+            Repeater {
+                model: row.modelData.length > 1 ? tiles.perRow - row.modelData.length : 0
+
+                delegate: Item {
+                    Layout.fillWidth: true
                 }
             }
         }

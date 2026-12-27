@@ -94,6 +94,7 @@ Item {
 
         function test_enterInAFieldDoesNotDeploy(): void {
             const sheet = opened(["alpha"]);
+            findChild(sheet.contentItem, "deployMore").clicked();
             findChild(sheet.contentItem, "deployNixAdd").clicked();
             const name = findChild(sheet.contentItem, "deployNixName_0");
             verify(!!name, "the new Nix option row exists");
@@ -118,6 +119,7 @@ Item {
 
         function test_aBadOptionBlocksTheDeployAndSaysWhy(): void {
             const sheet = opened(["alpha"]);
+            findChild(sheet.contentItem, "deployMore").clicked();
             findChild(sheet.contentItem, "deployNixAdd").clicked();
             const name = findChild(sheet.contentItem, "deployNixName_0");
             name.forceActiveFocus();
@@ -371,12 +373,30 @@ Item {
             verify(label.mapToItem(sheet.contentItem.parent, 0, 0).x >= Kirigami.Units.largeSpacing);
         }
 
+        function test_foldedOptionsSayHowManyDiffer(): void {
+            const form = createTemporaryObject(optionsComponent, root);
+            const more = findChild(form, "deployMore");
+            const rare = findChild(form, "deployRare");
+            verify(!rare.visible);
+            compare(more.text, "More Options");
+
+            form.set("parallel", 2);
+            form.set("gzip", false);
+            form.set("reboot", true);
+            compare(more.text, "More Options (2 Changed)");
+
+            more.clicked();
+            verify(rare.visible);
+            compare(more.text, "Fewer Options");
+        }
+
         // A narrow form squeezes the grid, as a large font does in the app.
         function test_noLabelRunsIntoItsField(): void {
             const form = createTemporaryObject(optionsComponent, root);
             const spin = findChild(form, "deployParallel");
             const goal = findChild(form, "deployGoal");
-            const label = form.children.find(child => child.text === "Nodes at once:");
+            findChild(form, "deployMore").clicked();
+            const label = findChild(form, "deployRare").children.find(child => child.text === "Nodes at once:");
             waitForRendering(form);
 
             verify(form.labelColumnWidth >= label.implicitWidth);

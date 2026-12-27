@@ -1,7 +1,6 @@
 import QtQuick
 import QtTest
 
-import "../src/qml/main/sections.js" as Sections
 import "../src/qml/pages/overview"
 
 Item {
@@ -70,12 +69,6 @@ Item {
             property string error: ""
 
             of: "OptionModel"
-        }
-        functionModel: FakeModel {
-            property string state: "loading"
-            property int size: 0
-
-            of: "FunctionModel"
         }
         upgradeModel: FakeModel {
             property bool checking: false
@@ -153,7 +146,7 @@ Item {
         function test_loadingTicksKeepTheCards(): void {
             const tiles = createTemporaryObject(tilesComponent, root);
             const before = cards(tiles);
-            compare(before.length, 23);
+            compare(before.length, 8);
             compare(tiles.noteFor("options"), "Loading options…");
             verify(tiles.busyFor("options"));
 
@@ -162,7 +155,7 @@ Item {
             fakeApp.changeModel.count = 2;
 
             const after = cards(tiles);
-            compare(after.length, 23);
+            compare(after.length, 8);
             for (let i = 0; i < after.length; ++i)
                 verify(after[i] === before[i], "card " + i + " was rebuilt");
             compare(tiles.noteFor("options"), Number(1200).toLocaleString(Qt.locale(), "f", 0) + " options");
@@ -182,12 +175,12 @@ Item {
             fakeApp.systemModel.home_state = "none";
         }
 
-        function test_everySectionOfTheSidebarHasATile(): void {
+        function test_onlySectionsWithAStateHaveATile(): void {
             const tiles = createTemporaryObject(tilesComponent, root);
-            const wanted = Sections.all().filter(entry => entry.viewOf === undefined && !["overview", "generations", "fleet"].includes(entry.name)).map(entry => entry.name);
-            compare(cards(tiles).map(card => card.modelData.name), wanted);
-            for (const name of wanted)
-                verify(!["options", "home", "packages", "inputs"].includes(name) ? tiles.noteFor(name).length > 0 : true, name + " says nothing");
+            const shown = cards(tiles).map(card => card.modelData.name);
+            compare(shown, ["changes", "options", "home", "packages", "recipes", "inputs", "upgrade", "pulls"]);
+            for (const name of ["changes", "recipes", "upgrade", "pulls"])
+                verify(tiles.noteFor(name).length > 0, name + " says nothing");
         }
 
         function test_withoutASystemEveryTileStillSaysSomething(): void {
@@ -219,10 +212,12 @@ Item {
                 wait(50);
                 const shown = cards(tiles);
                 const last = shown[shown.length - 1];
-                verify(shown.filter(card => card.parent === last.parent).length > 1 || last.width > data.width * 0.9, shown.length + " tiles leave one behind");
+                const isAlone = shown.filter(card => card.parent === last.parent).length === 1;
+                verify(!isAlone || last.width > data.width * 0.9, shown.length + " tiles leave one behind");
                 verify(shown.every(card => card.x + card.width <= data.width + 1));
                 const first = shown.filter(card => card.parent === shown[0].parent);
-                verify(first.every(card => Math.abs(card.width - first[0].width) <= 1), "uneven: " + first.map(card => card.width));
+                const even = isAlone ? shown.slice(0, -1) : shown;
+                verify(even.every(card => Math.abs(card.width - first[0].width) <= 1), "uneven: " + even.map(card => card.width));
             }
             fakeApp.macos = false;
             fakeApp.systemModel.capabilities = fakeApp.systemModel.like("capabilities", {

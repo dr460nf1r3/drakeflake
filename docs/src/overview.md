@@ -57,7 +57,6 @@ its details and changes nothing.
 | **In Your Flake's Files**                           | Attributes, strings and references such as `pkgs.firefox` in your flake's `.nix` files, with file and line. Nested sets are found by their full path (`services.openssh.enable`). Comments are not searched. This group appears a moment after the others.                                      |
 | **Home Manager · user**                             | The options of the user chosen on the Home Manager page. Only when the host uses Home Manager, once its options are loaded.                                                                                                                                                                     |
 | **Packages**                                        | The same search as on the Packages page.                                                                                                                                                                                                                                                        |
-| **Functions**                                       | Nix functions from the [Functions](functions.md) page, with their type.                                                                                                                                                                                                                         |
 | **Programs**                                        | Packages that provide a program of that name. This group appears a moment after the other hits.                                                                                                                                                                                                 |
 | **Inputs**, **Generations**, **History**            | Flake inputs by name or source, generations by number, date, NixOS version or kernel, and earlier applies by date or what they changed.                                                                                                                                                         |
 
@@ -105,17 +104,16 @@ Clicking a hit opens it too. What happens depends on the hit:
 
 ## Go to a section
 
-Below the search, every section of the sidebar has a tile. Click a tile to open
-its section. Most tiles describe the section in a few words. These show its state:
+Below the search are tiles for the sections that you use most or that have a
+state to show. Click a tile to open its section. The sidebar lists every section.
 
 | Tile                  | What it shows                                                                                                                                       |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Options**           | The number of options                                                                                                                               |
 | **Home Manager**      | The Home Manager user, or **Not set up on this host**                                                                                               |
 | **Packages**          | The number of installed packages                                                                                                                    |
-| **Functions**         | The number of Nix functions                                                                                                                         |
 | **Generations**       | The running generation. Hidden for a host of another kind than this machine (for example a NixOS host on a Mac).                                    |
-| **Actions**           | **Images, VM, recommendations**, or **Recommendations** where images are not available                                                              |
+| **Recipes**           | Leads to the [recipes](recipes.md), which set up everything for one goal                                                                            |
 | **Inputs**            | The number of inputs, or how many updates are available once they were checked on the [Inputs](inputs.md) page                                      |
 | **Upgrade Assistant** | How many settings must change for the newest inputs. A click opens the [Upgrade Assistant](upgrade.md) and starts that check if it has not run yet. |
 | **Pull Requests**     | The number of [tracked pull requests](pull-requests.md), or how many only wait for an update of the input                                           |

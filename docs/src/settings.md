@@ -221,7 +221,9 @@ See [Update notifications in the tray](inputs.md#update-notifications-in-the-tra
 
 ## Fleet
 
-These settings apply to the [Fleet](fleet.md) page of every hive.
+These settings apply to the [Fleet](fleet.md) page of every hive. The section
+only shows when the loaded flake has a hive. **More Options** unfolds the rare
+deploy defaults.
 
 - **Status checks:** when the app reads the status of the nodes in the
   background:

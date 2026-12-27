@@ -261,11 +261,14 @@ Item {
             checkFits(1400);
         }
 
-        function test_theTableShowsEveryColumnAtTwentyTwoHundredPixels(): void {
+        function test_theTableShowsEveryFilledColumnAtTwentyTwoHundredPixels(): void {
             checkFits(2200);
             root.width = 2200;
             const page = opened();
-            compare(findChild(page, "fleetTable").shown.length, Columns.columns().length);
+            const table = findChild(page, "fleetTable");
+            const filled = Columns.columns().map(column => column.id).filter(column => Columns.filled(column, table.rows));
+            verify(filled.length < Columns.columns().length);
+            compare(table.shown, filled);
             root.width = 2200;
         }
 
@@ -273,10 +276,31 @@ Item {
             const widths = {};
             for (const column of Columns.priority())
                 widths[column] = 100;
-            compare(Columns.fitting(widths, 0, 10), ["node", "online"]);
-            compare(Columns.fitting(widths, 550, 10), ["node", "online", "state", "failed", "sync"]);
+            compare(Columns.fitting(widths, 0, 10, []), ["node", "online"]);
+            compare(Columns.fitting(widths, 550, 10, []), ["node", "online", "state", "failed", "sync"]);
             widths.failed = 1000;
-            compare(Columns.fitting(widths, 1000, 10), ["node", "online", "state", "sync"], "a column showed below a hidden one");
+            compare(Columns.fitting(widths, 1000, 10, []), ["node", "online", "state", "sync"], "a column showed below a hidden one");
+        }
+
+        function test_aColumnWithoutAValueInAnyRowIsHidden(): void {
+            const widths = {};
+            for (const column of Columns.priority())
+                widths[column] = 100;
+            const unread = {
+                name: "alpha",
+                target: "",
+                reach: "unknown",
+                in_sync: ""
+            };
+            const read = Object.assign({}, unread, {
+                tags: ["web"],
+                reach: "online",
+                kernel: "6.18"
+            });
+            compare(Columns.fitting(widths, 9999, 10, [unread]), ["node", "target", "online", "state", "checked"]);
+            const shown = Columns.fitting(widths, 9999, 10, [unread, read]);
+            verify(["tags", "failed", "kernel"].every(column => shown.includes(column)));
+            verify(!shown.includes("nixpkgs"));
         }
 
         function test_aSortedColumnThatIsHiddenKeepsTheOrder(): void {

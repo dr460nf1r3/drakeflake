@@ -148,6 +148,64 @@ Kirigami.ScrollablePage {
 
         SectionHeading {
             Layout.topMargin: 0
+            text: qsTr("Recommendations")
+        }
+
+        InlineMessage {
+            Layout.fillWidth: true
+            objectName: "recommendationError"
+            visible: page.followError.length > 0
+            type: Kirigami.MessageType.Error
+            text: page.followError.split("\n").map(line => Helpers.richText(line)).join("<br>")
+
+            // The built-in close button writes `visible` and ends its binding.
+            actions: [
+                Kirigami.Action {
+                    text: qsTr("Dismiss")
+                    icon.name: "dialog-close"
+                    displayHint: Kirigami.DisplayHint.IconOnly
+
+                    onTriggered: page.followError = ""
+                }
+            ]
+        }
+
+        Controls.Label {
+            Layout.fillWidth: true
+            visible: page.shownRecommendations.length === 0
+            opacity: 0.75
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            text: page.app.optionModel.values_ready ? qsTr("Nothing to recommend: your configuration already does all of this.") : qsTr("Recommendations appear once the current values are evaluated.")
+        }
+
+        Repeater {
+            model: page.shownRecommendations
+
+            delegate: SuggestionCard {
+                id: suggestion
+
+                required property var modelData
+                readonly property var texts: Recommendations.describe(suggestion.modelData)
+
+                Layout.fillWidth: true
+                title: suggestion.texts.title
+                description: suggestion.texts.text
+                button.objectName: "followRecommendation"
+                button.text: suggestion.modelData.option ? qsTr("Stage") : suggestion.modelData.search ? qsTr("Show Them") : qsTr("Open %1").arg(Sections.title(suggestion.modelData.section))
+                button.icon.name: suggestion.modelData.option ? "list-add" : "go-next"
+
+                onFollowed: page.follow(suggestion.modelData)
+            }
+        }
+
+        HardwareCheck {
+            Layout.fillWidth: true
+            app: page.app
+            severalSystems: page.hostList.length > 1
+        }
+
+        SectionHeading {
             visible: page.canImage
             text: qsTr("Create Images")
         }
@@ -265,65 +323,6 @@ Kirigami.ScrollablePage {
                 page.system.start_vm(host);
                 page.app.showSection("log");
             }
-        }
-
-        SectionHeading {
-            Layout.topMargin: page.canImage ? Kirigami.Units.largeSpacing : 0
-            text: qsTr("Recommendations")
-        }
-
-        InlineMessage {
-            Layout.fillWidth: true
-            objectName: "recommendationError"
-            visible: page.followError.length > 0
-            type: Kirigami.MessageType.Error
-            text: page.followError.split("\n").map(line => Helpers.richText(line)).join("<br>")
-
-            // The built-in close button writes `visible` and ends its binding.
-            actions: [
-                Kirigami.Action {
-                    text: qsTr("Dismiss")
-                    icon.name: "dialog-close"
-                    displayHint: Kirigami.DisplayHint.IconOnly
-
-                    onTriggered: page.followError = ""
-                }
-            ]
-        }
-
-        Controls.Label {
-            Layout.fillWidth: true
-            visible: page.shownRecommendations.length === 0
-            opacity: 0.75
-            wrapMode: Text.Wrap
-            textFormat: Text.PlainText
-            text: page.app.optionModel.values_ready ? qsTr("Nothing to recommend: your configuration already does all of this.") : qsTr("Recommendations appear once the current values are evaluated.")
-        }
-
-        Repeater {
-            model: page.shownRecommendations
-
-            delegate: SuggestionCard {
-                id: suggestion
-
-                required property var modelData
-                readonly property var texts: Recommendations.describe(suggestion.modelData)
-
-                Layout.fillWidth: true
-                title: suggestion.texts.title
-                description: suggestion.texts.text
-                button.objectName: "followRecommendation"
-                button.text: suggestion.modelData.option ? qsTr("Stage") : suggestion.modelData.search ? qsTr("Show Them") : qsTr("Open %1").arg(Sections.title(suggestion.modelData.section))
-                button.icon.name: suggestion.modelData.option ? "list-add" : "go-next"
-
-                onFollowed: page.follow(suggestion.modelData)
-            }
-        }
-
-        HardwareCheck {
-            Layout.fillWidth: true
-            app: page.app
-            severalSystems: page.hostList.length > 1
         }
     }
 

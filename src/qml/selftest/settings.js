@@ -26,6 +26,8 @@ function steps(test) {
                 const fleet = test.findChild(test.app.sectionPages.settings, "pullsMinutes");
                 const host = test.findChild(test.app.sectionPages.settings, "settingsHost");
                 test.check(fleet !== null && fleet.visible && host !== null && !host.visible, "the integrations tab shows the wrong sections");
+                const fleetPicker = test.findChild(test.app.sectionPages.settings, "fleetRefresh");
+                test.check(fleetPicker.visible === test.app.fleetModel.available, "the Fleet settings do not follow the hive");
             },
             delay: 500
         },

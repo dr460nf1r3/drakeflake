@@ -13,6 +13,7 @@ ColumnLayout {
     id: overview
 
     required property var details
+    readonly property bool customising: overview.details.tab === "customise"
 
     spacing: Kirigami.Units.largeSpacing
 
@@ -21,7 +22,9 @@ ColumnLayout {
         details: overview.details
     }
 
+    // The Customise tab has its own actions, and always applies to the whole system.
     PackageScope {
+        shown: !overview.customising || overview.details.specialisation.length > 0
         specialisationsAllowed: overview.details.app.systemModel.capabilities.specialisations
         users: overview.details.packages.users
         changes: overview.details.changes
@@ -41,6 +44,7 @@ ColumnLayout {
 
     PackageActions {
         Layout.fillWidth: true
+        visible: !overview.customising
         details: overview.details
     }
 

@@ -3,7 +3,7 @@
 The **Inputs** page lists the inputs of your system flake from `flake.lock`.
 For each input you see its source, the locked revision and its date, and
 whether upstream has a newer revision. From here you add, update and remove
-inputs, and set up update notifications. **Binary Caches** at the top opens the
+inputs, and set up update notifications. **Binary Caches** in the `⋮` menu opens the
 [list of the servers](binary-caches.md) Nix downloads packages from.
 
 ![The Inputs page with home-manager and nixpkgs](images/inputs.png)
@@ -56,8 +56,8 @@ copy, for example `inputs.home-manager.inputs.nixpkgs.follows = "nixpkgs";`. The
 
 ## Preview an update
 
-**Preview** at the top shows what **Update All** and a rebuild would do. It
-opens a page next to the list and changes nothing in your flake.
+**Preview** in the `⋮` menu at the top shows what **Update All** and a rebuild
+would do. It opens a page next to the list and changes nothing in your flake.
 
 ![The preview of an update](images/inputs-preview.png)
 

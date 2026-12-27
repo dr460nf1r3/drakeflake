@@ -255,10 +255,16 @@ function waveSteps(test, ended) {
             }
         },
         {
-            name: "fleet waves sheet picture",
+            name: "fleet rare deploy options",
+            run: () => inSheet(test, "deployMore").clicked(),
             timeout: 10000,
-            until: () => inSheet(test, "deployWaves").visible,
-            then: () => test.shot("fleet-waves-sheet"),
+            until: () => inSheet(test, "deployRare").visible && inSheet(test, "deployWaves").visible,
+            then: () => test.check(inSheet(test, "deployMore").text === "Fewer Options", "the button says " + inSheet(test, "deployMore").text),
+            delay: 500
+        },
+        {
+            name: "fleet waves sheet picture",
+            run: () => test.shot("fleet-waves-sheet"),
             delay: 500
         },
         {

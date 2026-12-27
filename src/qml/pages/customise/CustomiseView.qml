@@ -34,45 +34,35 @@ ColumnLayout {
         target: view.session
     }
 
-    ViewTabs {
-        objectName: "customiseTabs"
-        Layout.fillWidth: true
-        visible: view.info !== null
-        current: view.shown
-        hidden: view.hasArguments ? [] : ["arguments"]
-        views: [
-            {
-                name: "arguments",
-                title: qsTr("Arguments"),
-                icon: "configure"
-            },
-            {
-                name: "build",
-                title: qsTr("Patches and Flags"),
-                icon: "run-build"
-            },
-            {
-                name: "source",
-                title: qsTr("Version and Source"),
-                icon: "package"
-            }
-        ]
-
-        onPicked: name => view.session.picked = name
-    }
-
     RowLayout {
         Layout.fillWidth: true
         visible: view.info !== null
         spacing: Kirigami.Units.largeSpacing
 
-        Controls.Label {
-            text: qsTr("Use it for:")
+        FilterPicker {
+            objectName: "customisePart"
+            purpose: qsTr("Part to change")
+            options: [
+                {
+                    value: "arguments",
+                    label: qsTr("Arguments")
+                },
+                {
+                    value: "build",
+                    label: qsTr("Patches and Flags")
+                },
+                {
+                    value: "source",
+                    label: qsTr("Version and Source")
+                }
+            ].filter(option => option.value !== "arguments" || view.hasArguments)
+            currentValue: view.shown
+
+            onPicked: value => view.session.picked = value
         }
 
         FilterPicker {
             objectName: "customiseScope"
-            Layout.fillWidth: true
             enabled: view.info?.overlay === "works"
             purpose: qsTr("Use it for")
             options: [

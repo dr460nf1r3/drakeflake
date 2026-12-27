@@ -23,6 +23,8 @@ function steps(test) {
             name: "overview search",
             run: () => {
                 test.shot("01b-overview");
+                const tiles = test.findChild(test.app.pageStack.items[0].flickable, "sectionTiles");
+                test.check(tiles.entries.some(entry => entry.name === "changes") && !tiles.entries.some(entry => entry.name === "settings"), "tiles: " + tiles.entries.map(entry => entry.name));
                 test.check(test.app.pageStack.items[0].search.typing === false, "the overview took the keyboard focus");
                 const ssh = Results.groups(test.app, "openssh");
                 test.check(hits(ssh, "options") > 0, "overview search: no options for openssh");

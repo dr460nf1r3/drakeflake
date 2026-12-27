@@ -276,6 +276,7 @@ function deploySteps(test) {
                 inSheet(test, "deployParallel").valueModified();
                 test.check(command(test) === "colmena --color never apply --verbose --parallel 2 --on alpha boot", "changed command " + command(test));
                 test.check(fleet().deploy_result === "", "a deploy ran before the confirm: " + fleet().deploy_result);
+                test.check(inSheet(test, "deployMore").text === "More Options (1 Changed)", "folded options " + inSheet(test, "deployMore").text);
                 test.shot("fleet-deploy-sheet");
             },
             delay: 300

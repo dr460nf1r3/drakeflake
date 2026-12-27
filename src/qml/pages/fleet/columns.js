@@ -114,13 +114,21 @@ function alwaysShown(column) {
     return column === "node" || column === "online";
 }
 
+function filled(column, rows) {
+    if (alwaysShown(column) || column === "state" || rows.length === 0)
+        return true;
+    if (column === "tags")
+        return rows.some(row => row.tags?.length > 0);
+    return rows.some(row => cell(column, row).known);
+}
+
 // The columns that fit `available` at their full width, in the order of columns(). The first
 // column by priority that does not fit ends the list, so a column never shows while one ranked
 // above it is hidden. Each column costs its width plus one `spacing`.
-function fitting(widths, available, spacing) {
+function fitting(widths, available, spacing, rows) {
     let used = 0;
     const shown = [];
-    for (const column of priority()) {
+    for (const column of priority().filter(column => filled(column, rows))) {
         const need = (widths[column] || 0) + spacing;
         if (!alwaysShown(column) && used + need > available)
             break;

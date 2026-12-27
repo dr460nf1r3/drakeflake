@@ -154,6 +154,25 @@ ColumnLayout {
         problem: check.stageError
     }
 
+    Repeater {
+        model: check.hardware.findings
+
+        delegate: SuggestionCard {
+            id: finding
+
+            required property var modelData
+            readonly property var texts: Findings.describe(finding.modelData)
+
+            objectName: "finding-" + finding.modelData.key
+            Layout.fillWidth: true
+            title: finding.texts.title
+            description: finding.texts.text
+            code: finding.texts.code ?? ""
+            symbol: "data-warning"
+            symbolColor: Kirigami.Theme.neutralTextColor
+        }
+    }
+
     HardwareTips {
         Layout.fillWidth: true
         pins: check.app.pinsModel
@@ -181,25 +200,6 @@ ColumnLayout {
             button.icon.name: proposal.isGuide ? "go-next" : "list-add"
 
             onFollowed: proposal.isGuide ? check.openNvidiaHelp() : check.stage(proposal.modelData)
-        }
-    }
-
-    Repeater {
-        model: check.hardware.findings
-
-        delegate: SuggestionCard {
-            id: finding
-
-            required property var modelData
-            readonly property var texts: Findings.describe(finding.modelData)
-
-            objectName: "finding-" + finding.modelData.key
-            Layout.fillWidth: true
-            title: finding.texts.title
-            description: finding.texts.text
-            code: finding.texts.code ?? ""
-            symbol: "data-warning"
-            symbolColor: Kirigami.Theme.neutralTextColor
         }
     }
 

@@ -141,7 +141,7 @@ Controls.Control {
                 Layout.fillWidth: true
                 visible: row.inputState === Kinds.inputAvailable
                 wrapMode: Text.Wrap
-                color: Kirigami.Theme.neutralTextColor
+                opacity: 0.75
                 url: row.check ? row.check.compare_url || "" : ""
                 text: {
                     const rev = Helpers.escapeHtml(Helpers.shortRev(row.check ? row.check.rev || "" : ""));
@@ -197,26 +197,23 @@ Controls.Control {
             running: checkingIndicator.visible
         }
 
-        ColumnLayout {
+        RowLayout {
             Layout.fillWidth: false
             Layout.alignment: Qt.AlignTop
             spacing: Kirigami.Units.smallSpacing
 
             LabelButton {
                 objectName: "updateButton"
-                Layout.fillWidth: true
                 visible: !row.modelData.follows && !row.modelData.pinned
                 text: qsTr("Update")
                 icon.name: "system-upgrade"
-                highlighted: row.inputState === Kinds.inputAvailable
                 enabled: !row.busy
 
                 onClicked: row.updateRequested()
             }
 
-            LabelButton {
+            IconButton {
                 objectName: "removeButton"
-                Layout.fillWidth: true
                 text: qsTr("Remove Input…")
                 icon.name: "edit-delete"
                 enabled: !row.busy
