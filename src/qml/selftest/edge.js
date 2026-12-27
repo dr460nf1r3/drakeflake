@@ -147,7 +147,7 @@ function universal(test) {
             run: () => {
                 const system = test.app.systemModel;
                 system.generation_action(-1, "bogus-action");
-                test.check(!system.running, "a refused generation action runs");
+                test.check(!system.running && system.last_result === "failed", "a refused generation action runs or keeps the old result");
                 const result = system.last_result;
                 system.apply("bogus-mode");
                 system.review_apply("bogus-mode");

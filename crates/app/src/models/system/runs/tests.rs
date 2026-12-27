@@ -90,6 +90,18 @@ fn another_run_does_not_change_why_applying_stopped() {
 }
 
 #[test]
+fn a_refused_start_does_not_keep_the_result_of_the_run_before() {
+    let mut run = RunState::default();
+    run.finished(Outcome::Succeeded, None, None);
+    run.refused();
+    assert_eq!(run.last_result(), LastResult::Failed);
+
+    run.start(None);
+    run.refused();
+    assert_eq!(run.last_result(), LastResult::Unknown);
+}
+
+#[test]
 fn a_refused_restore_can_be_tried_again() {
     let (hub, release) = occupied_hub();
     let mut model = SystemModel {

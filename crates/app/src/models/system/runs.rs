@@ -132,6 +132,13 @@ impl RunState {
         self.running = true;
     }
 
+    /// The result of an earlier run would stand above the reason in the Console.
+    pub const fn refused(&mut self) {
+        if !self.running {
+            self.last_result = LastResult::Failed;
+        }
+    }
+
     pub fn forget(&mut self) {
         self.last_backup = None;
         self.last_result = LastResult::Unknown;
@@ -181,7 +188,10 @@ impl SystemModel {
     fn run_started_in(&mut self, mode: Option<Mode>, result: Result<(), HubError>) {
         match result {
             Ok(()) => self.run.start(mode),
-            Err(error) => self.hub.log_error(error.to_string()),
+            Err(error) => {
+                self.hub.log_error(error.to_string());
+                self.run.refused();
+            }
         }
     }
 
