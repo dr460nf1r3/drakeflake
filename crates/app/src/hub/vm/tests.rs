@@ -1,4 +1,7 @@
+use std::os::unix::fs::PermissionsExt as _;
+
 use super::*;
+use crate::hub::test_support::{console_lines, hub_with};
 
 const SCRIPT: &str = "exec qemu-kvm -cpu max \\\n    -name alpha \\\n    -m 1024 \\\n    -smp 1 \\\n    $QEMU_OPTS \\\n";
 
@@ -59,8 +62,32 @@ fn an_old_disk_is_dropped_before_the_start() {
     std::fs::write(&disk, "old").unwrap();
 
     assert_eq!(
-        start_vm(dir.path(), &disk).unwrap_err(),
+        start_vm(hub_with(None).console(), dir.path(), &disk).unwrap_err(),
         "the build has no start script"
     );
     assert!(!disk.exists());
+}
+
+#[test]
+fn a_vm_that_fails_at_the_start_shows_why() {
+    let hub = hub_with(None);
+    let dir = tempfile::tempdir().unwrap();
+    let start = |script: &str| {
+        let bin = dir.path().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let file = bin.join("run-alpha-vm");
+        std::fs::write(&file, format!("#!/bin/sh\n{script}\n")).unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        start_vm(hub.console(), dir.path(), &dir.path().join("alpha.qcow2"))
+    };
+
+    assert_eq!(
+        start("echo 'qemu: no such memory' >&2; exit 3").unwrap_err(),
+        "it stopped right away (exit status: 3)"
+    );
+    assert_eq!(console_lines(&hub), ["qemu: no such memory"]);
+
+    start("exit 0").unwrap();
+    assert_eq!(console_lines(&hub), Vec::<String>::new());
 }

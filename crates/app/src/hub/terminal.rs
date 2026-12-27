@@ -1,7 +1,11 @@
+mod watched;
+
 use core::fmt;
 use std::ffi::OsString;
 use std::io;
-use std::process::Command;
+use std::process::{Command, ExitStatus};
+
+pub(super) use watched::spawn_watched;
 
 use super::argv::arg;
 use super::find_program;
@@ -33,6 +37,7 @@ pub enum LaunchError {
     NoTerminal,
     EmptyCommand,
     Spawn { program: String, source: io::Error },
+    Stopped { status: ExitStatus },
 }
 
 impl fmt::Display for LaunchError {
@@ -43,6 +48,7 @@ impl fmt::Display for LaunchError {
             ),
             Self::EmptyCommand => f.write_str("empty command"),
             Self::Spawn { program, source } => write!(f, "{program}: {source}"),
+            Self::Stopped { status } => write!(f, "it stopped right away ({status})"),
         }
     }
 }
@@ -51,7 +57,7 @@ impl core::error::Error for LaunchError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Spawn { source, program: _ } => Some(source),
-            Self::NoTerminal | Self::EmptyCommand => None,
+            Self::NoTerminal | Self::EmptyCommand | Self::Stopped { status: _ } => None,
         }
     }
 }

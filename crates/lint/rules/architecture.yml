@@ -13,6 +13,7 @@ ignores:
   - crates/tray-core/src/links.rs
   - crates/app/src/hub/pty/spawn.rs
   - crates/app/src/hub/terminal.rs
+  - crates/app/src/hub/terminal/watched.rs
   # The environment is read before the hub exists.
   - crates/app/src/environment.rs
   - crates/app/src/hub/test_support.rs

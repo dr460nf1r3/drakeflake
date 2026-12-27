@@ -75,6 +75,27 @@ case " $* " in
 	echo 'these 2 paths will be fetched (1.0 MiB download, 4.0 MiB unpacked):' >&2
 	exit 0
 	;;
+*" build "*".iso.drv^out --out-link "*)
+	for word; do
+		[ "$last" != --out-link ] || link=$word
+		last=$word
+	done
+	mkdir -p "$here/image/iso"
+	echo "recorded image" >"$here/image/iso/nixos.iso"
+	ln -sfn "$here/image" "$link"
+	exit 0
+	;;
+*" build "*".config.system.build.vm --out-link "*)
+	for word; do
+		[ "$last" != --out-link ] || link=$word
+		last=$word
+	done
+	mkdir -p "$here/vm/bin"
+	printf '%s\n' '#!/bin/sh' 'echo "qemu: recorded <b>failure</b>" >&2' 'exit 1' >"$here/vm/bin/run-testhost-vm"
+	chmod +x "$here/vm/bin/run-testhost-vm"
+	ln -sfn "$here/vm" "$link"
+	exit 0
+	;;
 *" build "*".drv^out --out-link "*)
 	for word; do
 		[ "$last" != --out-link ] || ln -sfn "$(readlink "$here/impact/built")" "$word"

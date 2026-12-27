@@ -8,6 +8,7 @@ use std::sync::Arc;
 use drakeflake_flake::Target;
 
 use super::argv::{arg, echo};
+use super::console::Console;
 use super::images::{build_args, image_target};
 use super::listing::{list, readable};
 use super::operations::{Exclusive, Operation, Outcome};
@@ -34,7 +35,7 @@ impl Exclusive {
     pub(super) fn try_in_vm(&self, target: &Target) -> Outcome {
         self.build_vm(target)
             .and_then(|(vm, disk)| {
-                start_vm(&vm, &disk).map_err(|error| {
+                start_vm(self.console(), &vm, &disk).map_err(|error| {
                     self.console()
                         .error(format!("Could not start the VM: {error}"));
                     Outcome::Failed
@@ -98,7 +99,7 @@ pub fn start(hub: &Arc<Hub>, host: Option<&str>) -> Result<(), HubError> {
     hub.spawn_exclusive(Operation::Vm, move |run| run.try_in_vm(&target))
 }
 
-fn start_vm(vm: &Path, disk: &Path) -> Result<(), String> {
+fn start_vm(console: &Console, vm: &Path, disk: &Path) -> Result<(), String> {
     match std::fs::remove_file(disk) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => {
             return Err(format!("cannot remove {}: {error}", disk.display()));
@@ -117,7 +118,7 @@ fn start_vm(vm: &Path, disk: &Path) -> Result<(), String> {
             &start.command,
         )))
     } else {
-        terminal::spawn_detached(&start.command)
+        terminal::spawn_watched(console, &start.command, &disk.with_extension("log"))
     }
     .map_err(|error| error.to_string())
 }

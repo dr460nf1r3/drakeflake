@@ -2,7 +2,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_flake::{Nix, Target};
+use drakeflake_flake::{Target, image_build};
 
 use super::super::argv::{arg, echo};
 use super::super::listing::readable;
@@ -12,15 +12,6 @@ use super::{image_target, is_format_name};
 
 impl Exclusive {
     fn build_image(&self, target: &Target, format: String) -> Outcome {
-        let installable = match target.installable(&format!(".config.system.build.images.{format}"))
-        {
-            Ok(installable) => installable,
-            Err(error) => {
-                self.console().error(error.to_string());
-                return Outcome::Failed;
-            }
-        };
-
         let root = match drakeflake_fs::cache_dir() {
             Ok(root) => root,
             Err(error) => {
@@ -39,17 +30,35 @@ impl Exclusive {
             return Outcome::Failed;
         };
 
-        let args = build_args(&installable, &link);
-
         self.console()
             .log(format!("Building the {format} image of {}…", target.host));
+
+        let evaluated = {
+            let _activity = self
+                .console()
+                .activity("image", format!("Evaluating the {format} image…"));
+
+            image_build(self.nix(), target, &format)
+        };
+
+        let image = match evaluated {
+            Ok(image) => image,
+            Err(error) if error.is_cancelled() => return Outcome::Cancelled,
+            Err(error) => {
+                self.console().error(error.to_string());
+                return Outcome::Failed;
+            }
+        };
+
+        let args = build_args(&format!("{}^out", image.derivation), &link);
+
         self.console().log(echo(OsStr::new("nix"), &args));
         let built = self.stream_pty(OsStr::new("nix"), &args, &cwd);
         if !built.is_success() {
             return built;
         }
 
-        let Some(file) = image_file(self.nix(), target, &installable, &link) else {
+        let Some(file) = image_file(&link, image.file.as_deref()) else {
             self.console()
                 .error("The build finished but produced no image file.");
             return Outcome::Failed;
@@ -80,16 +89,8 @@ pub fn build_image(hub: &Arc<Hub>, host: Option<&str>, format: String) -> Result
     })
 }
 
-fn image_file(nix: &Nix, target: &Target, installable: &str, link: &Path) -> Option<PathBuf> {
-    let declared = target
-        .run_nix(
-            nix,
-            ["eval", "--raw", &format!("{installable}.passthru.filePath")],
-            drakeflake_exec::SHORT_TIMEOUT,
-        )
-        .inspect_err(|error| log::debug!("image has no declared filePath: {error}"))
-        .ok()
-        .and_then(|relative| inside_output(link, relative.trim()));
+fn image_file(link: &Path, declared: Option<&str>) -> Option<PathBuf> {
+    let declared = declared.and_then(|relative| inside_output(link, relative));
 
     declared.or_else(|| {
         log::debug!("using the largest file of {}", link.display());

@@ -401,30 +401,38 @@ The app shows each format as its name with the builder's name in brackets, for
 example "Live ISO (iso)". A format the app has no name for shows the builder's
 name alone.
 
-| Format                    | Builder name         | What you get                                               |
-| ------------------------- | -------------------- | ---------------------------------------------------------- |
-| **Live ISO**              | `iso`                | A bootable live ISO.                                       |
-| **Installer ISO**         | `iso-installer`      | A bootable NixOS installer ISO.                            |
-| **QEMU disk**             | `qemu`               | A disk image for QEMU.                                     |
-| **QEMU disk (UEFI)**      | `qemu-efi`           | A QEMU disk image that boots with UEFI.                    |
-| **Raw disk**              | `raw`                | A raw disk image.                                          |
-| **Raw disk (UEFI)**       | `raw-efi`            | A raw disk image that boots with UEFI.                     |
-| **SD card**               | `sd-card`            | An SD card image, for example for single-board computers.  |
-| **VirtualBox**            | `virtualbox`         | A VirtualBox VM image.                                     |
-| **VMware**                | `vmware`             | A VMware VM image.                                         |
-| **Hyper-V**               | `hyperv`             | A Hyper-V VM image.                                        |
-| **Proxmox VM**            | `proxmox`            | A Proxmox VM image.                                        |
-| **Proxmox container**     | `proxmox-lxc`        | A Proxmox LXC container.                                   |
-| **LXC container**         | `lxc`                | An LXC container.                                          |
-| **kexec bundle**          | `kexec`              | A bundle that boots NixOS from a running Linux with kexec. |
-| **Oracle Cloud**          | `oci`                | An Oracle Cloud image.                                     |
-| **Amazon EC2**            | `amazon`             | An Amazon EC2 image.                                       |
-| **Azure**                 | `azure`              | A Microsoft Azure image.                                   |
-| **Google Compute Engine** | `google-compute`     | A Google Compute Engine image.                             |
-| **DigitalOcean**          | `digital-ocean`      | A DigitalOcean image.                                      |
-| **Linode**                | `linode`             | A Linode image.                                            |
-| **OpenStack**             | `openstack`          | An OpenStack image.                                        |
-| **Vagrant (VirtualBox)**  | `vagrant-virtualbox` | A Vagrant box for VirtualBox.                              |
+The image leaves out what belongs to the disks of the host: its `fileSystems`,
+swap, LUKS devices and boot loader. Each format brings its own. Without this, an
+image would wait at the start for disks that are not there.
+
+| Format                     | Builder name         | What you get                                               |
+| -------------------------- | -------------------- | ---------------------------------------------------------- |
+| **Live ISO**               | `iso`                | A bootable live ISO.                                       |
+| **Installer ISO**          | `iso-installer`      | A bootable NixOS installer ISO.                            |
+| **QEMU disk**              | `qemu`               | A disk image for QEMU.                                     |
+| **QEMU disk (UEFI)**       | `qemu-efi`           | A QEMU disk image that boots with UEFI.                    |
+| **Raw disk**               | `raw`                | A raw disk image.                                          |
+| **Raw disk (UEFI)**        | `raw-efi`            | A raw disk image that boots with UEFI.                     |
+| **SD card**                | `sd-card`            | An SD card image, for example for single-board computers.  |
+| **VirtualBox**             | `virtualbox`         | A VirtualBox VM image.                                     |
+| **VMware**                 | `vmware`             | A VMware VM image.                                         |
+| **Hyper-V**                | `hyperv`             | A Hyper-V VM image.                                        |
+| **Proxmox VM**             | `proxmox`            | A Proxmox VM image.                                        |
+| **Proxmox container**      | `proxmox-lxc`        | A Proxmox LXC container.                                   |
+| **LXC container**          | `lxc`                | An LXC container.                                          |
+| **LXC container metadata** | `lxc-metadata`       | The metadata file that goes with an LXC container.         |
+| **KubeVirt VM**            | `kubevirt`           | A disk image for KubeVirt on Kubernetes.                   |
+| **kexec bundle**           | `kexec`              | A bundle that boots NixOS from a running Linux with kexec. |
+| **Oracle Cloud**           | `oci`                | An Oracle Cloud image.                                     |
+| **Amazon EC2**             | `amazon`             | An Amazon EC2 image.                                       |
+| **Azure**                  | `azure`              | A Microsoft Azure image.                                   |
+| **Google Compute Engine**  | `google-compute`     | A Google Compute Engine image.                             |
+| **DigitalOcean**           | `digital-ocean`      | A DigitalOcean image.                                      |
+| **Linode**                 | `linode`             | A Linode image.                                            |
+| **OpenStack**              | `openstack`          | An OpenStack image.                                        |
+| **OpenStack (ZFS)**        | `openstack-zfs`      | An OpenStack image with ZFS.                               |
+| **Apache CloudStack**      | `cloudstack`         | An Apache CloudStack image.                                |
+| **Vagrant (VirtualBox)**   | `vagrant-virtualbox` | A Vagrant box for VirtualBox.                              |
 
 Images are NixOS-only. The section is only shown for a NixOS host on a NixOS
 machine.
@@ -441,6 +449,9 @@ machine.
    - **Start in VM**: boot it in QEMU (for ISO, QEMU and raw disk images). The
      image itself is not changed.
 
+If QEMU stops in the first seconds, the **Console** shows its output and says
+why the image could not start.
+
 ### Try in a VM
 
 **Build and Start** builds a system of your flake and starts it in QEMU, as it
@@ -449,7 +460,8 @@ To try staged changes, choose **Try in a VM** under **Review and Apply…** on t
 [Changes](applying.md#try-changes-in-a-vm) page.
 
 The VM reads the Nix store of this machine, so it builds much faster than an
-image and needs little space.
+image and needs little space. If it stops in the first seconds, the **Console**
+shows its output and the run counts as failed.
 
 - Its disk is empty at every start. Files from the last try are gone.
 - It has none of your files, passwords or secrets. A user without a password in

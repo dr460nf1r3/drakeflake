@@ -15,6 +15,8 @@ function labels() {
         "proxmox": qsTranslate("ActionsPage", "Proxmox VM"),
         "proxmox-lxc": qsTranslate("ActionsPage", "Proxmox container"),
         "lxc": qsTranslate("ActionsPage", "LXC container"),
+        "lxc-metadata": qsTranslate("ActionsPage", "LXC container metadata"),
+        "kubevirt": qsTranslate("ActionsPage", "KubeVirt VM"),
         "kexec": qsTranslate("ActionsPage", "kexec bundle"),
         "oci": qsTranslate("ActionsPage", "Oracle Cloud"),
         "amazon": qsTranslate("ActionsPage", "Amazon EC2"),
@@ -23,6 +25,8 @@ function labels() {
         "digital-ocean": qsTranslate("ActionsPage", "DigitalOcean"),
         "linode": qsTranslate("ActionsPage", "Linode"),
         "openstack": qsTranslate("ActionsPage", "OpenStack"),
+        "openstack-zfs": qsTranslate("ActionsPage", "OpenStack (ZFS)"),
+        "cloudstack": qsTranslate("ActionsPage", "Apache CloudStack"),
         "vagrant-virtualbox": qsTranslate("ActionsPage", "Vagrant (VirtualBox)")
     };
 }

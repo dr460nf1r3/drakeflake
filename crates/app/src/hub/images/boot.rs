@@ -18,6 +18,7 @@ enum BootError {
     Hub(HubError),
     BuildQemu(try_package::BuildError),
     NoQemu(String),
+    Cache(drakeflake_fs::DirsError),
     Launch(terminal::LaunchError),
 }
 
@@ -27,6 +28,7 @@ impl fmt::Display for BootError {
             Self::Hub(error) => error.fmt(f),
             Self::BuildQemu(error) => error.fmt(f),
             Self::NoQemu(name) => write!(f, "QEMU has no {name}"),
+            Self::Cache(error) => error.fmt(f),
             Self::Launch(error) => error.fmt(f),
         }
     }
@@ -66,7 +68,11 @@ fn boot_image(
         services.console.log(echo(program, args));
     }
 
-    terminal::spawn_detached(&command).map_err(BootError::Launch)
+    let output = drakeflake_fs::cache_dir()
+        .map_err(BootError::Cache)?
+        .join("image-vm.log");
+
+    terminal::spawn_watched(services.console, &command, &output).map_err(BootError::Launch)
 }
 
 fn qemu(services: Services<'_>, nix: &Nix) -> Result<PathBuf, BootError> {

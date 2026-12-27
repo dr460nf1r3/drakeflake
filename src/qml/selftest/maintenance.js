@@ -1,4 +1,6 @@
 .pragma library
+.import "../main/kinds.js" as Kinds
+.import "../pages/actions/formats.js" as Formats
 
 function steps(test) {
     const keeper = (kind, end) => test.app.generationsModel.keepers.rows.find(row => row.kind === kind && row.path.endsWith(end));
@@ -83,6 +85,47 @@ function steps(test) {
         {
             name: "screenshot actions",
             run: () => test.shot("09j-actions")
+        },
+        {
+            name: "an image is built without the disks of the host",
+            skip: () => !test.app.systemModel.capabilities.images,
+            run: () => {
+                const labels = Formats.labels();
+                const nameless = test.app.imagesModel.formats.filter(format => !labels[format]);
+                test.check(nameless.length === 0, "formats without a name: " + nameless.join());
+                test.app.systemModel.build_image("", "iso");
+            },
+            timeout: 300000,
+            until: () => !test.app.systemModel.running && test.app.systemModel.last_result !== "",
+            then: () => {
+                test.check(test.app.systemModel.last_result === Kinds.outcomeOk, "the image build failed:\n" + test.app.consoleModel.log_text());
+                test.check(test.app.imagesModel.file.endsWith("/iso/nixos.iso"), "the image is " + test.app.imagesModel.file);
+            }
+        },
+        {
+            name: "a VM that fails at the start says why",
+            skip: () => !test.app.systemModel.capabilities.images,
+            run: () => {
+                test.app.systemModel.start_vm("");
+                test.app.showSection("log");
+            },
+            timeout: 120000,
+            until: () => !test.app.systemModel.running && test.app.systemModel.last_result !== "",
+            then: () => {
+                const text = test.app.consoleModel.log_text();
+                test.check(test.app.systemModel.last_result === Kinds.outcomeFailed, "the VM ended with " + test.app.systemModel.last_result);
+                test.check(text.includes("qemu: recorded") && text.includes("Could not start the VM"), "the reason is missing:\n" + text);
+            },
+            delay: 800
+        },
+        {
+            name: "screenshot of a VM that failed",
+            run: () => test.shot("09j-vm-failed")
+        },
+        {
+            name: "back to the actions page",
+            run: () => test.app.showSection("actions"),
+            delay: 500
         },
         {
             name: "a recommendation that cannot be staged says why",
