@@ -150,7 +150,7 @@ Item {
             related.query = "services.tlp";
             const unfold = findChild(related, "unfoldRelated");
             tryCompare(unfold, "visible", true);
-            compare(unfold.text, "Show 2 Hits by Task");
+            compare(unfold.text, "Show 2 Suggestions");
             compare(rows().length, 0);
             verify(!findChild(related, "relatedHeading").visible);
 

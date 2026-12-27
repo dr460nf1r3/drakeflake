@@ -8,20 +8,20 @@ const makers = {
 
 // What is known of the hardware, as labels and values. What is unknown is left out.
 function rows(facts) {
-    const all = [[facts.virtual ? qsTranslate("HardwareCheck", "Virtual machine:") : facts.laptop ? qsTranslate("HardwareCheck", "Laptop:") : qsTranslate("HardwareCheck", "Computer:"), facts.name], [qsTranslate("HardwareCheck", "Processor:"), makers[facts.cpu] ?? ""], [qsTranslate("HardwareCheck", "Memory:"), facts.memory > 0 ? qsTranslate("HardwareCheck", "%1 GiB").arg(Math.round(facts.memory / 1073741824)) : ""], [qsTranslate("HardwareCheck", "Graphics:"), chips(facts.graphics)], [qsTranslate("HardwareCheck", "Disks:"), facts.disks.map(disk).join(", ")], [qsTranslate("HardwareCheck", "Start:"), start(facts)], [qsTranslate("HardwareCheck", "TPM:"), facts.tpm > 0 ? qsTranslate("HardwareCheck", "version %1").arg(facts.tpm) : ""], [qsTranslate("HardwareCheck", "Wireless:"), [facts.wireless ? qsTranslate("HardwareCheck", "Wi-Fi") : "", facts.bluetooth ? qsTranslate("HardwareCheck", "Bluetooth") : ""].filter(name => name !== "").join(", ")], [qsTranslate("HardwareCheck", "Battery:"), facts.batteries.join(", ")]];
+    const all = [[facts.virtual ? qsTranslate("HardwareCheck", "Virtual machine:") : facts.laptop ? qsTranslate("HardwareCheck", "Laptop:") : qsTranslate("HardwareCheck", "Computer:"), facts.name], [qsTranslate("HardwareCheck", "Processor:"), makers[facts.cpu] ?? ""], [qsTranslate("HardwareCheck", "Memory:"), facts.memory > 0 ? qsTranslate("HardwareCheck", "%1 GiB").arg(Math.round(facts.memory / 1073741824)) : ""], [qsTranslate("HardwareCheck", "Graphics:"), chips(facts.graphics, facts.virtual)], [qsTranslate("HardwareCheck", "Disks:"), facts.disks.map(disk).join(", ")], [qsTranslate("HardwareCheck", "Start:"), start(facts)], [qsTranslate("HardwareCheck", "TPM:"), facts.tpm > 0 ? qsTranslate("HardwareCheck", "version %1").arg(facts.tpm) : ""], [qsTranslate("HardwareCheck", "Wireless:"), [facts.wireless ? qsTranslate("HardwareCheck", "Wi-Fi") : "", facts.bluetooth ? qsTranslate("HardwareCheck", "Bluetooth") : ""].filter(name => name !== "").join(", ")], [qsTranslate("HardwareCheck", "Battery:"), facts.batteries.join(", ")]];
     return all.filter(row => row[1] !== "").map(row => ({
                 label: row[0],
                 value: row[1]
             }));
 }
 
-function maker(device) {
-    return makers[device.vendor] ?? qsTranslate("HardwareCheck", "another maker");
+function maker(device, virtual) {
+    return makers[device.vendor] ?? (virtual ? qsTranslate("HardwareCheck", "virtual") : qsTranslate("HardwareCheck", "unknown maker"));
 }
 
 // `hardware.nvidia.prime` needs the bus ids where one chip renders for the other.
-function chips(devices) {
-    return devices.map(device => devices.length > 1 ? maker(device) + " (" + busId(device.address) + ")" : maker(device)).join(", ");
+function chips(devices, virtual) {
+    return devices.map(device => devices.length > 1 ? maker(device, virtual) + " (" + busId(device.address) + ")" : maker(device, virtual)).join(", ");
 }
 
 // "0000:01:00.0" as NixOS writes it, with decimal numbers.

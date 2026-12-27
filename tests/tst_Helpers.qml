@@ -208,6 +208,11 @@ Item {
             verify(Helpers.dateWithAge(midnight - 5 * 86400 + 43200).endsWith("(5 days ago)"));
         }
 
+        function test_aLongTypeIsCutAndStillReadsLikeTheType(): void {
+            compare(Helpers.typeText("boolean"), "boolean");
+            compare(Helpers.typeText("attribute set of (atom or list of (atom or null))"), "attribute set of (atom or list of (atom…");
+        }
+
         function test_fillLeavesInsertedTextAlone(): void {
             compare(Helpers.fill("%1 has %3 of %2, %1", "%2", "%1 $&", 4), "%2 has 4 of %1 $&, %2");
             compare(Helpers.fill("%1% and %2", "a"), "a% and %2");

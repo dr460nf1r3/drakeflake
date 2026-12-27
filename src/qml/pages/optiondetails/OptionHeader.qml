@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 import "../entries/open.js" as Entries
 
@@ -20,6 +21,7 @@ ColumnLayout {
     required property string stagedState
     required property var stagedSettings
     required property string specialisation
+    readonly property string homeUser: Helpers.homeUserOf(header.app, header.optionName)
     readonly property string entryParent: {
         void header.options.revision;
         return header.options.entry_parent(header.optionName);
@@ -40,6 +42,13 @@ ColumnLayout {
     Flow {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
+
+        Tag {
+            objectName: "homeUser"
+            visible: text.length > 0
+            text: header.homeUser.length > 0 ? qsTr("for user %1").arg(header.homeUser) : ""
+            tone: "info"
+        }
 
         Tag {
             text: header.info.type || ""

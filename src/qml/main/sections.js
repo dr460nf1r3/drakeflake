@@ -85,7 +85,8 @@ function all() {
             icon: "package",
             tooltip: "",
             help: "packages.md",
-            key: 4
+            key: 4,
+            term: "nixpkgs"
         },
         {
             name: "recipes",

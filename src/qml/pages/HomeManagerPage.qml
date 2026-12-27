@@ -116,11 +116,10 @@ Kirigami.ScrollablePage {
         delegate: ConfiguredRow {
             id: row
 
-            required property string kind
             required property string type_name
 
             described: true
-            typeText: Helpers.typeText(row.type_name, row.kind)
+            typeText: Helpers.typeText(row.type_name)
             changes: page.changes
             prefix: page.prefix
 

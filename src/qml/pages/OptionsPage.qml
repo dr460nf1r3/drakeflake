@@ -112,7 +112,6 @@ Kirigami.ScrollablePage {
             required property string name
             required property string summary
             required property string type_name
-            required property string kind
             required property string value
             required property string set_by
             required property bool read_only
@@ -164,7 +163,7 @@ Kirigami.ScrollablePage {
                         spacing: Kirigami.Units.smallSpacing
 
                         Tag {
-                            text: Helpers.typeText(row.type_name, row.kind)
+                            text: Helpers.typeText(row.type_name)
                         }
 
                         Tag {

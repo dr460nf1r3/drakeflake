@@ -35,6 +35,17 @@ Item {
             verify(label.text.endsWith(" · 26.11"), label.text);
         }
 
+        function test_aHomeWithoutGenerationsHasNoSystemToName(): void {
+            label.running = {
+                of_this_host: true,
+                id: null,
+                version: ""
+            };
+            label.wholeSystem = false;
+            verify(!label.visible);
+            label.wholeSystem = true;
+        }
+
         function test_anotherHostShowsNothingOfThisMachine(): void {
             label.running = {
                 of_this_host: false,

@@ -55,6 +55,8 @@ function steps(test) {
                 const info = test.app.homeModel.details("home-manager.users.alice.programs.git.enable");
                 test.log("hm git.enable = " + info.valueDisplay + " (" + info.valueState + ")");
                 test.check(info.valueDisplay === "true", "home-manager value missing");
+                const owner = test.findChild(test.app.pageStack.items[test.app.pageStack.depth - 1], "homeUser");
+                test.check(owner !== null && owner.visible && owner.text === "for user alice", "the page does not name the user");
                 test.check(test.app.changeModel.stage_option("home-manager.users.alice.programs.git.enable", "boolean", "false") === "", "staging a home-manager option failed");
                 test.shot("09d-home-manager");
             }

@@ -52,7 +52,7 @@ LoadingMessage {
         if (placeholder.packages.set_loading)
             return qsTr("Package sets are indexed the first time you open them, then kept until your flake changes.");
         if (placeholder.packages.size === 0)
-            return qsTr("Packages come from the nixpkgs your system uses. This takes a few seconds the first time.");
+            return qsTr("Packages come from the nixpkgs your system uses. The first time takes up to a few minutes.");
         if (placeholder.packages.command_mode)
             return qsTr("Programs are matched by their exact name in bin/.");
         return qsTr("Try another name or a word from the description.");

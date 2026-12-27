@@ -101,7 +101,7 @@ ColumnLayout {
             if (!tiles.running.of_this_host)
                 return qsTr("Of this machine");
             if (tiles.running.id === null)
-                return qsTr("None of them is running");
+                return tiles.app.systemModel.capabilities.whole_system === false ? qsTr("None yet") : qsTr("None of them is running");
             return (tiles.app.systemModel.capabilities.whole_system === false ? qsTr("Generation %1 is in use") : qsTr("Generation %1 is running")).arg(tiles.running.id);
         case "inputs":
             if (tiles.updates > 0)

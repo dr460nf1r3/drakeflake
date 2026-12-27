@@ -148,15 +148,18 @@ function guideLink(link, currentFile) {
     };
 }
 
+function homeUserOf(app, name) {
+    return app.systemModel.home_users.find(user => name.startsWith("home-manager.users." + user + ".")) ?? "";
+}
+
 // The Home Manager pages hold the options of one user at a time.
 function showOptionOf(app, name) {
-    const home = name.startsWith("home-manager.users.");
-    const user = home ? app.systemModel.home_users.find(each => name.startsWith("home-manager.users." + each + ".")) : undefined;
+    const user = homeUserOf(app, name);
 
-    if (user !== undefined)
+    if (user !== "")
         app.systemModel.select_home_user(user);
 
-    app.showOption(name, home ? app.homeModel : null);
+    app.showOption(name, name.startsWith("home-manager.users.") ? app.homeModel : null);
 }
 
 function showDetails(app, section, flag, component, properties) {
@@ -352,7 +355,7 @@ function canEditText(target, name) {
     }
 }
 
-// A long type fills the row, so its short kind stands for it.
-function typeText(typeName, kind) {
-    return typeName.length > 40 ? kind : typeName;
+// A long type would fill the row.
+function typeText(typeName) {
+    return typeName.length > 40 ? typeName.slice(0, 39).trim() + "…" : typeName;
 }

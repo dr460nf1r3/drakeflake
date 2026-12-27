@@ -70,7 +70,7 @@ Kirigami.ScrollablePage {
                 Kirigami.Heading {
                     Layout.fillWidth: true
                     level: 1
-                    text: page.system.host.length > 0 ? page.system.host : qsTr("No system selected")
+                    text: page.system.host.length > 0 ? page.system.host : page.system.target_error.length > 0 ? qsTr("No system selected") : qsTr("Loading the system…")
                     textFormat: Text.PlainText
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
@@ -81,6 +81,7 @@ Kirigami.ScrollablePage {
 
                     Layout.fillWidth: true
                     running: page.running
+                    wholeSystem: page.system.capabilities.whole_system !== false
                 }
 
                 Controls.Label {

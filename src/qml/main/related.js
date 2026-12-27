@@ -28,7 +28,7 @@ function isFolded(query) {
 }
 
 function foldedText(count) {
-    return count === 1 ? qsTr("Show 1 Hit by Task") : qsTr("Show %1 Hits by Task").arg(count);
+    return count === 1 ? qsTr("Show 1 Suggestion") : qsTr("Show %1 Suggestions").arg(count);
 }
 
 // The one place that knows where a hit leads. `options` is the model that found it.

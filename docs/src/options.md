@@ -47,7 +47,7 @@ above the others under **By Task**, with the task and the words that led to it.
 They come from a list of common tasks that is part of the app, and only options
 that your system has are shown. The filters do not apply to them. If you type a
 name with a dot, such as `services.tlp`, they are folded into the button
-**Show … Hits by Task**.
+**Show … Suggestions**.
 
 ![Options by task for the word battery](images/options-task.png)
 

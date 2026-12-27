@@ -79,7 +79,7 @@ Item {
             const rows = Results.rows([Tasks.group(fakeApp, "services.redshift", false)]);
             compare(rows.length, 1);
             verify(Results.selectable(rows[0]));
-            compare(rows[0].group.more, "Show 2 Hits by Task");
+            compare(rows[0].group.more, "Show 2 Suggestions");
             compare(Results.targetOf(rows[0]).kind, "unfold");
             compare(Results.rows([Tasks.group(fakeApp, "services.redshift", true)]).length, 3);
         }
