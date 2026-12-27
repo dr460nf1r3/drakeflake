@@ -146,6 +146,20 @@ Item {
             verify(top >= 0 && top + button.height <= row.height, "from " + top + " to " + (top + button.height) + " of " + row.height);
         }
 
+        function test_theFirstEntryIsAboveTheFade(): void {
+            const window = createTemporaryObject(windowComponent, root, {
+                section: "secrets"
+            });
+            const list = window.globalDrawer.scroller;
+            const bottom = () => {
+                const row = entry(window, "secrets");
+                return row.mapToItem(list, 0, row.height).y;
+            };
+            tryVerify(() => list.height > 0 && bottom() <= list.height - window.globalDrawer.fade.height);
+            wait(100);
+            verify(bottom() <= list.height - window.globalDrawer.fade.height);
+        }
+
         function test_anEntryChosenElsewhereComesIntoView(): void {
             const window = opened(600);
             const list = window.globalDrawer.scroller;

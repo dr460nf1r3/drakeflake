@@ -91,7 +91,7 @@ Kirigami.GlobalDrawer {
     function followHeight(): void {
         const row = Drawer.rowOf(drawer.scroller.contentItem, drawer.leaf(Sections.sidebarEntry(drawer.section)));
         const top = row?.mapToItem(drawer.scroller.contentItem, 0, 0).y ?? 0;
-        const seen = row !== null && top >= drawer.settledY && top + row.height <= drawer.settledY + drawer.settledHeight;
+        const seen = row !== null && (drawer.settledHeight === 0 || top >= drawer.settledY && top + row.height <= drawer.settledY + drawer.settledHeight);
 
         drawer.settledHeight = drawer.scroller.height;
 
