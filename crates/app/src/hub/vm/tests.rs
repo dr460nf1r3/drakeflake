@@ -29,6 +29,18 @@ fn the_defaults_of_nixpkgs_get_more_memory_and_cores() {
 }
 
 #[test]
+fn memory_shared_with_virtiofs_grows_with_the_machine() {
+    let start = start(&format!(
+        "{SCRIPT}    -object memory-backend-memfd,id=mem0,size=1024M,share=on \\\n    -machine memory-backend=mem0 \\\n"
+    ));
+
+    assert_eq!(
+        start.command[2],
+        "QEMU_OPTS=-m 4096 -object memory-backend-memfd,id=mem1,size=4096M,share=on -machine memory-backend=mem1 -smp 2"
+    );
+}
+
+#[test]
 fn a_size_from_the_configuration_stays() {
     let start = start(&SCRIPT.replace("-m 1024 ", "-m 10240 "));
 

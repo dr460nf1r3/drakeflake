@@ -23,7 +23,7 @@ function finished(operation) {
     case "image":
         return qsTr("The image is built.");
     case "vm":
-        return qsTr("The VM was turned off.");
+        return qsTr("The VM is starting in its own window.");
     case "git-fetch":
         return qsTr("The new commits were fetched.");
     case "git-pull":

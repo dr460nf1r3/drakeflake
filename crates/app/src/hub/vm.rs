@@ -14,7 +14,15 @@ use super::operations::{Exclusive, Operation, Outcome};
 use super::{Hub, HubError, terminal};
 
 /// What `virtualisation.memorySize` and `virtualisation.cores` give when nobody sets them. A desktop needs more.
-const DEFAULTS: [(&str, &str); 2] = [("-m 1024 ", "-m 4096"), ("-smp 1 ", "-smp 2")];
+/// QEMU refuses to start when `-m` and the memory that virtiofs shares have different sizes.
+const DEFAULTS: [(&str, &str); 3] = [
+    ("-m 1024 ", "-m 4096"),
+    (
+        "-object memory-backend-memfd,id=mem0,size=1024M,",
+        "-object memory-backend-memfd,id=mem1,size=4096M,share=on -machine memory-backend=mem1",
+    ),
+    ("-smp 1 ", "-smp 2"),
+];
 
 #[derive(Debug, PartialEq, Eq)]
 struct Start {
