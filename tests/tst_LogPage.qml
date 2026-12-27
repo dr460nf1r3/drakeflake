@@ -246,6 +246,31 @@ Item {
             tryVerify(() => newestIsAtTheBottom());
         }
 
+        function test_aRunAfterAnExplainedErrorIsFollowed(): void {
+            const none = lines.recorded.like("explanations", {});
+            const explained = lines.recorded.like("explanations", {
+                run: {
+                    key: "builder-failed",
+                    lines: Array.from({
+                        length: 25
+                    }, (_, index) => `broken line ${index}`)
+                }
+            });
+
+            for (let turn = 0; turn < 10; turn++) {
+                fakeSystem.last_result = "failed";
+                lines.explanations = explained;
+                wait(turn * 3);
+                verify(page.flickable.following, "after the error");
+                fakeSystem.last_result = "";
+                fakeSystem.running = true;
+                lines.explanations = none;
+                print_lines("again", 3);
+                tryVerify(() => page.flickable.following && newestIsAtTheBottom());
+                fakeSystem.running = false;
+            }
+        }
+
         function test_aCancelIsNoFailure(): void {
             fakeSystem.last_result = "failed";
             verify(page.resultText().startsWith("Failed."));

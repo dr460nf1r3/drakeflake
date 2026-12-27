@@ -196,6 +196,7 @@ Kirigami.ScrollablePage {
         // Whether the newest line stays in view while output arrives. Scrolling up ends it.
         property bool following: true
         property bool settling: false
+        property real settledHeight: 0
 
         function settle(): void {
             if (list.settling)
@@ -211,6 +212,7 @@ Kirigami.ScrollablePage {
             list.forceLayout();
             if (list.following)
                 list.positionViewAtBeginning();
+            list.settledHeight = list.height;
             list.settling = false;
         }
 
@@ -284,7 +286,8 @@ Kirigami.ScrollablePage {
         // New lines move the content too, which is no scrolling by the user.
         onContentYChanged: {
             // atYEnd lags behind a change of the height, the sum is off while line heights are estimates.
-            if (!list.settling)
+            // A new height moves the content before heightChanged arrives.
+            if (!list.settling && list.height === list.settledHeight)
                 list.following = list.atYEnd || list.contentY + list.height >= list.originY + list.contentHeight - 1;
         }
         onHeightChanged: list.settle()
