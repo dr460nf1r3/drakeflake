@@ -445,8 +445,8 @@ machine.
 
 If the build fails, the page says so and leads to the **Console**.
 
-If QEMU stops in the first seconds, the **Console** shows its output and says
-why the image could not start.
+If QEMU stops in the first seconds, the page says so, and the **Console** shows
+its output and the reason.
 
 ### Try in a VM
 

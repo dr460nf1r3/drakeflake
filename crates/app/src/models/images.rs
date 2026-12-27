@@ -30,6 +30,8 @@ pub struct ImagesModel {
     request: Request,
     saving: bool,
     last: Option<LastImage>,
+    /// The VM of the last image did not come up.
+    not_started: bool,
 }
 
 impl ImagesModel {
@@ -52,12 +54,14 @@ impl ImagesModel {
                 }
             }
             ImagesMsg::Saved => self.saving = false,
+            ImagesMsg::NotStarted => self.not_started = true,
             ImagesMsg::Built {
                 format,
                 host,
                 file,
                 efi,
             } => {
+                self.not_started = false;
                 self.last = Some(LastImage {
                     format,
                     host,
@@ -65,6 +69,7 @@ impl ImagesModel {
                 });
             }
             ImagesMsg::Failed { format, host } => {
+                self.not_started = false;
                 self.last = Some(LastImage {
                     format,
                     host,
@@ -98,6 +103,7 @@ impl ImagesModel {
     qproperty!("format", Read = format, Notify = state_changed);
     qproperty!("host", Read = host, Notify = state_changed);
     qproperty!("failed", Read = failed, Notify = state_changed);
+    qproperty!("not_started", Read = not_started, Notify = state_changed);
 
     pub fn formats(&self) -> Value {
         json!(self.formats)
@@ -137,6 +143,10 @@ impl ImagesModel {
 
     pub fn failed(&self) -> bool {
         self.last.as_ref().is_some_and(|last| last.built.is_none())
+    }
+
+    pub const fn not_started(&self) -> bool {
+        self.not_started
     }
 
     #[qsignal]
@@ -189,9 +199,11 @@ impl ImagesModel {
     }
 
     #[qslot]
-    pub fn start(&self) {
+    pub fn start(&mut self) {
         if let Some(built) = self.require_built() {
             images::start_image(&self.hub, built.file.clone(), built.efi);
+            self.not_started = false;
+            self.state_changed();
         }
     }
 }

@@ -43,6 +43,21 @@ fn saving_waits_for_a_built_image() {
 }
 
 #[test]
+fn a_vm_that_did_not_start_is_forgotten_with_the_next_image() {
+    let mut model = ImagesModel::default();
+    model.handle(ImagesMsg::NotStarted);
+    assert!(model.not_started());
+
+    model.handle(ImagesMsg::Built {
+        format: "iso".to_owned(),
+        host: "box".to_owned(),
+        file: PathBuf::from("/nix/store/x-image/image.iso"),
+        efi: false,
+    });
+    assert!(!model.not_started());
+}
+
+#[test]
 fn a_failed_build_is_named_and_leaves_no_image_to_save() {
     let mut model = ImagesModel::default();
     model.handle(ImagesMsg::Failed {

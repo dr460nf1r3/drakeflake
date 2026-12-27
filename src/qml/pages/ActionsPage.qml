@@ -343,6 +343,23 @@ Kirigami.ScrollablePage {
             ]
         }
 
+        InlineMessage {
+            objectName: "imageNotStarted"
+            Layout.fillWidth: true
+            visible: page.canImage && page.imagesModel.not_started
+            type: Kirigami.MessageType.Error
+            text: qsTr("The VM with the image did not start. The Console says why.")
+
+            actions: [
+                Kirigami.Action {
+                    text: qsTr("Show Console")
+                    icon.name: "dialog-scripts"
+
+                    onTriggered: page.app.showSection("log")
+                }
+            ]
+        }
+
         VmSection {
             id: vmSection
 

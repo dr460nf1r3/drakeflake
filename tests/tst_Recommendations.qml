@@ -120,6 +120,7 @@ Item {
             property bool saving: false
             property string host: ""
             property bool failed: false
+            property bool not_started: false
 
             function load_formats(host: string): void {
             }

@@ -261,6 +261,7 @@ pub enum ImagesMsg {
         host: String,
     },
     Saved,
+    NotStarted,
 }
 
 #[derive(Debug)]

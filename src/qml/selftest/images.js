@@ -56,6 +56,26 @@ function steps(test) {
             delay: 400
         },
         {
+            name: "an image that does not start is named on the page",
+            skip: withoutImages,
+            run: () => test.app.imagesModel.start(),
+            timeout: 60000,
+            until: () => test.app.imagesModel.not_started,
+            then: () => {
+                const message = test.findChild(page(), "imageNotStarted");
+                test.check(message.visible, "nothing on the page about the image that did not start");
+                test.check(test.app.consoleModel.log_text().includes("recorded: no KVM"), "the output of QEMU is missing");
+                page().flickable.contentY = Math.max(0, message.mapToItem(page().flickable.contentItem, 0, 0).y - 200);
+            },
+            delay: 800
+        },
+        {
+            name: "screenshot of an image that did not start",
+            skip: withoutImages,
+            run: () => test.shot("09j-image-not-started"),
+            delay: 400
+        },
+        {
             name: "a VM that fails at the start says why",
             skip: withoutImages,
             run: () => {

@@ -8,7 +8,7 @@ use drakeflake_flake::Nix;
 use super::super::argv::{arg, echo};
 use super::super::services::Services;
 use super::super::session::Session;
-use super::super::{Hub, HubError, find_program, terminal, try_package};
+use super::super::{Hub, HubError, ImagesMsg, find_program, terminal, try_package};
 
 const VM_MEMORY_MIB: &str = "4096";
 const VM_CPUS: &str = "2";
@@ -41,6 +41,7 @@ pub fn start_image(owner: &Arc<Hub>, file: PathBuf, efi: bool) {
             Err(error) => {
                 log::error!("cannot start image {}: {error}", file.display());
                 hub.log_error(format!("Could not start the image: {error}"));
+                hub.mail().images.post(ImagesMsg::NotStarted);
             }
         }
     });

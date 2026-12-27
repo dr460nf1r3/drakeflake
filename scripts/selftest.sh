@@ -199,6 +199,8 @@ cp "$repo/tests/fixtures/vulnix/vulnix" "$dir/bin/vulnix"
 cp "$repo/tests/fixtures/units/systemctl" "$repo/tests/fixtures/units/journalctl" "$dir/bin/"
 chmod +x "$dir/bin/systemctl" "$dir/bin/journalctl"
 cp "$repo/tests/fixtures/sops/sops" "$dir/bin/sops"
+printf '%s\n' '#!/bin/sh' 'echo "recorded: no KVM" >&2' 'exit 1' >"$dir/bin/qemu-system-$(uname -m)"
+chmod +x "$dir/bin/qemu-system-$(uname -m)"
 cp "$repo/tests/fixtures/checkup/deadnix" "$repo/tests/fixtures/checkup/statix" "$dir/bin/"
 # A new file would make the clean git tree of the hive dirty.
 [ "$kind" = hive ] || cp "$repo/tests/fixtures/checkup/leftovers" "$dir/flake/leftovers.nix"

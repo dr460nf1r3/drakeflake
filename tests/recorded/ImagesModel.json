@@ -14,6 +14,7 @@
     "formats": "json",
     "host": "string",
     "loading": "bool",
+    "not_started": "bool",
     "saving": "bool"
   },
   "signals": {
