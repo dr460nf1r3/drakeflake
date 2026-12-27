@@ -110,7 +110,7 @@ impl SystemModel {
     }
 
     pub fn capabilities(&self) -> Value {
-        self.target.capabilities().into()
+        self.target.capabilities().with_installed_programs().into()
     }
 
     pub fn managed_path(&self) -> String {

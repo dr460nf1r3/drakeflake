@@ -26,8 +26,7 @@ impl From<Capabilities> for Value {
             "default_flake": capabilities.platform.default_flake_path(),
             "native": capabilities.native,
             "apply": names(capabilities.apply),
-            // Only nh asks between the build and the switch.
-            "review": find_program("nh").map_or_else(Vec::new, |_| names(capabilities.review)),
+            "review": names(capabilities.review),
             "rebuild": names(capabilities.rebuild),
             "generations": capabilities.generations,
             "generation_modes": names(capabilities.generation_modes),
@@ -104,6 +103,19 @@ impl Capabilities {
         match (kind, place) {
             (SystemKind::Home, HomePlace::Elsewhere) => Self::save_only(kind, SystemKind::native()),
             (SystemKind::NixOs | SystemKind::Darwin | SystemKind::Home, _) => Self::here(kind),
+        }
+    }
+
+    /// Only nh asks between the build and the switch.
+    #[must_use = "only describes what the host allows"]
+    pub fn with_installed_programs(self) -> Self {
+        if find_program("nh").is_some() {
+            return self;
+        }
+
+        Self {
+            review: &[],
+            ..self
         }
     }
 
