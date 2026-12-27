@@ -989,9 +989,9 @@ saved.
 
 With another port than 22, the sheet asks whether **The port is forwarded to the
 node**. Tick it when a router or a virtual machine passes the port on. The
-installer that nixos-anywhere starts listens on port 22 of the node, and it is
-then reached through the same forwarded port (`--post-kexec-ssh-port`). Without
-the tick, nixos-anywhere waits for port 22 of the target host.
+installer listens on port 22 of the node, and nixos-anywhere then reaches it
+through the forwarded port (`--post-kexec-ssh-port`). Without the tick,
+nixos-anywhere waits for port 22 of the target host.
 
 Below the node name, a red message names every disk of the node and says that
 all data on them is destroyed. When you clear **Partition and format (disko)**,

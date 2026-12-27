@@ -1,5 +1,11 @@
 # Stand-in for nix in the self-test.
 here=${0%/*}
+
+out_link() {
+	while [ "$1" != --out-link ]; do shift; done
+	echo "$2"
+}
+
 case " $* " in
 *" path-info --all "*) exec cat "$here/paths.json" ;;
 *" log -- "*)
@@ -83,31 +89,20 @@ case " $* " in
 	exit 0
 	;;
 *" build "*".iso.drv^out --out-link "*)
-	for word; do
-		[ "$last" != --out-link ] || link=$word
-		last=$word
-	done
 	mkdir -p "$here/image/iso"
 	echo "recorded image" >"$here/image/iso/nixos.iso"
-	ln -sfn "$here/image" "$link"
+	ln -sfn "$here/image" "$(out_link "$@")"
 	exit 0
 	;;
 *" build "*".config.system.build.vm --out-link "*)
-	for word; do
-		[ "$last" != --out-link ] || link=$word
-		last=$word
-	done
 	mkdir -p "$here/vm/bin"
 	printf '%s\n' '#!/bin/sh' 'echo "qemu: recorded <b>failure</b>" >&2' 'exit 1' >"$here/vm/bin/run-testhost-vm"
 	chmod +x "$here/vm/bin/run-testhost-vm"
-	ln -sfn "$here/vm" "$link"
+	ln -sfn "$here/vm" "$(out_link "$@")"
 	exit 0
 	;;
 *" build "*".drv^out --out-link "*)
-	for word; do
-		[ "$last" != --out-link ] || ln -sfn "$(readlink "$here/impact/built")" "$word"
-		last=$word
-	done
+	ln -sfn "$(readlink "$here/impact/built")" "$(out_link "$@")"
 	exit 0
 	;;
 *" path-info --recursive --size "*"-nixos-system-testhost-1 "*) exec cat "$here/impact/closure-1" ;;

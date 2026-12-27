@@ -7,6 +7,9 @@ function guidedAction(test, name) {
 }
 
 function steps(test) {
+    // An apply that built the system leaves nothing to build, so the update cannot start.
+    const withoutBuild = () => !test.isPlain || test.offline || !["", "save"].includes(test.applyMode);
+
     return [
         {
             name: "inputs page",
@@ -97,8 +100,7 @@ function steps(test) {
         },
         {
             name: "guided update builds and waits",
-            // An apply that built the system leaves nothing to build, so the update cannot start.
-            skip: () => !test.isPlain || test.offline || !["", "save"].includes(test.applyMode),
+            skip: withoutBuild,
             run: () => guidedAction(test, "guidedStart").trigger(),
             timeout: 120000,
             until: () => !test.app.systemModel.running && ["ready", "failed", "cancelled"].includes(test.app.inputsModel.guided.state),
@@ -118,7 +120,7 @@ function steps(test) {
         },
         {
             name: "the inputs lead back to the guided update",
-            skip: () => !test.isPlain || test.offline || !["", "save"].includes(test.applyMode),
+            skip: withoutBuild,
             run: () => {
                 test.check(!test.findChild(test.app.pageStack.items[0], "guidedMessage").visible, "the message shows next to its page");
                 Helpers.popToFirst(test.app.pageStack);
@@ -127,7 +129,7 @@ function steps(test) {
         },
         {
             name: "screenshot inputs with a guided update",
-            skip: () => !test.isPlain || test.offline || !["", "save"].includes(test.applyMode),
+            skip: withoutBuild,
             run: () => {
                 const message = test.findChild(test.app.pageStack.items[0], "guidedMessage");
                 test.check(message.visible, "the inputs do not tell about the guided update");

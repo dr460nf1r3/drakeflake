@@ -134,8 +134,7 @@ home on its own, **Use in an Option…** and **Use a Secret…** do not appear.
 
 If the host does not load the sops-nix module, the page says so. **Add Input…**
 opens [Add Input](inputs.md#add-an-input) with the address of sops-nix filled
-in. Choose its module there and apply the change. The page offers to declare
-secrets after that.
+in. Choose its module there and apply the change. You can then declare secrets.
 
 ## agenix
 

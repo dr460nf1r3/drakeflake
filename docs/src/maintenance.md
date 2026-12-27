@@ -12,7 +12,7 @@ lists them (read from `/nix/var/nix/profiles`), newest first. Each row shows
 ("Specialisations: …"). **Refresh** reads the list again. If there are none,
 the page says **No system generations found**.
 
-The list is always the one of the machine the app runs on. If you manage another
+The list is always for the machine the app runs on. If you manage another
 host, a message says so.
 
 Tags mark three generations:
@@ -402,13 +402,13 @@ The app asks the chosen host's NixOS for its built-in image builder
 NixOS the section says "This NixOS has no image builder (system.build.images
 needs NixOS 25.05 or newer)."
 
-The list holds the formats of nixpkgs that were built and started until the
-login, on a host with systemd-boot and on one with GRUB. Formats that your own
-configuration adds to `image.modules` are listed too, with their name. If none
-is left, the section says so.
+The list holds the nixpkgs formats that were tested up to the login, on a host
+with systemd-boot and on one with GRUB. Formats that your own configuration adds
+to `image.modules` are listed too, by name. If the list is empty, the section
+says so.
 
 The image leaves out what belongs to the disks of the host: its `fileSystems`,
-swap, LUKS devices and boot loader. Each format brings its own. Without this, an
+swap, LUKS devices and boot loader. Each format brings its own. Otherwise the
 image would wait at the start for disks that are not there.
 
 | Format                | Builder name    | What you get                            |

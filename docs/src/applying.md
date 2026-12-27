@@ -12,9 +12,9 @@ While saved settings are not applied, a banner stays on this page and on the
 when you put the earlier file back, or when the running system changes in
 another way. After a failed apply, the banner leads to the **Console**.
 
-The banner also stays when the settings are built, but are not what runs or
-starts: after **On next boot**, after **Until reboot**, and after you switched
-to an older generation.
+The banner also stays after **On next boot**, after **Until reboot** and after
+you switched to an older generation, because the settings then do not run now or
+do not start with the next boot.
 
 ![The Changes page with seven pending changes](images/changes.png)
 
@@ -265,8 +265,8 @@ ended. A failed activation shows what it wrote.
 - When you cancelled it, the banner says **Cancelled.** and offers the same
   restore.
 - When you answer **No**, when the password is cancelled, wrong or too late, and
-  when the safety timer goes back, the banner says so. These count as a cancel
-  and not as a failure.
+  when the safety timer goes back, the banner says so. The run then counts as
+  cancelled, not as failed.
 
 If applying fails, see [Troubleshooting](troubleshooting.md).
 

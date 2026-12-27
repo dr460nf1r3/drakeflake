@@ -325,14 +325,16 @@ function extras(test) {
 
     return [
         {
+            name: "edge: the Home Manager tree opens, or the page that says why not",
+            run: () => test.app.showSection("hometree"),
+            until: () => test.app.section === (test.isPlain ? "home" : "hometree")
+        },
+        {
             name: "edge: every section opens",
             run: () => {
-                for (const section of ["overview", "options", "home", "packages", "functions", "generations", "actions", "cleanup", "services", "installed", "vulnerabilities", "inputs", "upgrade", "checkup", "pulls", "secrets", "impermanence", "tree", "hometree", "changes", "configured", "history", "log", "settings", "docs", "about"]) {
+                for (const section of ["overview", "options", "home", "packages", "functions", "generations", "actions", "cleanup", "services", "installed", "vulnerabilities", "inputs", "upgrade", "checkup", "pulls", "secrets", "impermanence", "tree", "changes", "configured", "history", "log", "settings", "docs", "about"]) {
                     test.app.showSection(section);
-
-                    // Without a user the tree of Home Manager leads to the page that says so.
-                    const shown = section === "hometree" && test.isPlain ? "home" : section;
-                    test.check(test.app.section === shown, "section shows " + test.app.section);
+                    test.check(test.app.section === section, "section shows " + test.app.section);
                 }
                 test.app.showSection("options");
             },
