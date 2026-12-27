@@ -52,9 +52,10 @@ impl FleetModel {
             RolledBack::NotRun(why) => ("not_run", Some(why.clone())),
         };
 
-        // The node no longer runs what the health check judged.
+        // The node no longer runs what was deployed and what the health check judged.
         if word == "succeeded" {
             self.health.remove(&node);
+            self.progress.remove(&node);
         }
 
         self.rollback = LastRollback {

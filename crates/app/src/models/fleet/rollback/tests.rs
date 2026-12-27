@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 
-use drakeflake_fleet::{Health, Reach, RollbackEnd, RollbackGoal, RollbackRecord, Unhealthy};
+use drakeflake_fleet::{
+    Health, NodeProgress, Reach, RollbackEnd, RollbackGoal, RollbackRecord, Unhealthy,
+};
 use serde_json::{Value, json};
 
 use super::super::tests::{ready, status};
@@ -197,21 +199,27 @@ fn every_end_has_its_word() {
 }
 
 #[test]
-fn a_succeeded_roll_back_clears_the_health_mark() {
+fn a_succeeded_roll_back_clears_what_the_deploy_left() {
     let mut model = recorded();
     unhealthy_alpha(&mut model);
+    model.handle(FleetMsg::Progress(BTreeMap::from([(
+        "alpha".to_owned(),
+        NodeProgress::Failed(None),
+    )])));
 
     model.handle(FleetMsg::RolledBack {
         node: "alpha".to_owned(),
         result: RolledBack::Ended(RollbackEnd::SystemGone),
     });
     assert_eq!(row(&model, "alpha")["health"], "unhealthy");
+    assert_eq!(row(&model, "alpha")["deploy"], "failed");
 
     model.handle(FleetMsg::RolledBack {
         node: "alpha".to_owned(),
         result: RolledBack::Ended(RollbackEnd::Succeeded),
     });
     assert_eq!(row(&model, "alpha")["health"], "");
+    assert_eq!(row(&model, "alpha")["deploy"], "");
 }
 
 #[test]
