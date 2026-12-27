@@ -138,34 +138,6 @@ fn snapshots_arrive_in_the_order_they_were_made() {
 }
 
 #[test]
-fn progress_counts_the_unreadable_entries_and_ends() {
-    let (console, mail) = console();
-    let progress = Progress {
-        key: "test",
-        label: "Evaluating…",
-    };
-
-    let result = console.with_progress(Some(progress), |on_skip| {
-        on_skip("new", 2);
-        42_u32
-    });
-
-    let shown = posted(&mail);
-    assert_eq!(result, 42);
-    assert!(shown.contains(&vec!["Evaluating… (2 unreadable)".to_owned()]));
-    assert_eq!(shown.last(), Some(&Vec::new()));
-}
-
-#[test]
-fn an_evaluation_without_progress_shows_nothing() {
-    let (console, mail) = console();
-
-    console.with_progress(None, |on_skip| on_skip("new", 1));
-
-    assert_eq!(mail.system.take().len(), 0);
-}
-
-#[test]
 fn program_output_reaches_the_console_as_it_was_printed() {
     let (console, mail) = console();
 

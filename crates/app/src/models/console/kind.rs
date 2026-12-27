@@ -1,3 +1,6 @@
+/// What `switch-to-configuration` says on every activation until the next reboot.
+const NO_INHIBITORS: &str = "Not checking switch inhibitors";
+
 /// How the Console marks a line: a coloured bar and a text colour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineKind {
@@ -14,6 +17,8 @@ impl LineKind {
 
         if text.starts_with("$ ") {
             Self::Command
+        } else if text.starts_with(NO_INHIBITORS) {
+            Self::Plain
         } else if lower.starts_with("error")
             || lower.contains(" error:")
             || ["Failed", "Not ", "Cannot ", "Invalid "]

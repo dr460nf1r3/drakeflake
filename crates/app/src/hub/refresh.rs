@@ -5,7 +5,6 @@ use std::time::Instant;
 
 use drakeflake_evaluate::{Cache, EvalContext, IndexedPackages, Skipped};
 
-use super::console::Progress;
 use super::load::{IndexKey, Loader, log_step_failure};
 use super::{OptionsMsg, PackagesMsg};
 
@@ -145,15 +144,20 @@ impl Loader<'_> {
         let (nix, target) = (self.nix, self.target);
 
         let tree = target.kind.into();
-        let progress = Progress {
-            key: "values",
-            label: "Reading the current values of your options…",
-        };
 
         let started = Instant::now();
-        let evaluated = self.console.with_progress(Some(progress), |on_skip| {
-            drakeflake_evaluate::option_values(EvalContext { nix, target, cache }, &tree, on_skip)
-        });
+        let evaluated = {
+            let _activity = self
+                .console
+                .activity("values", "Reading the current values of your options…");
+
+            // Modules of nixpkgs that are off have defaults that fail, which is no news.
+            drakeflake_evaluate::option_values(
+                EvalContext { nix, target, cache },
+                &tree,
+                &|_, _| {},
+            )
+        };
 
         if !self.is_current() {
             return false;
@@ -185,15 +189,11 @@ impl Loader<'_> {
     pub(super) fn refresh_packages(&self, cache: &Cache, fingerprint: Option<&str>) -> bool {
         let (nix, target) = (self.nix, self.target);
 
-        let progress = Progress {
-            key: "packages",
-            label: "Indexing the packages…",
-        };
-
         let started = Instant::now();
-        let evaluated = self.console.with_progress(Some(progress), |on_skip| {
-            drakeflake_evaluate::package_index(EvalContext { nix, target, cache }, on_skip)
-        });
+        let evaluated = {
+            let _activity = self.console.activity("packages", "Indexing the packages…");
+            drakeflake_evaluate::package_index(EvalContext { nix, target, cache }, &|_, _| {})
+        };
 
         if !self.is_current() {
             return false;

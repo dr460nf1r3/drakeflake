@@ -1,8 +1,6 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use drakeflake_flake::OnSkip;
-
 use super::ids::ActivityId;
 use super::{ConsoleMsg, Mailboxes, SystemMsg, lock};
 
@@ -26,12 +24,6 @@ impl Drop for ActivityGuard<'_> {
     fn drop(&mut self) {
         self.console.set_activity(self.id, self.key, None);
     }
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct Progress<'a> {
-    pub key: &'static str,
-    pub label: &'a str,
 }
 
 #[derive(Default)]
@@ -127,23 +119,6 @@ impl Console {
         let mut activities = lock(&self.activities);
         activities.shown.clear();
         self.mail.system.post(SystemMsg::Activities(Vec::new()));
-    }
-
-    pub fn with_progress<T>(
-        &self,
-        progress: Option<Progress<'_>>,
-        run: impl FnOnce(OnSkip<'_>) -> T,
-    ) -> T {
-        let activity =
-            progress.map(|shown| (self.activity(shown.key, shown.label.to_owned()), shown));
-
-        let on_skip = |_: &str, count: usize| {
-            if let Some((guard, shown)) = &activity {
-                guard.update(format!("{} ({count} unreadable)", shown.label));
-            }
-        };
-
-        run(&on_skip)
     }
 }
 

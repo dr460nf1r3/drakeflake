@@ -264,6 +264,9 @@ Kirigami.ScrollablePage {
                 font.family: Kirigami.Theme.fixedWidthFont.family
                 font.bold: entry.kind === "command"
                 wrapMode: Text.WrapAnywhere
+                // A symbol from another font, such as the pause of nom, would make its row higher.
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Math.ceil(metrics.height)
                 color: entry.kind === "error" ? Kirigami.Theme.negativeTextColor : entry.kind === "command" ? Kirigami.Theme.linkColor : page.textColor
 
                 anchors {

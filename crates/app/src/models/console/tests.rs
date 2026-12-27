@@ -301,14 +301,15 @@ fn lines_carry_their_kind() {
             "Failed to save",
             "Saved 2 files.",
             "Finished successfully",
-            "building the system",
+            "Not checking switch inhibitors (action = test)",
+            "Not writing: the file is in use.",
         ],
     );
 
     let shown: Vec<&str> = kinds(&model).iter().map(|&(_, kind, _)| kind).collect();
     assert_eq!(
-        shown,
-        ["command", "error", "error", "error", "ok", "ok", "plain"]
+        shown.join(" "),
+        "command error error error ok ok plain error"
     );
 }
 
