@@ -51,7 +51,7 @@ Kirigami.ApplicationWindow {
     property var hardwareModel: null
     readonly property bool hasHomeManager: root.systemModel.home_users.length > 0
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 85
+    readonly property int expectedApi: 86
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -160,8 +160,8 @@ Kirigami.ApplicationWindow {
         Helpers.showHelp(root, section);
     }
 
-    function showPreview(mode: string): void {
-        navigation.showPreview(mode);
+    function showPreview(): void {
+        navigation.showPreview();
     }
 
     function toggleFullScreen(): void {
@@ -297,6 +297,10 @@ Kirigami.ApplicationWindow {
     }
 
     Shortcuts {
+        app: root
+    }
+
+    StagedNotice {
         app: root
     }
 

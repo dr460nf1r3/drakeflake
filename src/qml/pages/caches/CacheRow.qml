@@ -15,9 +15,11 @@ Controls.Control {
     required property string host
     // The host is this machine, so both columns should hold the same caches.
     required property bool isHere
+    property bool canAdd: false
     readonly property var test: row.modelData.test
 
     signal testRequested
+    signal keyRequested
     signal placeRequested(string file, int line)
 
     width: ListView.view ? ListView.view.width : implicitWidth
@@ -129,6 +131,16 @@ Controls.Control {
             Layout.preferredHeight: Kirigami.Units.iconSizes.small
             visible: row.modelData.testable && running
             running: row.test?.running === true
+        }
+
+        LabelButton {
+            objectName: "addCacheKey"
+            visible: row.modelData.host_lacks_key
+            enabled: row.canAdd
+            text: qsTr("Add Key…")
+            icon.name: "list-add"
+
+            onClicked: row.keyRequested()
         }
 
         LabelButton {

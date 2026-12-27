@@ -196,7 +196,7 @@ Kirigami.ScrollablePage {
 
             RequirementsStep {
                 scanning: page.scanning
-                foundFlake: page.candidates.length > 0
+                foundFlake: page.candidates.length > 0 || page.flakeRoot.length > 0
                 darwin: page.system.capabilities.platform === "darwin"
             }
 

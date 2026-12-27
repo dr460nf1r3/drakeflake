@@ -72,8 +72,8 @@ Item {
 
         property var calls: []
 
-        function startApply(mode: string): void {
-            fakeApp.calls.push("apply " + mode);
+        function showPreview(): void {
+            fakeApp.calls.push("review");
         }
 
         changeModel: FakeModel {
@@ -269,14 +269,14 @@ Item {
             verify(text.startsWith(data.text), text);
         }
 
-        function test_apply_saves_staged_changes_and_rebuilds_without_any(): void {
+        function test_apply_reviews_staged_changes_and_rebuilds_without_any(): void {
             const page = open(compared());
-            action(page, "impactGuard").trigger();
-            compare(fakeApp.calls, ["apply guard"]);
+            action(page, "impactApply").trigger();
+            compare(fakeApp.calls, ["review"]);
 
             fakeApp.changeModel.count = 0;
             action(page, "impactApply").trigger();
-            compare(fakeApp.calls, ["apply guard", "rebuild switch"]);
+            compare(fakeApp.calls, ["review", "rebuild switch"]);
             compare(findChild(page, "impactRefused").problem, "busy");
         }
 

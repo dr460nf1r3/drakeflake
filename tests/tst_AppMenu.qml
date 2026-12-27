@@ -221,6 +221,10 @@ Item {
             tryVerify(() => menu.menus[0].opened);
             keyClick(Qt.Key_Right);
             tryVerify(() => menu.menus[1].opened);
+            keyClick(Qt.Key_Right);
+            tryVerify(() => menu.menus[2].opened, 2000, "Right stops at Edit");
+            keyClick(Qt.Key_Left);
+            tryVerify(() => menu.menus[1].opened);
 
             const items = Array.from({
                 length: menu.menus[1].count

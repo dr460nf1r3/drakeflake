@@ -26,6 +26,11 @@ KeyMenu {
 
     SectionItem {
         app: viewMenu.app
+        section: "changes"
+    }
+
+    SectionItem {
+        app: viewMenu.app
         section: "options"
     }
 
@@ -161,15 +166,7 @@ KeyMenu {
 
     SectionItem {
         app: viewMenu.app
-        section: "changes"
-    }
-
-    SectionItem {
-        app: viewMenu.app
         section: "log"
-    }
-
-    Controls.MenuSeparator {
     }
 
     SectionItem {

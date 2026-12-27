@@ -169,6 +169,22 @@ Item {
             verify(entry(window, "overview").children.some(child => child.checked === true));
         }
 
+        function test_aCollapsedSidebarKeepsTheCountAndTheTargets(): void {
+            const window = opened(600);
+            const drawer = window.globalDrawer;
+            drawer.changeCount = 3;
+            const badge = findChild(entry(window, "changes"), "changeBadge");
+            verify(!badge.visible);
+            drawer.windowWidth = 400;
+            tryVerify(() => badge.visible);
+            wait(400);
+            const logo = findChild(drawer.header, "drawerLogo");
+            const button = findChild(drawer.header, "targetButton");
+            mouseClick(logo);
+            tryVerify(() => button.menu.opened);
+            button.menu.close();
+        }
+
         function test_aClickHidesTheTooltipUntilThePointerLeaves_data(): var {
             return [
                 {

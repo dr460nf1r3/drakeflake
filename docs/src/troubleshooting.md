@@ -157,14 +157,15 @@ least one of them failed that check.
    [Searching and changing options](options.md).
 3. Or click the undo button at the end of its row to unstage it.
 
-## Only "Save Only" is offered
+## Only "Save only" is offered
 
 **Symptoms**
 
 - The **Changes** page says "This is a nix-darwin host. On this Linux machine
   it can only be saved." or "This is a NixOS host. On this Mac it can only be
   saved."
-- Only **Save Only** is in the toolbar, and the rebuild buttons are hidden.
+- **Save only** is the one choice under **Review and Apply…**, and the rebuild
+  buttons are hidden.
 
 **Cause**
 
@@ -172,7 +173,7 @@ A host can only be built and activated on the kind of system it describes.
 
 **Solution**
 
-1. Click **Save Only** to write the generated files.
+1. Click **Review and Apply…** and then **Save** to write the generated files.
 2. Copy or push the flake to the machine the host describes and apply it
    there.
 

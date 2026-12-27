@@ -31,8 +31,9 @@ If the host is this machine and only one of the tags is there, the row says why:
   `~/.config/nix/nix.conf`.
 
 Nix ignores a package from a cache whose public key it does not know. If no key
-has the name of the cache, the row says so. A cache that signs with a key of
-another name gets this message although it works.
+has the name of the cache, the row says so and **Add Key…** opens the form with
+the address filled in. A cache that signs with a key of another name gets this
+message although it works.
 
 **Public Keys** below the caches lists every key with the same tags.
 

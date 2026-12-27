@@ -349,6 +349,7 @@ Kirigami.Page {
                     else
                         page.app.showOption(node.name, page.options);
                 }
+                Keys.onTabPressed: event => Helpers.tabIntoOption(event, page.app.pageStack)
                 Keys.onReturnPressed: node.clicked()
                 Keys.onEnterPressed: node.clicked()
                 Keys.onLeftPressed: event => {

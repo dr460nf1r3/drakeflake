@@ -32,9 +32,6 @@ Kirigami.ScrollablePage {
 
     function switchBack(packages: var): void {
         page.message = packages.map(attr => page.changes.stage_package(attr, true)).filter(error => error.length > 0).join("\n");
-
-        if (page.message.length === 0)
-            page.app.showSection("changes");
     }
 
     title: qsTr("Pull Requests")
@@ -85,8 +82,6 @@ Kirigami.ScrollablePage {
         pins: page.app.pinsModel
         darwin: page.system.kind === "darwin"
         suggested: page.pullsModel.suggested
-
-        onStaged: page.app.showSection("changes")
     }
 
     Clipboard {

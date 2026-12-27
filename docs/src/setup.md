@@ -208,7 +208,7 @@ failing, see [Troubleshooting](troubleshooting.md).
 You can also click **Finish Later** and add the import afterwards. Until then:
 
 - the **Changes** page warns that your configuration does not import the file,
-- applying refuses to rebuild. **Save Only** still works.
+- applying refuses to rebuild. **Save only** still works.
 
 ## Related
 

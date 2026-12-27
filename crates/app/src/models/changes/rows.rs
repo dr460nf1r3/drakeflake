@@ -26,6 +26,8 @@ pub(super) struct ManagedRow<'a> {
     pub specialisation: &'a str,
     /// Where a package is, also for a user.
     pub place: String,
+    /// The value goes next to what other files set.
+    pub adds: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, QModelItem)]
@@ -227,6 +229,7 @@ impl ChangeModel {
                 value: package.from.label(),
                 specialisation: "",
                 place: String::new(),
+                adds: false,
             });
 
         let modules = self.managed.modules.iter().map(|path| ManagedRow {
@@ -235,6 +238,7 @@ impl ChangeModel {
             value: String::new(),
             specialisation: "",
             place: String::new(),
+            adds: false,
         });
 
         let flake_modules = self.managed.flake_modules.iter().map(|module| ManagedRow {
@@ -243,6 +247,7 @@ impl ChangeModel {
             value: String::new(),
             specialisation: "",
             place: String::new(),
+            adds: false,
         });
 
         let rows: Vec<ManagedRow<'_>> = managed_in("", &self.managed)
@@ -278,6 +283,7 @@ fn managed_in<'a>(
         value: one_line(&option.input, VALUE_WIDTH),
         specialisation,
         place: specialisation.to_owned(),
+        adds: option.adds(),
     });
 
     let packages = state.packages.iter().map(move |attr| ManagedRow {
@@ -286,6 +292,7 @@ fn managed_in<'a>(
         value: String::new(),
         specialisation,
         place: specialisation.to_owned(),
+        adds: false,
     });
 
     options

@@ -114,6 +114,10 @@ Kirigami.ScrollablePage {
             });
     }
 
+    function focusEditor(): void {
+        editor.valueField.nextItemInFocusChain().forceActiveFocus(Qt.TabFocusReason);
+    }
+
     function requestHost(): void {
         if (page.hostScopeAllowed && page.hostInfo.valueState === Kinds.valueUnknown)
             page.app.optionModel.request_value("networking.hostName");
@@ -264,6 +268,7 @@ Kirigami.ScrollablePage {
             info: page.info
             editText: page.editText
             inputMode: page.inputMode
+            validation: page.validation
             priority: page.priority
             priorityInfo: page.priorityInfo
             shownPriority: page.shownPriority

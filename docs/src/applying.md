@@ -7,8 +7,8 @@ This page also covers the **Console**, git commits and the **History** page.
 The sidebar entry shows the number of pending changes, for example "Changes
 (3)". With nothing staged, the page says **Nothing Staged**.
 
-Settings that are saved and not applied yet keep a banner on this page and on
-the **Overview**, also after a restart of the app. It goes away when you rebuild,
+While saved settings are not applied, a banner stays on this page and on the
+**Overview**, even after a restart of the app. It goes away when you rebuild,
 when you put the earlier file back, or when the running system changes in
 another way. After a failed apply, the banner leads to the **Console**.
 
@@ -50,6 +50,9 @@ result of the type check. While the app checks the values, a message says
 - To unstage a change, click **Unstage** (the undo button) at the end of its
   row.
 
+When you stage something on another page, a note with **Show Changes** leads
+here.
+
 ### Hand a setting back to your configuration
 
 **Managed by DrakeFlake** lists what the generated file already sets. To hand a
@@ -82,10 +85,11 @@ Each of these has an entry in [Troubleshooting](troubleshooting.md).
 
 ## Preview the generated files
 
-To see the files exactly as they would be written, click **Preview File**. The
-preview has syntax highlighting. With a split layout, each file has its path as a
-heading. The line `drakeflake-state`, which holds the settings for the app, is
-shortened. **Copy** copies the files in full.
+To see the files exactly as they would be written, click **Review and Apply…**.
+With nothing staged, the button is **Preview File**. The page has syntax
+highlighting. With a split layout, each file has its path as a heading. The line
+`drakeflake-state`, which holds the settings for the app, is shortened. **Copy**
+copies the files in full.
 
 ![Preview of the generated files next to the Changes list](images/preview.png)
 
@@ -133,27 +137,30 @@ On a nix-darwin system the page shows packages, sizes and settings only.
 
 ## Applying
 
-To apply your changes, click **Apply** in the toolbar. The toolbar holds
-**Apply**, **Review and Apply…**, **Preview File** and **Check Impact**. The menu
-(⋮) at the end of the toolbar holds the others. In a narrow window everything but
-**Apply** moves there.
+1. Click **Review and Apply…** and read the files.
+2. Choose how to apply them in the list next to **Apply:**.
+3. Click the button in the toolbar. Its text follows the choice.
 
 > **Warning:** **Apply** changes the running system and asks for your password.
 > To go back, switch to an earlier generation on the
 > [Generations](maintenance.md#generations) page.
 
-| Action                             | What it does                                                                                              |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Apply**                          | Save the files, build the system and switch to it now. It also becomes the default at boot.               |
-| **Review and Apply…**              | Save the files, then let nh build, show what changes (packages, versions, size) and ask before switching. |
-| **Review and Apply on Next Boot…** | Like the above, but the new system becomes the default from the next boot on.                             |
-| **Save Only**                      | Write the files without rebuilding. The page stays open and says when it is done.                         |
-| **Save and Test Build**            | Write the files and build the system without activating it.                                               |
-| **Save and Try in a VM**           | Write the files, build the system and start it in a virtual machine.                                      |
-| **Apply Until Reboot**             | Build and activate the new system now, without making it the default at boot.                             |
-| **Apply with a Safety Timer**      | Like **Apply**, but the previous system comes back unless you confirm within two minutes.                 |
-| **Apply on Next Boot**             | Build the system and make it the default from the next boot on.                                           |
-| **Discard All**                    | Drop every staged change.                                                                                 |
+| Choice                         | What it does                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| **Switch now**                 | Write the files, build the system and switch to it. It also becomes the default at boot.  |
+| **Switch with a safety timer** | Like the above, but the previous system comes back unless you confirm within two minutes. |
+| **Until reboot**               | Build and activate the new system now, without making it the default at boot.             |
+| **On next boot**               | Build the system and make it the default from the next boot on.                           |
+| **Test build only**            | Write the files and build the system without activating it.                               |
+| **Try in a VM**                | Write the files, build the system and start it in a virtual machine.                      |
+| **Save only**                  | Write the files without building. The **Changes** page says when it is done.              |
+
+With **Ask again after the build, before it is activated**, nh builds first,
+shows what changes (packages, versions, size) and asks before it goes on. The
+box is ticked at first and only shows for the choices that can ask.
+
+To drop every staged change, choose **Discard All** in the menu (⋮) of the
+**Changes** page.
 
 **Discard All** does not ask first. A note with **Undo** shows for some seconds
 and brings the changes back. After that they are gone, because the **History**
@@ -162,18 +169,19 @@ page only holds saved settings.
 A value that you typed for an option but did not stage is not part of an apply.
 The page names such options.
 
-Which actions exist depends on the host (see [nix-darwin systems](darwin.md)):
+Which choices exist depends on the host (see [nix-darwin systems](darwin.md)):
 
-- A nix-darwin host has no test, safety timer, boot or VM actions.
+- A nix-darwin host has no choice for a test, the safety timer, the next boot or
+  a VM.
 - A host of the other platform than this machine (a nix-darwin host on Linux, a
   NixOS host on a Mac) can only be saved. The page then says so, for example
   "This is a nix-darwin host. On this Linux machine it can only be saved.", and
-  shows **Save Only** in the toolbar.
+  **Save only** is the only choice.
 
 ### Try changes in a VM
 
-**Save and Try in a VM** starts the changed system in QEMU, next to the running
-one. Nothing is activated on this machine. The files are written though, so the
+**Try in a VM** starts the changed system in QEMU, next to the running one.
+Nothing is activated on this machine. The files are written though, so the
 next rebuild includes the changes. Take them back on this page if you do not
 want them.
 
@@ -183,8 +191,8 @@ hosts of the flake.
 
 ### Apply with a safety timer
 
-Use **Apply with a Safety Timer** for a change that could lock you out, such as
-the network, the firewall, SSH or the graphics driver.
+Choose **Switch with a safety timer** for a change that could lock you out, such
+as the network, the firewall, SSH or the graphics driver.
 
 ![The question of the safety timer](images/safety-timer.png)
 
@@ -209,7 +217,7 @@ without you. Its messages are in `journalctl -u drakeflake-go-back`.
 
 1. The app renders the generated files and checks their Nix syntax.
 2. It refuses to rebuild if your configuration does not import the generated
-   file. **Save Only** still works.
+   file. **Save only** still works.
 3. It backs up the current entry file (see [History](#history-and-restoring)).
 4. It writes the files. If it may not write to the flake folder (for example a
    root-owned `/etc/nixos`), it asks for your password and writes them with the
@@ -253,25 +261,25 @@ ended. A failed activation shows what it wrote.
 
 If applying fails, see [Troubleshooting](troubleshooting.md).
 
-### Review and apply with nh
+### Ask again after the build
 
-**Review and Apply…** shows what a rebuild changes before you switch to it. It
-needs nh.
+With nh, the app can show what a rebuild changes before it switches to it.
 
 1. Click **Review and Apply…** in the toolbar.
-2. The app opens the **Preview** with the generated file. Read it, then click
-   **Save and Build**.
+2. The app opens a page with the generated file. Read it, choose **Switch now**
+   and tick **Ask again after the build, before it is activated**. Then click
+   **Apply**.
 3. The app saves the files, builds the system and prints the package
    differences in the **Console**.
-4. A bar with the question appears at the top of the window. Click **Yes** to switch
-   or **No** to stop.
+4. A bar with the question appears at the top of the window. Click **Yes** to
+   switch or **No** to stop.
 
 For a nix-darwin host the app runs `nh darwin build`, prints the package
 differences itself and asks the same question. Clicking **Yes** points the
 system profile at the new system and activates it after one macOS
 administrator dialog.
 
-Without nh, the files are saved and the console says to use **Apply** instead.
+Without nh, the page has no such box and switches right after the build.
 
 ## The Console
 
@@ -438,7 +446,7 @@ and holds the whole flake folder, with every file you changed until then.
 
 ## Fetch and pull
 
-The card **Git Remote** at the top of the **History** page compares the checked
+The card **Git Remote** at the end of the **History** page compares the checked
 out branch of your flake with the remote branch it follows. It shows the last
 fetch, the number of files with uncommitted changes and the folder of the flake,
 if the flake is not at the top of its repository.
@@ -496,10 +504,11 @@ To go back to an earlier state:
 2. Click **Restore** on the state you want. The app writes those settings back
    and keeps the current ones in the history. The window switches to the
    **Console**.
-3. Rebuild to use them, for example with **Apply** on the Changes page.
+3. Rebuild to use them, for example with **Rebuild and Switch** on the
+   **Changes** page.
 
 > **Note:** **Restore** does not ask first. It saves the generated file like
-> **Save Only** does, with the same checks and the same automatic commit, so your
+> **Save only** does, with the same checks and the same automatic commit, so your
 > running system changes only when you rebuild. To undo a restore, restore the
 > state it replaced.
 

@@ -472,10 +472,16 @@ Item {
             const tour = fakeApp.tour;
             compare(tour.anchorKey, "apply");
             verify(Steps.text("apply", tour.view).includes("asks for your password"));
+            verify(!Steps.text("apply", tour.view).includes("asks once more"));
+            fakeSystem.capabilities = fakeSystem.like("capabilities", {
+                apply: ["save", "switch"],
+                review: ["switch"]
+            });
+            verify(Steps.text("apply", tour.view).includes("asks once more"));
             fakeSystem.capabilities = fakeSystem.like("capabilities", {
                 apply: ["save"]
             });
-            compare(tour.anchorKey, "save");
+            compare(tour.anchorKey, "apply");
             verify(Steps.text("apply", tour.view).includes("on the NixOS machine"));
         }
 

@@ -81,6 +81,7 @@ ColumnLayout {
         objectName: "packageTabs"
         Layout.fillWidth: true
         current: overview.details.tab
+        hidden: overview.details.info.installed === true || overview.details.tab === "why" ? [] : ["why"]
         views: [
             {
                 name: "about",

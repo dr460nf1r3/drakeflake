@@ -36,9 +36,9 @@ To do the same without the tour, follow these steps yourself.
    it is missing, the option has its default.
 4. Choose another value under **Change** and click **Stage Change**. The value is
    now on the **Changes** page. The files of your flake are still the same.
-5. Open **Changes** and click **Preview File** to see the file the app would
+5. Open **Changes** and click **Review and Apply…** to see the file the app would
    write.
-6. **Apply** is in the toolbar of the **Changes** page. It writes the file,
+6. Choose how to apply next to **Apply:**. The button **Apply** writes the file,
    builds the system and switches to it. See
    [Reviewing and applying](applying.md).
 7. To drop the example, click **Unstage** next to it.
@@ -54,7 +54,7 @@ instead.
 | nix-darwin with Home Manager | `home-manager.users.<name>.programs.btop.enable`   |
 | nix-darwin without it        | None. Search for one, for example `programs.zsh`   |
 
-On a host that can only be saved here, the tour points at **Save Only** and says
+On a host that can only be saved here, the tour points at **Save** and says
 where to build it.
 
 ## Stop and continue

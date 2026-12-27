@@ -32,7 +32,7 @@ function text(step, view) {
     case "stage":
         return stageText(view);
     case "review":
-        return view.previewed ? qsTr("This is the file the app would write. It is not written yet.") : qsTr("Pending Changes lists everything that is staged. Press Preview File to see the file the app would write.");
+        return view.previewed ? qsTr("This is the file the app would write. It is not written yet.") : qsTr("Pending Changes lists everything that is staged. Press Review and Apply… to see the file the app would write.");
     case "apply":
         return applyText(view.system);
     case "end":
@@ -70,10 +70,11 @@ function stageText(view) {
 
 function applyText(system) {
     if (!system.capabilities.apply.includes("switch"))
-        return [qsTr("Save Only writes the file."), saveOnlyText(system)].join(" ");
+        return [qsTr("Save writes the file."), saveOnlyText(system)].join(" ");
 
-    const asks = system.kind === "home" ? qsTr("Apply writes the file, builds your home and switches to it. It needs no password.") : system.kind === "darwin" ? qsTr("Apply writes the file, builds the system and switches to it. macOS asks for your password in a dialog.") : qsTr("Apply writes the file, builds the system and switches to it. It asks for your password.");
-    return [asks, qsTr("Review and Apply… shows the file first. The Generations page goes back to an earlier version.")].join(" ");
+    const applies = system.kind === "home" ? qsTr("Apply writes the file, builds your home and switches to it. It needs no password.") : system.kind === "darwin" ? qsTr("Apply writes the file, builds the system and switches to it. macOS asks for your password in a dialog.") : qsTr("Apply writes the file, builds the system and switches to it. It asks for your password.");
+    const asks = system.capabilities.review.includes("switch") ? [qsTr("Between the build and the switch it asks once more.")] : [];
+    return [applies, ...asks, qsTr("The list next to Apply: has the other ways, such as a test build. The Generations page goes back to an earlier version.")].join(" ");
 }
 
 function saveOnlyText(system) {
@@ -116,7 +117,7 @@ function anchor(step, view) {
     case "review":
         return view.previewed ? "file" : "preview";
     case "apply":
-        return view.system.capabilities.apply.includes("switch") ? "apply" : "save";
+        return "apply";
     default:
         return "";
     }

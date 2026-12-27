@@ -49,6 +49,10 @@ Item {
 
         property bool target_ready: true
         property bool running: false
+        property var capabilities: like("capabilities", {
+            apply: ["save", "build", "switch", "boot"],
+            review: ["switch", "boot"]
+        })
 
         of: "SystemModel"
     }
@@ -59,9 +63,16 @@ Item {
         property var applied: []
 
         function reviewApply(mode: string): void {
+            fakeApp.applied = fakeApp.applied.concat(["review " + mode]);
+        }
+
+        function startApply(mode: string): void {
             fakeApp.applied = fakeApp.applied.concat([mode]);
         }
 
+        pageStack: ({
+                removePage: page => fakeApp.show(["closed"])
+            })
         changeModel: fakeChanges
         systemModel: fakeSystem
     }
@@ -71,7 +82,6 @@ Item {
 
         PreviewPage {
             app: fakeApp
-            pendingMode: "switch"
             anchors.fill: parent
         }
     }
@@ -83,6 +93,7 @@ Item {
             fakeChanges.checks_failed = 0;
             fakeSystem.running = false;
             fakeApp.applied = [];
+            fakeApp.shown = [];
         }
 
         function test_theSecondHalfOfADoubleClickDoesNotApply(): void {
@@ -96,7 +107,44 @@ Item {
                     apply.trigger();
                 return fakeApp.applied.length > 0;
             });
-            compare(fakeApp.applied, ["switch"]);
+            compare(fakeApp.applied, ["review switch"]);
+        }
+
+        function test_eachWayToApplyIsStarted_data(): var {
+            return [
+                {
+                    tag: "switch",
+                    ask: false,
+                    applied: "switch"
+                },
+                {
+                    tag: "boot",
+                    ask: true,
+                    applied: "review boot"
+                },
+                {
+                    tag: "build",
+                    ask: true,
+                    applied: "build"
+                },
+                {
+                    tag: "save",
+                    ask: true,
+                    applied: "save"
+                }
+            ];
+        }
+
+        function test_eachWayToApplyIsStarted(data: var): void {
+            const page = createTemporaryObject(pageComponent, root);
+            const picker = findChild(page, "applyMode");
+            compare(picker.options.map(option => option.value), ["switch", "boot", "build", "save"]);
+            picker.picked(data.tag);
+            findChild(page, "askFirst").checked = data.ask;
+            compare(findChild(page, "modeHint").text, picker.options.find(option => option.value === data.tag).hint);
+            page.start();
+            compare(fakeApp.applied, [data.applied]);
+            compare(fakeApp.shownOf("closed").length, data.tag === "save" ? 1 : 0);
         }
 
         function test_everyFileHasItsHeading(): void {

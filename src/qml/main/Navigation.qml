@@ -144,18 +144,13 @@ Item {
         Helpers.showGuide(navigation.app, pages.guide, file, anchor);
     }
 
-    function showPreview(mode: string): void {
-        const resolved = mode || "";
+    function showPreview(): void {
         const top = navigation.topPage();
 
-        if (top && top.isPreview) {
-            top.pendingMode = resolved;
+        if (top && top.isPreview)
             top.refresh();
-        } else {
-            Helpers.push(navigation.pageStack, navigation.createPage(pages.preview, {
-                pendingMode: resolved
-            }));
-        }
+        else
+            Helpers.push(navigation.pageStack, navigation.createPage(pages.preview));
     }
 
     RowMarker {

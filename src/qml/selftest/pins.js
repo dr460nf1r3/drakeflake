@@ -68,12 +68,13 @@ function fromPull(test) {
                 test.findChild(sheet().contentItem, "pinNote").text = "Fixes a <b>crash</b>";
                 sheet().stage();
             },
-            until: () => test.app.section === "changes" && sources(test).length === 1,
+            until: () => sources(test).length === 1,
             then: () => {
                 const preview = test.app.changeModel.preview();
                 test.check(preview.includes("archive/6052180000000000000000000000000000000000.tar.gz"), "the preview names no revision: " + preview);
                 test.check(preview.includes("pr-605218"), "the preview has no source: " + preview);
                 test.check(test.app.changeModel.count === test.stagedBefore + 1, "staged " + test.app.changeModel.count);
+                test.app.showSection("changes");
             },
             delay: 600
         },
@@ -178,8 +179,11 @@ function hardware(test) {
         {
             name: "a module is staged as an import",
             run: () => test.findChild(page(test), "stageModule").clicked(),
-            until: () => test.app.section === "changes" && sources(test).length === 1,
-            then: () => test.check(test.app.changeModel.preview().includes("lenovo/thinkpad/t480"), "the preview imports no module: " + test.app.changeModel.preview()),
+            until: () => sources(test).length === 1,
+            then: () => {
+                test.check(test.app.changeModel.preview().includes("lenovo/thinkpad/t480"), "the preview imports no module: " + test.app.changeModel.preview());
+                test.app.showSection("changes");
+            },
             delay: 600
         },
         {

@@ -315,6 +315,42 @@ Item {
             compare(fakeFleet.calls[1].nextBoot, false);
         }
 
+        function test_aDeployOfAllLeavesOutWhatWasOffline(): void {
+            fakeFleet.nodes = [
+                {
+                    name: "alpha",
+                    deployable: true,
+                    reach: "online"
+                },
+                {
+                    name: "beta",
+                    deployable: true,
+                    reach: "offline"
+                }
+            ];
+            const sheet = opened([]);
+            compare(sheet.skipped, ["beta"]);
+            verify(!sheet.names.includes("beta") && sheet.names.includes("alpha"));
+            verify(findChild(sheet.contentItem, "deploySkipped").text.includes("beta"));
+            sheet.close();
+            compare(opened(["beta"]).names, ["beta"]);
+
+            fakeFleet.nodes = [
+                {
+                    name: "beta",
+                    deployable: true,
+                    reach: "offline"
+                },
+                {
+                    name: "gamma",
+                    deployable: false,
+                    reach: ""
+                }
+            ];
+            compare(opened([]).skipped, []);
+            fakeFleet.nodes = [];
+        }
+
         function test_keysAloneHaveNothingToReview(): void {
             const sheet = opened([]);
             const review = sheet.customFooterActions.find(each => each.objectName === "deployReview");

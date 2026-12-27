@@ -23,8 +23,6 @@ Kirigami.Dialog {
     // A home on its own has the options of a Home Manager user and no user to choose.
     readonly property bool system: sheet.user.length === 0 && sheet.host.whole_system
 
-    signal staged(int count)
-
     function show(file: var, keys: var): void {
         sheet.file = file;
         sheet.keys = keys;
@@ -52,11 +50,8 @@ Kirigami.Dialog {
             units: sheet.system ? sheet.units : []
         });
 
-        if (sheet.problem.length > 0)
-            return;
-
-        sheet.staged(Math.max(1, sheet.keys.length));
-        sheet.close();
+        if (sheet.problem.length === 0)
+            sheet.close();
     }
 
     function choices(names: var, none: string): var {

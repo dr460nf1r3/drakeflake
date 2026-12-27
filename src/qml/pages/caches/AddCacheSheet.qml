@@ -41,11 +41,8 @@ Kirigami.Dialog {
     function stage(): void {
         sheet.error = sheet.app.changeModel.stage_cache(sheet.address, keyField.text);
 
-        if (sheet.error.length > 0)
-            return;
-
-        sheet.close();
-        sheet.app.showPassiveNotification(qsTr("The cache is staged. It works after you apply the changes."), "long", qsTr("Show Changes"), () => sheet.app.showSection("changes"));
+        if (sheet.error.length === 0)
+            sheet.close();
     }
 
     objectName: "addCacheSheet"

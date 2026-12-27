@@ -307,7 +307,7 @@ Item {
                 },
                 {
                     tag: "apply",
-                    page: changesPage,
+                    page: previewPage,
                     changes: changes,
                     view: view({})
                 }
@@ -340,24 +340,11 @@ Item {
             tryCompare(tour, "step", "find");
         }
 
-        function test_saveOnlyIsAnAnchorToo(): void {
-            const page = opened(changesPage, changes);
-            const key = Steps.anchor("apply", {
-                system: {
-                    capabilities: {
-                        apply: ["save"]
-                    }
-                }
-            });
-            compare(Steps.spot([page], key).anchor.text, "Save Only");
-        }
-
         function test_anActionInTheMenuHasNoButton(): void {
             const page = opened(changesPage, changes);
-            const anchor = page.tourAnchors.preview;
-            tryVerify(() => Steps.buttonOf(page.globalToolBarItem, anchor) !== null);
-            root.width = 200;
-            tryVerify(() => Steps.buttonOf(page.globalToolBarItem, anchor) === null);
+            const hidden = page.actions.find(action => action.text === "Discard All");
+            tryVerify(() => Steps.buttonOf(page.globalToolBarItem, page.tourAnchors.preview) !== null);
+            compare(Steps.buttonOf(page.globalToolBarItem, hidden), null);
         }
 
         name: "TourAnchors"

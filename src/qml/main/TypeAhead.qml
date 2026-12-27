@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// Hands text typed on the Overview to its search field, which does not take the focus by itself.
+// Hands text typed on a page to its search field, which does not take the focus by itself.
 Item {
     id: typeAhead
 
@@ -16,10 +16,19 @@ Item {
         if (isCommand || event.text.trim().length === 0 || /[\x00-\x1f\x7f]/.test(event.text))
             return;
 
-        if (typeAhead.app.setupOpen || typeof page?.typeIn !== "function")
+        if (typeAhead.app.setupOpen || typeof page?.focusSearch !== "function")
             return;
 
-        page.typeIn(event.text);
+        page.focusSearch();
+        const field = typeAhead.app.activeFocusItem as TextInput;
+
+        if (field === null)
+            return;
+
+        field.text = event.text;
+
+        // Fields search on edits, and only typing counts as one.
+        field.textEdited();
         event.accepted = true;
     }
 

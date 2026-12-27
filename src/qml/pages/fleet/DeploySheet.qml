@@ -15,6 +15,8 @@ Kirigami.Dialog {
     required property var fleet
     // The checked rows. Empty means every node.
     property var names: []
+    // Offline nodes that a deploy of the whole hive leaves out.
+    property var skipped: []
     property string refusal: ""
     property var draft: ({})
     // A null resets the node. The model fills in the remembered options of every other node.
@@ -44,7 +46,11 @@ Kirigami.Dialog {
     readonly property bool ready: sheet.nodes.length > 0 && sheet.unsaved === 0 && (sheet.plan.error || "").length === 0 && (sheet.plan.command || "").length > 0 && sheet.fleet.deploying !== true && sheet.fleet.loading !== true && !sheet.reviewing
 
     function show(names: var): void {
-        sheet.names = names;
+        const all = sheet.fleet.nodes;
+        const deployable = names.length === 0 ? all.filter(node => node.deployable === true) : [];
+        const offline = deployable.filter(node => node.reach === "offline").map(node => node.name);
+        sheet.skipped = offline.length < deployable.length ? offline : [];
+        sheet.names = sheet.skipped.length > 0 ? all.map(node => node.name).filter(name => !offline.includes(name)) : names;
         sheet.refusal = "";
         sheet.nodeOptions = {};
         nodeList.editing = {};
@@ -185,6 +191,16 @@ Kirigami.Dialog {
             visible: sheet.offline.length > 0
             type: Kirigami.MessageType.Warning
             text: Helpers.richText(qsTr("Offline at the last check: %1. The deploy fails on a node that is still offline.").arg(sheet.offline.join(", ")))
+        }
+
+        Controls.Label {
+            objectName: "deploySkipped"
+            Layout.fillWidth: true
+            visible: sheet.skipped.length > 0
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            opacity: 0.75
+            text: qsTr("Left out, offline at the last check: %1. Check the box of a node to deploy it anyway.").arg(sheet.skipped.join(", "))
         }
 
         Repeater {

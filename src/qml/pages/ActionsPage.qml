@@ -48,7 +48,7 @@ Kirigami.ScrollablePage {
 
     function nixpkgsDays(): int {
         const nixpkgs = page.inputsModel.inputs.find(input => input.name === "nixpkgs");
-        return nixpkgs?.last_modified ? Helpers.ageInDays(nixpkgs.last_modified) : 0;
+        return nixpkgs?.last_modified && !nixpkgs.pinned ? Helpers.ageInDays(nixpkgs.last_modified) : 0;
     }
 
     function requestValues(): void {
@@ -78,10 +78,7 @@ Kirigami.ScrollablePage {
             if (error.length > 0)
                 errors.push(qsTr("%1: %2").arg(item.option).arg(error));
 
-            if (errors.length === 0)
-                page.app.showSection("changes");
-            else
-                page.followError = errors.join("\n");
+            page.followError = errors.join("\n");
         } else if (item.search) {
             page.app.optionQuery = item.search;
             page.app.showOption(item.search);

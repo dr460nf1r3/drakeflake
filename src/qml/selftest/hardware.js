@@ -50,9 +50,10 @@ function steps(test) {
         {
             name: "a proposal is staged for this host only",
             run: () => test.findChild(proposal("microcode"), "followProposal").clicked(),
-            until: () => test.app.section === "changes" && test.app.changeModel.option_state(MICROCODE) === "set",
+            until: () => test.app.changeModel.option_state(MICROCODE) === "set",
             then: () => {
                 const setting = test.app.changeModel.setting(MICROCODE, "");
+                test.check(test.app.section === "actions", "staging left the page for " + test.app.section);
                 test.check(setting.input === "true", "staged: " + JSON.stringify(setting));
                 test.check(setting.settings.host === test.app.systemModel.host, "the setting is not limited to this host: " + JSON.stringify(setting));
             },
@@ -60,7 +61,9 @@ function steps(test) {
         },
         {
             name: "screenshot staged hardware setting",
-            run: () => test.shot("09n-hardware-staged")
+            run: () => test.shot("09n-hardware-staged"),
+            delay: 300,
+            then: () => test.app.showSection("changes")
         },
         {
             name: "a staged proposal is not offered again",

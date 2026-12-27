@@ -28,8 +28,6 @@ Kirigami.Dialog {
     readonly property bool canLookUp: sheet.idle && sheet.attr.trim().length > 0 && sheet.source.length > 0
     readonly property var names: sheet.pull && sheet.suggested && sheet.suggested.number === sheet.pull.number ? sheet.suggested.names : []
 
-    signal staged(string attr)
-
     function showPackage(attr: string): void {
         sheet.pull = null;
         sheet.openFor(attr);
@@ -61,9 +59,7 @@ Kirigami.Dialog {
     }
 
     function stage(): void {
-        const attr = sheet.found.attr;
         sheet.pins.take(noteField.text);
-        sheet.staged(attr);
         sheet.close();
     }
 

@@ -56,9 +56,6 @@ ColumnLayout {
             mode: item.mode,
             host: check.changes.host_scope_allowed(item.option) ? check.app.systemModel.host : ""
         });
-
-        if (check.stageError.length === 0)
-            check.app.showSection("changes");
     }
 
     function openNvidiaHelp(): void {
@@ -162,10 +159,7 @@ ColumnLayout {
         pins: check.app.pinsModel
         severalSystems: check.severalSystems
 
-        onStageRequested: name => {
-            check.app.pinsModel.use_module(name);
-            check.app.showSection("changes");
-        }
+        onStageRequested: name => check.app.pinsModel.use_module(name)
     }
 
     Repeater {

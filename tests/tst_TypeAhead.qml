@@ -23,12 +23,16 @@ Item {
             readonly property alias button: button
             readonly property alias field: field
             readonly property Kirigami.Page first: Kirigami.Page {
-                function typeIn(text: string): void {
-                    window.typed += text;
+                function focusSearch(): void {
+                    field.forceActiveFocus();
                 }
 
                 Controls.TextField {
                     id: field
+
+                    text: "old"
+
+                    onTextEdited: window.typed = field.text
                 }
             }
             readonly property Kirigami.Page second: Kirigami.Page {
@@ -79,6 +83,7 @@ Item {
             window.entry.forceActiveFocus(Qt.MouseFocusReason);
             keyClick("h");
             compare(window.typed, "h");
+            window.entry.forceActiveFocus(Qt.MouseFocusReason);
             keyClick("h", Qt.ControlModifier);
             keyClick(Qt.Key_Down);
             keyClick(Qt.Key_Space);
@@ -90,10 +95,11 @@ Item {
             window.field.forceActiveFocus();
             tryVerify(() => window.field.activeFocus);
             keyClick("f");
-            compare([window.field.text, window.typed], ["f", ""]);
+            compare(window.field.text, "oldf");
 
             window.pageStack.replace(window.second);
             window.button.forceActiveFocus();
+            window.typed = "";
             keyClick("f");
             compare(window.typed, "");
         }

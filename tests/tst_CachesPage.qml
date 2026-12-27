@@ -160,6 +160,8 @@ Item {
             verify(!findChild(cache, "cacheHere").visible);
             verify(findChild(cache, "cacheKeyMissing").text.includes("alpha has no key"));
             verify(findChild(cache, "cacheDifference").text.includes("Not in use yet"));
+            const add = findChild(cache, "addCacheKey");
+            verify(add.visible && add.enabled);
         }
 
         function test_anotherMachineHasNoDifference(): void {
@@ -232,7 +234,6 @@ Item {
             verify(footer(sheet, "stageCache").enabled);
             footer(sheet, "stageCache").trigger();
             compare(root.staged, "https://nix-community.cachix.org nix-community.cachix.org-1:key=");
-            compare(fakeApp.section, "changes");
             tryCompare(sheet, "opened", false);
         }
 

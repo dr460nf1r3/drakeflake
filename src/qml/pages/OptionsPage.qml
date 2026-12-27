@@ -244,6 +244,7 @@ Kirigami.ScrollablePage {
             source: page.options
         }
 
+        Keys.onTabPressed: event => Helpers.tabIntoOption(event, page.app.pageStack)
         Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
         Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
 

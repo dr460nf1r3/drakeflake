@@ -18,6 +18,20 @@ fn text(text: &str) -> Block {
 }
 
 #[test]
+fn a_search_reads_the_text_of_the_pages() {
+    let dir = tempfile::tempdir().unwrap();
+    let write = |name: &str, text: &str| std::fs::write(dir.path().join(name), text).unwrap();
+    write("SUMMARY.md", "[One](one.md)\n[Two](two.md)\n");
+    write("one.md", "# One\nA rollback of the kernel.");
+    write("two.md", "# Two\nThe Kernel only.");
+    let model = DocsModel::at(dir.path().to_owned());
+
+    assert_eq!(model.matches("KERNEL".to_owned()), ["one.md", "two.md"]);
+    assert_eq!(model.matches("kernel rollback".to_owned()), ["one.md"]);
+    assert_eq!(model.matches("absent".to_owned()), [""; 0]);
+}
+
+#[test]
 fn summary_entries_keep_their_part() {
     let summary = "# Summary\n\n[Introduction](introduction.md)\n\n# Using the app\n\n- [Options](options.md)\n- [Broken](../etc/passwd)\n";
 

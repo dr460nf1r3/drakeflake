@@ -305,7 +305,7 @@ machine.
 
 **Build and Start** builds a system of your flake and starts it in QEMU, as it
 is saved now. Choose another NixOS host first if the flake has more than one.
-To try staged changes, use **Save and Try in a VM** on the
+To try staged changes, choose **Try in a VM** under **Review and Apply…** on the
 [Changes](applying.md#try-changes-in-a-vm) page.
 
 The VM reads the Nix store of this machine, so it builds much faster than an

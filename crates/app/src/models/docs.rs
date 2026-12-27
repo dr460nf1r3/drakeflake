@@ -95,6 +95,22 @@ impl DocsModel {
     }
 
     #[qslot]
+    pub fn matches(&self, query: String) -> Vec<String> {
+        let query = query.to_lowercase();
+
+        guide::contents(&self.read("SUMMARY.md").unwrap_or_default())
+            .into_iter()
+            .map(|entry| entry.file)
+            .filter(|file| {
+                self.read(file).is_ok_and(|text| {
+                    let text = text.to_lowercase();
+                    query.split_whitespace().all(|word| text.contains(word))
+                })
+            })
+            .collect()
+    }
+
+    #[qslot]
     pub fn page(&self, file: String) -> Value {
         if !guide::is_page_name(&file) {
             log::warn!("not a guide page: {file:?}");

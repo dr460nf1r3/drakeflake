@@ -224,6 +224,15 @@ function popToFirst(pageStack) {
     popTo(pageStack, pageStack.items[0]);
 }
 
+// Tab in a list goes on in the option that it opened, past the toolbars.
+function tabIntoOption(event, pageStack) {
+    const details = pageStack.items[pageStack.depth - 1];
+    event.accepted = details?.isOptionDetails === true && details.editable;
+
+    if (event.accepted)
+        details.focusEditor();
+}
+
 function goBack(pageStack) {
     if (pageStack.depth > 1)
         pageStack.pop();

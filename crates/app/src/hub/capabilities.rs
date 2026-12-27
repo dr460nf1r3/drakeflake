@@ -2,7 +2,7 @@ use drakeflake_flake::SystemKind;
 use serde_json::{Value, json};
 
 use super::session::Session;
-use super::{HomePlace, Mode};
+use super::{HomePlace, Mode, find_program};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Capabilities {
@@ -26,7 +26,8 @@ impl From<Capabilities> for Value {
             "default_flake": capabilities.platform.default_flake_path(),
             "native": capabilities.native,
             "apply": names(capabilities.apply),
-            "review": names(capabilities.review),
+            // Only nh asks between the build and the switch.
+            "review": find_program("nh").map_or_else(Vec::new, |_| names(capabilities.review)),
             "rebuild": names(capabilities.rebuild),
             "generations": capabilities.generations,
             "generation_modes": names(capabilities.generation_modes),

@@ -13,6 +13,15 @@ function all() {
             key: 1
         },
         {
+            name: "changes",
+            group: 0,
+            title: qsTr("Changes"),
+            icon: "document-edit",
+            tooltip: "",
+            help: "applying.md",
+            term: "staged"
+        },
+        {
             name: "options",
             group: 0,
             title: qsTr("Options"),
@@ -230,15 +239,6 @@ function all() {
             help: "applying.md#history-and-restoring"
         },
         {
-            name: "changes",
-            group: 2,
-            title: qsTr("Changes"),
-            icon: "document-edit",
-            tooltip: "",
-            help: "applying.md",
-            term: "staged"
-        },
-        {
             name: "log",
             group: 2,
             title: qsTr("Console"),
@@ -248,7 +248,7 @@ function all() {
         },
         {
             name: "settings",
-            group: 3,
+            group: 2,
             title: qsTr("Settings"),
             icon: "configure",
             tooltip: "",
@@ -256,7 +256,7 @@ function all() {
         },
         {
             name: "docs",
-            group: 3,
+            group: 2,
             title: qsTr("Documentation"),
             icon: "documentation",
             tooltip: qsTr("The DrakeFlake handbook: how to use each page"),
@@ -264,7 +264,7 @@ function all() {
         },
         {
             name: "about",
-            group: 3,
+            group: 2,
             title: qsTr("About"),
             icon: "help-hint",
             tooltip: "",
@@ -274,7 +274,7 @@ function all() {
 }
 
 function groups() {
-    return ["", qsTr("Maintain"), qsTr("Apply"), qsTr("App")];
+    return ["", qsTr("Maintain"), qsTr("App")];
 }
 
 function find(name) {

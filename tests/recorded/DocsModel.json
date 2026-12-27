@@ -63,6 +63,12 @@
       "returns": "json",
       "takes": []
     },
+    "matches": {
+      "returns": "list<string>",
+      "takes": [
+        "query: string"
+      ]
+    },
     "page": {
       "returns": "json",
       "takes": [

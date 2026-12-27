@@ -117,7 +117,7 @@ Kirigami.Page {
             }
             icon.name: "system-run"
             enabled: page.fleet.available && !page.fleet.loading && !page.operating && page.nodes.some(node => node.deployable === true)
-            tooltip: page.selected.length > 0 ? qsTr("Deploy the checked nodes with colmena") : qsTr("Deploy every node with a target host with colmena")
+            tooltip: page.selected.length > 0 ? qsTr("Deploy the checked nodes with colmena") : qsTr("Deploy every node with a target host with colmena, except those that were offline")
 
             onTriggered: {
                 // An empty list means every node, so the sheet gets the whole selection and names what it leaves out.

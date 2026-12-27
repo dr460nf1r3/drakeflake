@@ -43,7 +43,7 @@ in your home folder:
 - caches in `~/.cache/drakeflake/`.
 
 With a split layout the generated files are in a `drakeflake/` folder next to
-`flake.nix`. To read them before they are written, click **Preview File** on
+`flake.nix`. To read them before they are written, click **Review and Apply…** on
 the **Changes** page. See
 [Where things are](troubleshooting.md#where-things-are) and
 [Privacy and security](security.md).
@@ -104,7 +104,7 @@ has no equivalent. Intel Macs are not supported. See
 ## Can I edit a nix-darwin host from Linux, or a NixOS host from a Mac?
 
 Yes, but you can only save it. A host can only be built and activated on the
-kind of system it describes. The **Changes** page then offers **Save Only**.
+kind of system it describes. The **Changes** page then offers **Save only**.
 Copy or push the flake to the other machine and apply it there. See
 [Hosts of the other platform](darwin.md#hosts-of-the-other-platform).
 
@@ -132,9 +132,9 @@ No. Without nh the app builds with `nixos-rebuild`, switches generations through
 its own helper and cleans up with `nix-collect-garbage`. That cleanup does not
 deduplicate the store and skips the second question that nh asks in the Console.
 
-**Review and Apply…** needs nh. Without it the files are saved and the
-Console says to use **Apply** instead. The **Actions** page recommends
-installing nh when it is missing. See
+Only nh can show what changes and ask again after the build. Without it, the
+page behind **Review and Apply…** has no box for that. The **Actions** page
+recommends installing nh when it is missing. See
 [Installation and requirements](installation.md).
 
 ## What happens if the build fails?

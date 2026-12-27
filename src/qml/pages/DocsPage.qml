@@ -21,7 +21,9 @@ Kirigami.ScrollablePage {
         if (searched === "")
             return page.contents.entries;
 
-        return page.contents.entries.filter(entry => entry.title.toLowerCase().includes(searched) || entry.part.toLowerCase().includes(searched));
+        const inText = page.app.docsModel.matches(searched);
+        const named = entry => entry.title.toLowerCase().includes(searched) || entry.part.toLowerCase().includes(searched);
+        return page.contents.entries.filter(named).concat(page.contents.entries.filter(entry => !named(entry) && inText.includes(entry.file)));
     }
     // The list has no width during the first layout.
     readonly property real scrollBarLimit: Kirigami.Units.gridUnit * 4
@@ -171,6 +173,16 @@ Kirigami.ScrollablePage {
 
         ClearSelection {
             view: list
+        }
+
+        Kirigami.PlaceholderMessage {
+            objectName: "docsPlaceholder"
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: list.count === 0 && page.contents.error === ""
+            icon.name: "edit-none"
+            text: qsTr("No page found")
+            explanation: qsTr("Try fewer or different words.")
         }
     }
 }

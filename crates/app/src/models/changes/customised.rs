@@ -51,6 +51,7 @@ impl ChangeModel {
                 value: summary(custom),
                 specialisation: "",
                 place: String::new(),
+                adds: false,
             })
     }
 }

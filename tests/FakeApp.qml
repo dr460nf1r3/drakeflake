@@ -137,6 +137,10 @@ QtObject {
         root.show(["url", url]);
     }
 
+    function showPreview(): void {
+        root.show(["preview"]);
+    }
+
     function startApply(mode: string): void {
         root.show(["apply", mode]);
     }

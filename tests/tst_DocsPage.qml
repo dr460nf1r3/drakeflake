@@ -25,6 +25,10 @@ Item {
                 });
             }
 
+            function matches(query: string): var {
+                return "deep in the text".includes(query) ? ["beta.md"] : [];
+            }
+
             of: "DocsModel"
         }
     }
@@ -57,6 +61,19 @@ Item {
             compare(marked(list), [1]);
             keyClick(Qt.Key_Return);
             compare(fakeApp.shownOf("doc"), ["beta.md"]);
+        }
+
+        function test_theSearchReadsThePagesToo(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            const files = () => page.filtered.map(entry => entry.file);
+            page.query = "ALPHA";
+            compare(files(), ["alpha.md"]);
+            page.query = "deep in";
+            compare(files(), ["beta.md"]);
+            verify(!findChild(page, "docsPlaceholder").visible);
+            page.query = "nowhere";
+            compare(files(), []);
+            verify(findChild(page, "docsPlaceholder").visible);
         }
 
         name: "DocsPage"

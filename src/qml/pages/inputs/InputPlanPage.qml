@@ -26,7 +26,7 @@ ReviewPage {
     busyText: page.writing ? qsTr("Changing the files…") : qsTr("Preparing the changes…")
     busyExplanation: page.writing ? qsTr("Nix brings flake.lock in line with flake.nix. When that fails, flake.nix is put back.") : ""
     problem: page.adding.error
-    detailed: page.adding.done || !!page.kept || page.adding.lines.length > 0
+    detailed: page.adding.done || !!page.kept || page.adding.lines.length > 0 || page.adding.used.length > 0
 
     onConfirmed: page.inputsModel.change_inputs()
 
@@ -112,6 +112,25 @@ ReviewPage {
             visible: !!page.kept && page.kept.reason !== "other-system"
             app: page.app
             lines: page.kept ? page.kept.lines : ""
+        }
+    }
+
+    Repeater {
+        model: page.adding.used
+
+        // Breeze reads the parent of a button, which a Repeater takes away first.
+        delegate: Row {
+            id: user
+
+            required property var modelData
+
+            LabelButton {
+                objectName: "openUser"
+                text: qsTr("Open %1").arg(user.modelData.file)
+                icon.name: "document-open"
+
+                onClicked: page.app.optionModel.open_in_editor(user.modelData.path, 1)
+            }
         }
     }
 

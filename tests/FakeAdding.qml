@@ -15,7 +15,8 @@ FakeModel {
             flake_file: "/flake/flake.nix",
             done: false,
             error: "",
-            lines: ""
+            lines: "",
+            used: []
         }, properties);
     }
 

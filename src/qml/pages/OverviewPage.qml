@@ -22,10 +22,6 @@ Kirigami.ScrollablePage {
         overviewSearch.focusSearch();
     }
 
-    function typeIn(text: string): void {
-        overviewSearch.typeIn(text);
-    }
-
     title: qsTr("Overview")
 
     Component.onCompleted: page.app.functionModel.load()

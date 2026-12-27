@@ -26,6 +26,8 @@ Kirigami.ScrollablePage {
 
     actions: [
         Kirigami.Action {
+            id: stageAction
+
             objectName: "recipeStage"
             text: qsTr("Stage")
             icon.name: "list-add"
@@ -225,6 +227,16 @@ Kirigami.ScrollablePage {
             steps: page.info?.steps.filter(step => step.before) ?? []
 
             onTicked: id => page.recipes.tick(id)
+        }
+
+        // The boxes above can unlock it far below the toolbar.
+        LabelButton {
+            visible: before.visible && page.info?.done !== true
+            enabled: stageAction.enabled
+            text: stageAction.text
+            icon.name: stageAction.icon.name
+
+            onClicked: stageAction.trigger()
         }
 
         SectionHeading {

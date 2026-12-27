@@ -11,8 +11,9 @@ Controls.Menu {
     function widthOf(item: Item): real {
         const keys = (item as Controls.MenuItem)?.action?.shortcut;
 
-        // A standard key is a number and short enough.
-        const room = typeof keys === "string" && keys !== "" ? metrics.advanceWidth(keys) + Kirigami.Units.gridUnit : 0;
+        // A standard key is only a number here, so it gets the room of a long one.
+        const shown = typeof keys === "number" ? "Ctrl+Shift+W" : keys ?? "";
+        const room = shown !== "" ? metrics.advanceWidth(shown) + Kirigami.Units.gridUnit : 0;
         return item.implicitWidth + room + menu.leftPadding + menu.rightPadding;
     }
 

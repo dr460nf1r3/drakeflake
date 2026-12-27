@@ -24,6 +24,12 @@ Kirigami.ScrollablePage {
 
     actions: [
         Kirigami.Action {
+            text: qsTr("Back to Inputs")
+            icon.name: "go-previous"
+
+            onTriggered: page.app.showSection("inputs")
+        },
+        Kirigami.Action {
             objectName: "addCache"
             text: qsTr("Add Cache…")
             icon.name: "list-add"
@@ -100,8 +106,10 @@ Kirigami.ScrollablePage {
 
             host: page.system.host
             isHere: page.caches.is_here
+            canAdd: page.canAdd
 
             onTestRequested: page.inputsModel.test_cache(row.modelData.address)
+            onKeyRequested: sheet.openFor(row.modelData.address, "")
             onPlaceRequested: (file, line) => page.app.optionModel.open_in_editor(file, line)
         }
         footer: ColumnLayout {

@@ -221,7 +221,6 @@ Item {
 
             button.clicked();
             compare(fakeChanges.staged, [["programs.nh.clean.user", "null or string", "alice"], ["programs.nh.clean.enable", "boolean", "true"]]);
-            compare(fakeApp.section, "changes");
         }
 
         function test_aRecommendationOpensItsPage(): void {

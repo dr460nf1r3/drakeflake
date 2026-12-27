@@ -456,7 +456,8 @@ stays.
 > the node to its previous generation on the node itself.
 
 To deploy, check the box at the start of each node row you want, then click
-**Deploy…** in the toolbar. With no box checked, the sheet offers every node.
+**Deploy…** in the toolbar. With no box checked, the sheet offers every node that
+was not offline at the last check, and names the ones it leaves out.
 
 ![The deploy sheet for one node](images/fleet-deploy.png)
 
@@ -502,7 +503,7 @@ The app always passes `--on` with the exact node names, `--color never` and
 
 colmena evaluates the flake as it is on disk. While DrakeFlake holds unsaved
 changes, the sheet says how many and **Deploy** and **Review Changes** stay
-disabled. Write them with **Save Only**, or drop them with **Discard All**, see
+disabled. Write them with **Save only**, or drop them with **Discard All**, see
 [Applying](applying.md#applying).
 
 ### Review changes

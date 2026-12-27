@@ -97,6 +97,19 @@ Item {
         }
     }
 
+    // The window has one like it.
+    Component {
+        id: escapeComponent
+
+        Shortcut {
+            property int count: 0
+
+            sequence: "Escape"
+
+            onActivated: count += 1
+        }
+    }
+
     TestCase {
         property var search: null
         property QtObject recipesPage: QtObject {
@@ -147,6 +160,16 @@ Item {
             lateHits();
             verify(search.rows.length > before);
             verify(!search.popup.visible);
+        }
+
+        function test_escapeClosesTheListAndNotThePage(): void {
+            const shortcut = createTemporaryObject(escapeComponent, root);
+            search.searchFor("zz9");
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => !search.popup.visible);
+            compare(shortcut.count, 0);
+            keyClick(Qt.Key_Escape);
+            compare(shortcut.count, 1);
         }
 
         function test_lateResultsOpenAListThatHadNone(): void {

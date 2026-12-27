@@ -176,6 +176,7 @@ fn managed_rows_name_their_specialisation() {
                 "value": value,
                 "specialisation": specialisation,
                 "place": specialisation,
+                "adds": false,
             })
         })
     };

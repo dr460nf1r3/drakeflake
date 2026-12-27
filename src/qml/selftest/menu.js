@@ -54,7 +54,7 @@ function steps(test) {
                         rows.push(action.section !== undefined ? action.section : "# " + action.text);
                 }
 
-                const wanted = ["overview", "options", "home", "packages", "recipes", "functions", "generations", "# Maintain", "actions", "cleanup", "services", "installed", "vulnerabilities", "inputs", "upgrade", "checkup", "pulls", "devshells", "secrets", "impermanence", "history", "# Apply", "changes", "log", "# App", "settings", "docs", "about"];
+                const wanted = ["overview", "changes", "options", "home", "packages", "recipes", "functions", "generations", "# Maintain", "actions", "cleanup", "services", "installed", "vulnerabilities", "inputs", "upgrade", "checkup", "pulls", "devshells", "secrets", "impermanence", "history", "# App", "log", "settings", "docs", "about"];
                 test.check(JSON.stringify(rows) === JSON.stringify(wanted), "sidebar order changed: " + JSON.stringify(rows));
 
                 const overview = drawer.leaf("overview");

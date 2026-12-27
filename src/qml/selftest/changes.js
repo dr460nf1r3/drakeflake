@@ -28,7 +28,7 @@ function review(test) {
         },
         {
             name: "preview page",
-            run: () => test.app.showPreview(""),
+            run: () => test.app.showPreview(),
             delay: 800
         },
         {
@@ -46,7 +46,9 @@ function review(test) {
             },
             until: () => top(test).isPreview === true,
             then: () => {
-                test.check(top(test).pendingMode === "switch", "preview waits for " + top(test).pendingMode);
+                test.check(top(test).mode === "switch", "the review starts with " + top(test).mode);
+                const offered = top(test).modes.map(mode => mode.value);
+                test.check(offered.slice().sort().join() === test.app.systemModel.capabilities.apply.slice().sort().join(), "the review offers " + offered);
                 test.shot("09d-review");
                 test.app.pageStack.pop();
             },
@@ -98,8 +100,6 @@ function review(test) {
             name: "safety timer question",
             run: () => {
                 const timer = test.findChild(test.app.contentItem, "safetyTimer");
-                const action = test.app.sectionPages.changes.actions.find(entry => entry.objectName === "guardAction");
-                test.check(action.visible === test.app.systemModel.capabilities.apply.includes("guard"), "the timer action does not fit the modes");
                 timer.until = Date.now() / 1000 + 118;
                 test.check(timer.dialog.visible, "no question");
             },

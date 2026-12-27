@@ -153,6 +153,22 @@ Item {
             verify(!apply(page).visible);
         }
 
+        function test_aFileThatStillUsesTheInputOpens(): void {
+            const page = show({
+                error: "The input is still used in disks.nix.",
+                used: [
+                    {
+                        file: "disks.nix",
+                        path: "/flake/disks.nix"
+                    }
+                ]
+            });
+            const open = findChild(page, "openUser");
+            compare(open.text, "Open disks.nix");
+            open.clicked();
+            compare(root.opened, "/flake/disks.nix");
+        }
+
         function test_aRemovalSaysSoWhenDone(): void {
             const page = show({
                 plan: plan({

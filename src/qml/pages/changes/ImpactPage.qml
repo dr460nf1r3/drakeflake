@@ -24,13 +24,13 @@ Kirigami.ScrollablePage {
         page.message = page.changes.check_impact();
     }
 
-    function apply(mode: string): void {
+    function apply(): void {
         if (page.changes.count > 0) {
-            page.app.startApply(mode);
+            page.app.showPreview();
             return;
         }
 
-        page.message = page.system.rebuild(mode);
+        page.message = page.system.rebuild("switch");
 
         if (page.message.length === 0)
             page.app.showSection("log");
@@ -41,23 +41,12 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             objectName: "impactApply"
-            text: qsTr("Apply")
+            text: page.changes.count > 0 ? qsTr("Review and Apply…") : qsTr("Rebuild and Switch")
             icon.name: "dialog-ok-apply"
             enabled: page.canApply
             visible: page.compared && page.system.capabilities.apply.includes("switch")
-            tooltip: qsTr("Save the generated file and switch to the new configuration")
 
-            onTriggered: page.apply("switch")
-        },
-        Kirigami.Action {
-            objectName: "impactGuard"
-            text: qsTr("Apply with a Safety Timer")
-            icon.name: "chronometer"
-            enabled: page.canApply
-            visible: page.compared && page.system.capabilities.apply.includes("guard")
-            tooltip: qsTr("Switch to the new configuration, and go back unless you confirm within two minutes")
-
-            onTriggered: page.apply("guard")
+            onTriggered: page.apply()
         },
         Kirigami.Action {
             objectName: "impactAgain"

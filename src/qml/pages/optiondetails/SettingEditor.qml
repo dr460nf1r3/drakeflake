@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
@@ -15,6 +16,7 @@ GridLayout {
     required property var info
     required property string editText
     required property string inputMode
+    required property string validation
     required property string priority
     required property var priorityInfo
     required property string shownPriority
@@ -28,6 +30,7 @@ GridLayout {
     required property string scopeHost
     required property string currentHost
     required property string hostState
+    readonly property alias valueField: valueField
     readonly property bool expressionMode: editor.inputMode === "expression"
     // Puts a label on the middle of the first line next to it.
     readonly property real labelMargin: Math.round((modeBox.implicitHeight - modeLabel.implicitHeight) / 2)
@@ -74,6 +77,8 @@ GridLayout {
     }
 
     ColumnLayout {
+        id: valueField
+
         Layout.fillWidth: true
         spacing: 0
 
@@ -123,6 +128,24 @@ GridLayout {
             start: editor.start
             text: editor.editText
             typed: !editor.expressionMode
+        }
+
+        // One line is kept free, so the buttons below stay where they are while a value is typed.
+        Controls.Label {
+            id: validationLabel
+
+            Layout.fillWidth: true
+            Layout.minimumHeight: Math.ceil(lineMetrics.height)
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            color: Kirigami.Theme.negativeTextColor
+            text: editor.validation
+
+            FontMetrics {
+                id: lineMetrics
+
+                font: validationLabel.font
+            }
         }
     }
 

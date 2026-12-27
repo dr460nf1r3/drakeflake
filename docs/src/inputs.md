@@ -297,9 +297,10 @@ paste, and **Open flake.nix** opens the file in your editor.
 **Remove Input…** in a row shows the change first, like **Add Input…** does. The
 lines of the input and its argument of `outputs` are removed from `flake.nix`.
 
-If a file still uses the input, nothing is removed and the page names the file.
-Remove the use there first. The generated file is an exception: the app removes
-the modules it imports from the input in the same change.
+If a file still uses the input, nothing is removed. The page names the file, and
+**Open** next to it opens the file in your editor. Remove the use there first.
+The generated file is an exception: the app removes the modules it imports from
+the input in the same change.
 
 The running system keeps what the modules set up until you rebuild. If your
 configuration still sets an option of a removed module, the rebuild fails with

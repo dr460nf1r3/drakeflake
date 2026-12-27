@@ -152,7 +152,7 @@ cleans the whole system.
 
 A home can only be built and switched to by its user, in the home folder that
 the configuration names and on its platform. For every other home the
-**Changes** page offers only **Save Only**.
+**Changes** page offers only **Save only**.
 
 > **Note:** DrakeFlake remembers whom a home belongs to. If you change
 > `home.username` or `home.homeDirectory`, use **Settings → System → Rebuild

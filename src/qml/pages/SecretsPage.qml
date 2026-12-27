@@ -29,17 +29,11 @@ Kirigami.ScrollablePage {
         searchField.forceActiveFocus();
     }
 
-    function noteStaged(text: string): void {
-        page.app.showPassiveNotification(text, "long", qsTr("Show Changes"), () => page.app.showSection("changes"));
-    }
-
     function remove(user: string, name: string): void {
         const problem = page.secrets.remove(user, name);
 
         if (problem.length > 0)
             page.app.showPassiveNotification(Helpers.richText(problem), "long");
-        else
-            page.noteStaged(qsTr("Removal staged. It takes effect after you apply the changes."));
     }
 
     function pick(file: string, on: bool): void {
@@ -172,16 +166,12 @@ Kirigami.ScrollablePage {
         id: declareSheet
 
         secrets: page.secrets
-
-        onStaged: count => page.noteStaged(count === 1 ? qsTr("The secret is staged. It works after you apply the changes.") : qsTr("%1 secrets are staged. They work after you apply the changes.").arg(count))
     }
 
     UseSecretSheet {
         id: useSheet
 
         app: page.app
-
-        onStaged: page.noteStaged(qsTr("The option is staged. It works after you apply the changes."))
     }
 
     ListView {

@@ -74,14 +74,6 @@ Item {
     FakeApp {
         id: fakeApp
 
-        property string notice: ""
-
-        function showPassiveNotification(text: string, time: string, action: string, callback: var): void {
-            fakeApp.notice = text;
-            if (action === "Show Changes")
-                callback();
-        }
-
         secretsModel: fakeSecrets
 
         systemModel: FakeModel {
@@ -304,8 +296,6 @@ Item {
             verify(!findChild(row, "useSecretIn").visible);
             findChild(row, "removeSecret").clicked();
             compare(fakeSecrets.removed, "alice/wifi");
-            verify(fakeApp.notice.length > 0);
-            compare(fakeApp.section, "changes");
         }
 
         function test_aSecretOfAHomeOnItsOwnIsForNoSystemOption(): void {

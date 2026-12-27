@@ -94,8 +94,8 @@ other kind can still be edited and saved:
 To apply a save-only host:
 
 1. Open the Changes page. It says the host is save-only.
-2. Click **Save Only** in the toolbar. The rebuild buttons and the Overview's
-   rebuild actions are hidden for this host.
+2. Click **Review and Apply…** and then **Save**. The rebuild buttons and the
+   Overview's rebuild actions are hidden for this host.
 3. Copy or push the flake to the other machine and apply it there.
 
 ![Changes of a darwin host on Linux: save only](images/darwin-changes.png)

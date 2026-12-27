@@ -114,12 +114,11 @@ ColumnLayout {
         }
     }
 
-    // Below the buttons, which would move while a value is typed.
     InlineMessage {
         Layout.fillWidth: true
-        visible: changeActions.editable && (changeActions.validation.length > 0 || changeActions.stageError.length > 0)
+        visible: changeActions.editable && changeActions.stageError.length > 0
         type: Kirigami.MessageType.Error
-        text: Helpers.richText(changeActions.stageError.length > 0 ? changeActions.stageError : changeActions.validation)
+        text: Helpers.richText(changeActions.stageError)
     }
 
     Controls.Label {

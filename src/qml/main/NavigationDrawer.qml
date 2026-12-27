@@ -165,6 +165,23 @@ Kirigami.GlobalDrawer {
                 objectName: "drawerLogo"
                 Layout.preferredWidth: drawerHeader.headerIconSize
                 Layout.preferredHeight: drawerHeader.headerIconSize
+                Controls.ToolTip.visible: logoPointer.hovered
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                Controls.ToolTip.text: Helpers.richText(qsTr("Target: %1 (%2)").arg((targetLoader.item as TargetButton)?.shownName ?? "").arg(Helpers.targetPickerShortcut()))
+
+                // A collapsed header has no room for the target button.
+                TapHandler {
+                    enabled: drawer.collapsed
+
+                    onTapped: drawer.openTargets()
+                }
+
+                HoverHandler {
+                    id: logoPointer
+
+                    enabled: drawer.collapsed
+                    cursorShape: Qt.PointingHandCursor
+                }
             }
 
             Kirigami.Heading {
@@ -225,6 +242,7 @@ Kirigami.GlobalDrawer {
         }
         drawer.actions = built;
         Qt.callLater(drawer.alignHeadings);
+        Qt.callLater(() => changeBadge.createObject(drawer.rowOf(drawer.scroller.contentItem, drawer.leaf("changes")).children.find(item => item.checked !== undefined)));
         drawer.fade = moreBelow.createObject(drawer.scroller.parent, {
             list: drawer.scroller
         });
@@ -325,6 +343,34 @@ Kirigami.GlobalDrawer {
 
             Kirigami.Action {
                 visible: false
+            }
+        }
+    }
+
+    // Collapsed, the entry shows only its icon.
+    Component {
+        id: changeBadge
+
+        Rectangle {
+            objectName: "changeBadge"
+            anchors.right: parent?.right
+            anchors.top: parent?.top
+            anchors.margins: Kirigami.Units.smallSpacing / 2
+            z: 1
+            visible: drawer.collapsed && drawer.changeCount > 0
+            width: Math.max(height, badgeText.implicitWidth + Kirigami.Units.smallSpacing * 2)
+            height: badgeText.implicitHeight
+            radius: height / 2
+            color: Kirigami.Theme.highlightColor
+
+            Controls.Label {
+                id: badgeText
+
+                anchors.centerIn: parent
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.highlightedTextColor
+                text: drawer.changeCount
+                Accessible.ignored: true
             }
         }
     }

@@ -76,14 +76,6 @@ Kirigami.ScrollablePage {
         model: page.entries
 
         header: ListHeader {
-            GitCard {
-                Layout.fillWidth: true
-                Layout.margins: Kirigami.Units.largeSpacing
-                Layout.bottomMargin: 0
-                generations: page.generationsModel
-                system: page.system
-            }
-
             Controls.Label {
                 Layout.fillWidth: true
                 visible: list.count > 0
@@ -93,7 +85,6 @@ Kirigami.ScrollablePage {
                 text: qsTr("Each save keeps the settings it replaced. Restoring writes them back (and keeps the current ones here). Rebuild afterwards to use them.")
             }
 
-            // In the header, since the git card can fill a low window.
             LoadingMessage {
                 objectName: "historyPlaceholder"
                 Layout.fillWidth: true
@@ -102,7 +93,15 @@ Kirigami.ScrollablePage {
                 busy: page.generationsModel.history_loading
                 icon.name: busy ? "" : "view-history"
                 text: page.generationsModel.history_loading ? qsTr("Reading earlier settings…") : qsTr("No earlier settings yet")
-                explanation: page.generationsModel.history_loading ? "" : qsTr("Every save keeps the previous settings here.")
+                explanation: page.generationsModel.history_loading ? "" : qsTr("The first save has nothing to replace. Every later one keeps the settings before it here.")
+            }
+        }
+        footer: ListHeader {
+            GitCard {
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.largeSpacing
+                generations: page.generationsModel
+                system: page.system
             }
         }
         delegate: Controls.Control {

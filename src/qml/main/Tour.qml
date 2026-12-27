@@ -184,6 +184,9 @@ Item {
             break;
         default:
             tour.app.showSection("changes");
+
+            if (tour.step === "apply")
+                tour.app.showPreview();
         }
     }
 

@@ -437,6 +437,7 @@
     "managed_list": [
       [
         {
+          "adds": false,
           "kind": "option",
           "name": "a.enable",
           "place": "",
@@ -444,6 +445,7 @@
           "value": "true"
         },
         {
+          "adds": false,
           "kind": "package",
           "name": "git",
           "place": "",
@@ -451,6 +453,7 @@
           "value": ""
         },
         {
+          "adds": false,
           "kind": "module",
           "name": "lenovo/thinkpad/t480",
           "place": "",
@@ -458,6 +461,7 @@
           "value": ""
         },
         {
+          "adds": false,
           "kind": "option",
           "name": "a.enable",
           "place": "gaming",
@@ -465,6 +469,7 @@
           "value": "true"
         },
         {
+          "adds": false,
           "kind": "package",
           "name": "git",
           "place": "gaming",

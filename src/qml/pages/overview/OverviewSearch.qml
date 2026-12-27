@@ -194,12 +194,6 @@ ColumnLayout {
         field.forceActiveFocus();
     }
 
-    function typeIn(text: string): void {
-        field.forceActiveFocus();
-        field.insert(field.cursorPosition, text);
-        debounce.restart();
-    }
-
     spacing: Kirigami.Units.smallSpacing
 
     onFunctionsReadyChanged: {
@@ -223,6 +217,8 @@ ColumnLayout {
             else
                 search.refresh();
         }
+        // The shortcut of the window would take the key.
+        Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape && dropdown.opened
         Keys.onDownPressed: search.move(1)
         Keys.onUpPressed: search.move(-1)
         Keys.onEscapePressed: event => {

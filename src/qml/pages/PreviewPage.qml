@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "changes/modes.js" as Modes
 
 Kirigami.ScrollablePage {
     id: page
@@ -17,30 +18,50 @@ Kirigami.ScrollablePage {
             files: [],
             error: ""
         })
-    property string pendingMode: ""
+    readonly property var can: page.app.systemModel.capabilities
+    readonly property var modes: Modes.offered(page.can)
+    property string mode: page.modes[0].value
+    readonly property var chosen: page.modes.find(offered => offered.value === page.mode) ?? page.modes[0]
+    readonly property bool canAsk: page.can.review.includes(page.chosen.value)
     readonly property var tourAnchors: ({
-            file: files
+            file: files,
+            apply: applyAction
         })
+
+    function start(): void {
+        const mode = page.chosen.value;
+
+        if (page.canAsk && askFirst.checked) {
+            page.app.reviewApply(mode);
+            return;
+        }
+
+        if (mode === "save")
+            page.app.pageStack.removePage(page);
+
+        page.app.startApply(mode);
+    }
 
     function refresh(): void {
         page.preview = page.app.changeModel.preview_files();
     }
 
-    title: qsTr("Preview")
+    title: page.app.changeModel.count > 0 ? qsTr("Review and Apply") : qsTr("Preview")
 
     actions: [
-        // Another text than the button that opened the page, and deaf to the second half of a double click on it.
+        // Deaf to the second half of a double click on the button that opened the page.
         Kirigami.Action {
+            id: applyAction
+
             objectName: "previewApply"
-            text: qsTr("Save and Build")
-            icon.name: "run-build"
+            text: page.chosen.button
+            icon.name: page.chosen.icon
             displayHint: Kirigami.DisplayHint.KeepVisible
             enabled: Helpers.canApply(page.app)
-            visible: page.pendingMode !== ""
-            tooltip: qsTr("Save the file and build the system, then ask before it is activated")
+            tooltip: page.chosen.hint
 
             onTriggered: if (!opening.running)
-                page.app.reviewApply(page.pendingMode)
+                page.start()
         },
         Kirigami.Action {
             text: qsTr("Copy")
@@ -59,7 +80,6 @@ Kirigami.ScrollablePage {
         }
     ]
 
-    onPendingModeChanged: opening.restart()
     Component.onCompleted: {
         page.refresh();
         opening.restart();
@@ -88,11 +108,66 @@ Kirigami.ScrollablePage {
             id: clipboard
         }
 
-        Controls.Label {
+        GridLayout {
             Layout.fillWidth: true
-            visible: page.pendingMode !== "" && page.preview.error.length === 0
-            wrapMode: Text.Wrap
-            text: qsTr("These files are written, and then the system is built. You are asked before it is activated.")
+            columns: 2
+            columnSpacing: Kirigami.Units.largeSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
+
+            FieldLabel {
+                centered: true
+                text: qsTr("Apply:")
+            }
+
+            FilterPicker {
+                objectName: "applyMode"
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 14
+                enabled: page.modes.length > 1
+                options: page.modes
+                currentValue: page.chosen.value
+                purpose: qsTr("How to apply")
+
+                onPicked: value => page.mode = value
+            }
+
+            Item {
+            }
+
+            Controls.Label {
+                objectName: "modeHint"
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                opacity: 0.75
+                text: page.chosen.hint
+            }
+
+            Item {
+                visible: askFirst.visible
+            }
+
+            CheckBox {
+                id: askFirst
+
+                objectName: "askFirst"
+                Layout.fillWidth: true
+                visible: page.canAsk
+                checked: true
+                text: qsTr("Ask again after the build, before it is activated")
+            }
+
+            Item {
+                visible: commitNote.visible
+            }
+
+            Controls.Label {
+                id: commitNote
+
+                Layout.fillWidth: true
+                visible: page.app.settingsModel?.auto_commit === true
+                wrapMode: Text.Wrap
+                opacity: 0.75
+                text: qsTr("The flake is committed afterwards, in a new git repository if it has none.")
+            }
         }
 
         ErrorMessage {

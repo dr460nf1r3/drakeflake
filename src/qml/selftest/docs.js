@@ -76,12 +76,23 @@ function steps(test) {
         {
             name: "documentation search",
             run: () => searchDocs(test, "impermanence"),
-            until: () => contentsCount(test) === 1,
+            until: () => contentsCount(test) < test.app.sectionPages.docs.contents.entries.length,
             then: () => {
                 const docs = test.app.sectionPages.docs;
                 test.check(docs.query === "impermanence", "the search field did not set the query: " + docs.query);
                 test.check(docs.filtered[0].file === "impermanence.md", "the search found " + docs.filtered[0].file);
             }
+        },
+        {
+            name: "documentation search reads the pages",
+            run: () => searchDocs(test, "safety timer countdown"),
+            until: () => test.app.sectionPages.docs.filtered.some(entry => entry.file === "applying.md"),
+            then: () => test.shot("10f-docs-search")
+        },
+        {
+            name: "documentation search without a page",
+            run: () => searchDocs(test, "zzqqxx"),
+            until: () => test.findChild(test.app.sectionPages.docs.flickable, "docsPlaceholder").visible
         },
         {
             name: "documentation search cleared",

@@ -80,6 +80,7 @@ fn managed_of<'a>(
         value: String::new(),
         specialisation,
         place: place.clone(),
+        adds: false,
     })
 }
 
@@ -101,5 +102,6 @@ pub(super) fn managed_exceptions(state: &ManagedState) -> impl Iterator<Item = M
         value: String::new(),
         specialisation: "",
         place: String::new(),
+        adds: false,
     })
 }

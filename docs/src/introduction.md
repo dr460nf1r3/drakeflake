@@ -75,7 +75,7 @@ it and have seen the diff. See
 
 The generated settings are ordinary NixOS module code. You can:
 
-- read them at any time (**Changes → Preview File**),
+- read them at any time (**Changes → Review and Apply…**),
 - commit them to git with the rest of your flake,
 - delete them to undo everything the app did.
 
@@ -86,10 +86,10 @@ The generated settings are ordinary NixOS module code. You can:
 2. Staged values are checked against the option's type in the background.
 3. On the **Changes** page you look at the list, preview the generated file and
    choose how to apply:
-   - switch now (**Apply**),
-   - on the next boot (**Apply on Next Boot**),
-   - until the next reboot (**Apply Until Reboot**),
-   - only save (**Save Only**) or build (**Save and Test Build**).
+   - **Switch now**,
+   - **On next boot**,
+   - **Until reboot**,
+   - **Save only** or **Test build only**.
 
    Which of these the page offers depends on the host, for example on a host of
    another kind than this machine.
@@ -107,12 +107,13 @@ flake and host.
 
 ## The window
 
-The sidebar on the left lists the sections. The headings **Maintain**, **Apply**
-and **App** divide them into groups.
+The sidebar on the left lists the sections. The headings **Maintain** and
+**App** divide them into groups.
 
 | Section               | What it is for                                                        |
 | --------------------- | --------------------------------------------------------------------- |
 | **Overview**          | The managed system and one search over everything                     |
+| **Changes**           | Review and apply staged changes                                       |
 | **Options**           | Search and change NixOS options, as a list or a tree                  |
 | **Home Manager**      | Settings of the users on this host                                    |
 | **Packages**          | Add, remove or try packages                                           |
@@ -128,7 +129,6 @@ and **App** divide them into groups.
 | **Secrets**           | Edit files encrypted with sops and declare their secrets              |
 | **Impermanence**      | What survives a reboot and what is removed                            |
 | **History**           | Earlier applies, and new commits on the git remote                    |
-| **Changes**           | Review and apply staged changes                                       |
 | **Console**           | Output of the programs the app runs                                   |
 | **Settings**          | Flake, host, layout, tray and logging                                 |
 | **Documentation**     | This handbook, inside the app                                         |
@@ -138,7 +138,8 @@ While changes are staged, the sidebar entry shows their number, for example
 **Changes (3)**. The number at **Pull Requests** counts those that an update brings
 in, and the one at **Fleet** the nodes that need a look. While a program runs, it shows **Console (running)**.
 
-On narrow windows the sidebar collapses to icons. **About** links to this
+On narrow windows the sidebar collapses to icons. The number of staged changes
+then stands on the icon of **Changes**. **About** links to this
 documentation at
 [dr460nf1r3.github.io/drakeflake](https://dr460nf1r3.github.io/drakeflake/), the
 source code and the issue tracker.
@@ -171,7 +172,8 @@ only one.
 ### Read the documentation in the app
 
 **Documentation** in the sidebar opens this handbook inside the app. The
-contents are on the left, grouped like the online version. Type into **Search the documentatio** above the contents to find a page by its title or group.
+contents are on the left, grouped like the online version. Type into the field
+above them to find a page by its title, its group or the words in its text.
 Click a page to open it in a column next to the contents. Links to other pages
 and headings stay in the app. Links to websites open in your browser. **Open
 Online** in the toolbar opens the handbook at

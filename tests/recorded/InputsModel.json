@@ -8,7 +8,8 @@
         "lines": "",
         "offer": null,
         "plan": null,
-        "running": false
+        "running": false,
+        "used": []
       },
       {
         "done": false,
@@ -54,7 +55,8 @@
           "refusal": null,
           "removes": false
         },
-        "running": false
+        "running": false,
+        "used": []
       },
       {
         "done": false,
@@ -104,7 +106,8 @@
           },
           "removes": false
         },
-        "running": false
+        "running": false,
+        "used": []
       }
     ],
     "caches": [

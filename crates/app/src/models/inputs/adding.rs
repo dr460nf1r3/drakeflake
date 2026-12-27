@@ -18,6 +18,7 @@ pub struct Adding {
     plan: Option<InputPlan>,
     done: bool,
     lines: String,
+    used: Vec<String>,
 }
 
 /// `modules` are `<output>:<name>` in QML.
@@ -41,8 +42,13 @@ impl Adding {
                 Some(((), Err(error))) => {
                     self.request.fail((), &error);
 
-                    if let Unanswered::Failed(PlanFailure::ByHand(lines)) = error {
-                        self.lines = lines;
+                    match error {
+                        Unanswered::Failed(PlanFailure::ByHand(lines)) => self.lines = lines,
+                        Unanswered::Failed(PlanFailure::Used(files)) => self.used = files,
+                        Unanswered::Failed(_)
+                        | Unanswered::NoTarget
+                        | Unanswered::Stopped
+                        | Unanswered::Crashed => {}
                     }
                 }
                 None => {}
@@ -122,14 +128,26 @@ impl Adding {
     }
 
     pub fn json(&self, flake: &str, inputs: &[LockedInput]) -> Value {
+        let dir = local_flake_dir(flake);
+
+        let used: Vec<Value> = dir
+            .iter()
+            .flat_map(|dir| {
+                self.used
+                    .iter()
+                    .map(|file| json!({ "file": file, "path": dir.join(file) }))
+            })
+            .collect();
+
         json!({
             "running": self.request.is_running(),
             "offer": self.offer.as_ref().map(|offer| offered(offer, inputs)),
             "plan": self.plan.as_ref().map(planned),
-            "flake_file": local_flake_dir(flake).map(|dir| dir.join(FLAKE_FILE)),
+            "flake_file": dir.as_ref().map(|dir| dir.join(FLAKE_FILE)),
             "done": self.done,
             "error": self.request.error(),
             "lines": self.lines,
+            "used": used,
         })
     }
 }

@@ -259,7 +259,6 @@ Item {
                         host: data.host
                     }
                 ]]);
-            compare(fakeApp.section, "changes");
         }
 
         function test_aRefusedProposalSaysWhyAndStays(): void {

@@ -21,7 +21,7 @@ Kirigami.ScrollablePage {
     property string problem: ""
     property var notes: []
     property int noteType: Kirigami.MessageType.Information
-    property string commitNote: qsTr("The changes are not committed. When flake.nix changes, Nix brings flake.lock in line with it.")
+    property string commitNote: qsTr("This writes your own files at once, without staging or a commit. When flake.nix changes, Nix brings flake.lock in line with it.")
     // A layout keeps the height of one that has become empty.
     property bool detailed: false
     default property alias details: detailsLayout.data
