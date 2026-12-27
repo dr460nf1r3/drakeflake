@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use drakeflake_plan::{HEADER, MAX_PLAN_FILES, Refusal, STATE_PREFIX, WritePlan};
 
 use super::{ANYONE, apply_json};
-use crate::activate::{activate, checked_system};
+use crate::activate::{activate, checked_system, generation};
 use crate::apply::check_entries;
 use crate::error::HelperError;
 use crate::lock::check_lock;
@@ -199,6 +199,25 @@ fn a_link_into_the_store_is_resolved_and_must_be_a_system() {
         checked_system(&link),
         Err(HelperError::NotASystem(resolved)) if resolved.starts_with("/nix/store/")
     ));
+}
+
+#[test]
+fn only_a_link_of_the_system_profile_names_a_generation() {
+    let found = |path: &str| generation(Path::new(path));
+
+    assert_eq!(found("/nix/var/nix/profiles/system-42-link"), Some(42));
+
+    for other in [
+        "/nix/var/nix/profiles/system",
+        "/nix/var/nix/profiles/system-42",
+        "/nix/var/nix/profiles/system--1-link",
+        "/nix/var/nix/profiles/system-42-link/bin",
+        "/nix/var/nix/profiles/per-user/a/system-42-link",
+        "/tmp/system-42-link",
+        "/nix/store/abc-nixos-system-box",
+    ] {
+        assert_eq!(found(other), None, "{other}");
+    }
 }
 
 #[test]

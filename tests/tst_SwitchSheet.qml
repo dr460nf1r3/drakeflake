@@ -56,11 +56,13 @@ Item {
             return [
                 {
                     tag: "test",
-                    title: "Test Generation 41?"
+                    title: "Test Generation 41?",
+                    button: "Test"
                 },
                 {
                     tag: "boot",
-                    title: "Boot Generation 41?"
+                    title: "Boot Generation 41?",
+                    button: "Make Default"
                 }
             ];
         }
@@ -73,6 +75,7 @@ Item {
                 id: 41
             }, data.tag);
             compare(sheet.title, data.title);
+            compare(sheet.customFooterActions[0].text, data.button);
 
             sheet.customFooterActions[0].trigger();
             compare(chosenSpy.signalArguments[0][1], data.tag);

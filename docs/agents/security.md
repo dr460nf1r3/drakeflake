@@ -107,6 +107,9 @@ User-facing text is in `docs/src/security.md`.
   `/run/current-system` is the new system, and goes back otherwise. A failed way
   back is an error only if `/run/current-system` is not the previous system. The app finds the question by
   `drakeflake_plan::guard::WAITING`.
+- `activate switch` and `activate boot` take the link of a generation
+  (`system-42-link`) as well. The helper then selects that generation with
+  `nix-env --switch-generation`, after `checked_system` followed the link.
 - `install-lock` refuses without `PKEXEC_UID` or `SUDO_UID`.
 - The helper never evaluates, builds or updates a flake. Lock updates run as the
   user.

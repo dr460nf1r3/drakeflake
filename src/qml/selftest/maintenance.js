@@ -240,6 +240,18 @@ function steps(test) {
             until: () => !test.app.generationsModel.keepers_loading,
             then: () => {
                 test.check(keeper("shell", "/site") === undefined, "the dev shell is still listed");
+        {
+            name: "booting a generation makes it the default",
+            run: () => {
+                const sheet = test.app.pageStack.currentItem.switchSheet;
+                sheet.close();
+                sheet.show(generation, "boot");
+                test.check(sheet.customFooterActions[0].text === "Make Default", "the button says " + sheet.customFooterActions[0].text);
+            },
+            until: () => test.app.pageStack.currentItem.switchSheet.opened,
+            then: () => test.shot("09g-boot-dialog"),
+            delay: 600
+        },
                 test.check(keeper("shell", "/tools") !== undefined, "another dev shell went with it");
             },
             delay: 400

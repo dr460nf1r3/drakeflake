@@ -163,6 +163,24 @@ Item {
             root.width = 1000;
         }
 
+        function test_theButtonsLineUpWhereNothingCanBeDeleted(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            fakeGenerations.finish(false);
+            const other = Object.assign({}, fakeGenerations.generations[0], {
+                current: false,
+                booted: false
+            });
+            fakeGenerations.generations = [other, Object.assign({}, other, {
+                    id: other.id - 1,
+                    booted: true
+                })];
+            tryVerify(() => page.flickable.itemAtIndex(1) !== null);
+            const at = row => findChild(page.flickable.itemAtIndex(row), "switchTo").mapToItem(page, 0, 0).x;
+            tryVerify(() => at(0) === at(1));
+            compare(findChild(page.flickable.itemAtIndex(1), "deleteGeneration").opacity, 0);
+            verify(!findChild(page.flickable.itemAtIndex(1), "deleteGeneration").enabled);
+        }
+
         function shownTexts(item: var): var {
             const own = item.visible && item.text !== undefined ? [item.text] : [];
             return Array.from(item.children ?? []).reduce((all, child) => all.concat(shownTexts(child)), own);

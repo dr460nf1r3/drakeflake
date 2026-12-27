@@ -305,6 +305,8 @@ Kirigami.ScrollablePage {
                     LabelButton {
                         id: deleteButton
 
+                        readonly property bool deletable: !row.modelData.running && !row.modelData.booted && !row.modelData.current
+
                         objectName: "deleteGeneration"
                         text: qsTr("Delete…")
                         display: Controls.AbstractButton.IconOnly
@@ -312,8 +314,9 @@ Kirigami.ScrollablePage {
                         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                         Controls.ToolTip.text: deleteButton.text
                         icon.name: "edit-delete"
-                        enabled: !page.system.running
-                        visible: !row.modelData.running && !row.modelData.booted && !row.modelData.current
+                        enabled: !page.system.running && deleteButton.deletable
+                        // Its place stays, so the other buttons line up.
+                        opacity: deleteButton.deletable ? 1 : 0
 
                         onClicked: deleteSheet.show(row.modelData)
                     }

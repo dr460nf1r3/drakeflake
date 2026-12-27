@@ -2,6 +2,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use drakeflake_closure::SYSTEM_PROFILE;
 use drakeflake_exec::LineSink;
 use drakeflake_file::Elevation;
 use drakeflake_flake::Target;
@@ -190,8 +191,10 @@ pub(super) fn activate_generation(run: &Exclusive, generation: &Generation, mode
         return rollback(run, &nh, generation);
     }
 
+    // By its link the helper selects the generation itself.
+    let link = format!("{SYSTEM_PROFILE}-{}-link", generation.id);
     let what = format!("generation {}", generation.id);
-    activate(run, &what, mode, &generation.path)
+    activate(run, &what, mode, Path::new(&link))
 }
 
 pub fn activate_specialisation(run: &Exclusive, generation: &Generation, name: &str) -> Outcome {
@@ -212,7 +215,13 @@ fn activate(run: &Exclusive, what: &str, mode: Mode, system: &Path) -> Outcome {
     };
 
     log::debug!("activating through {}", helper.display());
-    let announce = format!("Activating {what} ({})…", asks(Some(&elevation)));
+    let asks = asks(Some(&elevation));
+    let announce = if mode == Mode::Boot {
+        format!("Making {what} the default at boot ({asks})…")
+    } else {
+        format!("Activating {what} ({asks})…")
+    };
+
     let command = activation_command(&elevation, &helper, mode, system);
 
     run.console().log(announce);

@@ -32,7 +32,7 @@ every generation that is not the default at boot):
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Compare**    | List what differs from the running system (packages added, removed and changed, and the size). This uses `nvd` when it is installed, otherwise `nix store diff-closures`. The result is in the **Console**. |
 | **Test…**      | Run that generation until the next reboot. Asks first.                                                                                                                                                      |
-| **Boot…**      | Make it the default from the next boot on. Asks first.                                                                                                                                                      |
+| **Boot…**      | Make it the default from the next boot on, until another generation takes its place. Asks first.                                                                                                             |
 | **Switch To…** | Both: run it now and make it the default. A dialog shows the date, version and kernel first. With nh this runs `nh os rollback --to` that generation.                                                       |
 
 To go back to an earlier system:

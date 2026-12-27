@@ -40,7 +40,7 @@ Kirigami.Dialog {
     customFooterActions: [
         Kirigami.Action {
             objectName: "switchConfirm"
-            text: sheet.action === "test" ? qsTr("Test") : sheet.action === "boot" ? qsTr("Boot Next Time") : qsTr("Switch")
+            text: sheet.action === "test" ? qsTr("Test") : sheet.action === "boot" ? qsTr("Make Default") : qsTr("Switch")
             icon.name: sheet.action === "test" ? "media-playback-start" : sheet.action === "boot" ? "clock" : "system-switch-user"
             enabled: !sheet.busy
 
