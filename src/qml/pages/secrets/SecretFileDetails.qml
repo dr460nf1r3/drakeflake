@@ -58,6 +58,15 @@ ColumnLayout {
                 opacity: 0.75
             }
 
+            Controls.Label {
+                objectName: "secretAccess"
+                visible: text.length > 0
+                textFormat: Text.PlainText
+                text: secret.modelData.access
+                opacity: 0.75
+                Accessible.name: qsTr("Owner and mode: %1").arg(secret.modelData.access)
+            }
+
             Tag {
                 visible: secret.modelData.user !== null
                 text: secret.modelData.user || ""
@@ -103,13 +112,52 @@ ColumnLayout {
     }
 
     Controls.Label {
-        objectName: "recipients"
-        Layout.fillWidth: true
-        textFormat: Text.PlainText
-        wrapMode: Text.WrapAnywhere
-        text: qsTr("Can be decrypted by:") + "\n" + details.file.recipients.join("\n")
+        text: qsTr("Can be decrypted by:")
         font: Kirigami.Theme.smallFont
         opacity: 0.75
+    }
+
+    Repeater {
+        model: details.file.recipients
+
+        delegate: RowLayout {
+            id: recipient
+
+            required property string modelData
+
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            Controls.Label {
+                objectName: "recipient"
+                Layout.fillWidth: true
+                Layout.maximumWidth: Math.ceil(implicitWidth)
+                textFormat: Text.PlainText
+                elide: Text.ElideMiddle
+                text: recipient.modelData
+                font: Kirigami.Theme.smallFont
+                opacity: 0.75
+            }
+
+            LabelButton {
+                id: copyButton
+
+                objectName: "copyRecipient"
+                text: qsTr("Copy Key")
+                display: Controls.AbstractButton.IconOnly
+                icon.name: "edit-copy"
+                flat: true
+                Controls.ToolTip.visible: copyButton.hovered || copyButton.visualFocus
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                Controls.ToolTip.text: copyButton.text
+
+                onClicked: clipboard.copyText(recipient.modelData)
+            }
+        }
+    }
+
+    Clipboard {
+        id: clipboard
     }
 
     Flow {

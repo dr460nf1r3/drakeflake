@@ -16,14 +16,18 @@ pub struct PendingFile {
     pub after: String,
 }
 
-/// Without these files a commit would hold only the generated half of a move.
+/// Without these files a commit would hold only the generated half of a move, or name a secret file
+/// that it does not contain.
 #[derive(Debug, Default)]
-pub struct PendingFiles(Mutex<Vec<PendingFile>>);
+pub struct PendingFiles {
+    moved: Mutex<Vec<PendingFile>>,
+    added: Mutex<Vec<PathBuf>>,
+}
 
 impl PendingFiles {
     /// Taking a move back is another write, which cancels the first one out.
     pub fn add(&self, mut file: PendingFile) {
-        let mut files = lock(&self.0);
+        let mut files = lock(&self.moved);
 
         if let Some(index) = files.iter().position(|known| known.path == file.path) {
             let known = files.swap_remove(index);
@@ -38,13 +42,23 @@ impl PendingFiles {
         }
     }
 
+    /// A new file that the user added to git in the app.
+    pub fn add_new(&self, file: &Path) {
+        // `resolve_existing` ends an existing file with a slash.
+        lock(&self.added).push(resolve_existing(file).components().collect());
+    }
+
     pub fn forget(&self, paths: &[PathBuf]) {
-        lock(&self.0).retain(|file| !paths.contains(&file.path));
+        lock(&self.moved).retain(|file| !paths.contains(&file.path));
+        lock(&self.added).retain(|file| !paths.contains(file));
     }
 
     /// Whether a commit of `path` takes no other work of the user with it.
     pub fn holds_only_ours(&self, run: &Exclusive, dir: &Path, path: &Path) -> bool {
-        let known = lock(&self.0).iter().find(|file| file.path == path).cloned();
+        let known = lock(&self.moved)
+            .iter()
+            .find(|file| file.path == path)
+            .cloned();
 
         let edited = known.is_some_and(|file| in_git(run, dir, &file) == InGit::Edited);
 
@@ -66,9 +80,18 @@ impl PendingFiles {
         written: &WritePlan,
     ) -> Vec<PathBuf> {
         let root = resolve_existing(dir);
-        let known = lock(&self.0).clone();
+        let known = lock(&self.moved).clone();
 
-        let mut ready = Vec::new();
+        // The user may have edited or committed them since.
+        let mut ready: Vec<PathBuf> = lock(&self.added)
+            .iter()
+            .filter(|file| {
+                file.starts_with(&root)
+                    && file.is_file()
+                    && head_text(run.nix().context(), dir, file).is_none()
+            })
+            .cloned()
+            .collect();
 
         for file in known {
             if !file.path.starts_with(&root) || written.write.contains_key(&file.path) {

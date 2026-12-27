@@ -105,6 +105,14 @@ Kirigami.Dialog {
             }
         }
 
+        InlineMessage {
+            objectName: "declareUntracked"
+            Layout.fillWidth: true
+            visible: sheet.file?.untracked ?? false
+            type: Kirigami.MessageType.Warning
+            text: qsTr("The file is not in git, so Nix does not see it and the build fails. Add it to git first.")
+        }
+
         GridLayout {
             Layout.fillWidth: true
             columns: 2

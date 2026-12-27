@@ -211,7 +211,8 @@ pub fn add_to_git(hub: &Arc<Hub>, file: PathBuf) {
             .and_then(|dir| inside(&dir, &file))
             .and_then(|()| {
                 drakeflake_file::git_track(job.nix.context(), &file).map_err(SecretsError::Git)
-            });
+            })
+            .inspect(|()| job.hub.pending_files().add_new(&file));
 
         report(&job.hub, added);
         post_files(job, target);

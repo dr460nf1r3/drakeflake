@@ -22,6 +22,7 @@ pub struct DeclaredSecret {
     /// Empty when nobody sets it.
     pub owner: String,
     pub group: String,
+    pub mode: String,
 }
 
 /// Where a sops module is loaded, and what a secret gets there without a value of its own.

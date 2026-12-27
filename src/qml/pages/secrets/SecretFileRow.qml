@@ -82,6 +82,13 @@ Controls.ItemDelegate {
                 tone: "warning"
             }
 
+            Tag {
+                objectName: "stagedTag"
+                visible: row.modelData.secrets.some(secret => secret.staged)
+                text: qsTr("not applied")
+                tone: "warning"
+            }
+
             Controls.Label {
                 textFormat: Text.PlainText
                 text: {

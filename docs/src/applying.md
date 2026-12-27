@@ -409,6 +409,8 @@ rebuild changed it. Your other changes in the flake folder stay uncommitted:
 
 - The subject is `drakeflake: update config`. The body lists the changed
   settings and re-pinned inputs, for example `- nixpkgs: 1a2b3c4 -> 5d6e7f8`.
+- A secret file that you added to git on the [Secrets](secrets.md) page since the
+  start of the app is part of the commit.
 - A flake without a git repository gets one first, and its first commit holds
   the whole flake folder.
 - In a larger repository, only the flake folder is committed.

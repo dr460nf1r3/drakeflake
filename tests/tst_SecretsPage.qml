@@ -112,6 +112,13 @@ Item {
         }
     }
 
+    Component {
+        id: fieldComponent
+
+        TextInput {
+        }
+    }
+
     TestCase {
         property var page: null
 
@@ -152,7 +159,7 @@ Item {
                 name: name,
                 format: "yaml",
                 keys: ["wifi"],
-                recipients: ["age1x"],
+                recipients: ["age1" + "x".repeat(2000), "age1y"],
                 modified: "",
                 untracked: untracked,
                 missing: untracked ? 1 : 0,
@@ -165,6 +172,7 @@ Item {
                         user: null,
                         key: "wifi",
                         path: "/run/secrets/wifi",
+                        access: "alice:users 0440",
                         staged: false,
                         managed: false,
                         missing: untracked
@@ -205,6 +213,39 @@ Item {
             compare(fakeSecrets.tracked, "/flake/b.yaml");
             verify(findChild(rowAt(1), "missingKey").visible);
             compare(findChild(rowAt(1), "missingTag").text, "1 key missing");
+        }
+
+        function test_aLongRecipientStaysOnOneLineAndCanBeCopied(): void {
+            const row = open({});
+            const recipient = findChild(row, "recipient");
+            tryVerify(() => recipient.truncated, 1000, recipient.width + " of " + row.width);
+            compare(recipient.lineCount, 1);
+            const copy = findChild(row, "copyRecipient");
+            tryVerify(() => copy.mapToItem(row, copy.width, 0).x <= row.width, 1000, "the button ends at " + copy.mapToItem(row, copy.width, 0).x);
+            findChild(row, "copyRecipient").clicked();
+            const field = createTemporaryObject(fieldComponent, root);
+            field.paste();
+            compare(field.text, fakeSecrets.rows[0].recipients[0]);
+        }
+
+        function test_aSecretShowsWhoCanReadIt(): void {
+            compare(findChild(open({}), "secretAccess").text, "alice:users 0440");
+        }
+
+        function test_aClosedRowSaysThatASecretIsNotApplied(): void {
+            verify(!findChild(rowAt(0), "stagedTag").visible);
+            const staged = file("a.yaml", false);
+            staged.secrets[0].staged = true;
+            fakeSecrets.rows = [staged];
+            tryVerify(() => rowAt(0) !== null && findChild(rowAt(0), "stagedTag").visible);
+        }
+
+        function test_declaringFromAFileOutsideGitWarns(): void {
+            page.declareDialog.show(fakeSecrets.rows[0], ["wifi"]);
+            const warning = findChild(page.declareDialog.contentItem, "declareUntracked");
+            verify(!warning.visible);
+            page.declareDialog.show(fakeSecrets.rows[1], ["wifi"]);
+            tryVerify(() => warning.visible);
         }
 
         function test_anotherTargetLoadsAgain(): void {

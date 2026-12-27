@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use drakeflake_flake::DeclaredSecret;
 use drakeflake_sops::Format;
 use serde_json::{Value, json};
 
@@ -79,6 +80,7 @@ fn row(file: &SecretFile, secrets: &[&PlacedSecret], is_known: bool, planned: &P
                 "managed": planned.names.contains(&name),
                 "key": secret.key,
                 "path": secret.path,
+                "access": access(secret),
                 "missing": is_missing(file, placed),
             })
         })
@@ -106,6 +108,19 @@ fn row(file: &SecretFile, secrets: &[&PlacedSecret], is_known: bool, planned: &P
         "whole_unused": is_known && secrets.is_empty() && !file.encrypted.format.has_keys(),
         "missing": secrets.iter().filter(|placed| is_missing(file, placed)).count(),
     })
+}
+
+fn access(secret: &DeclaredSecret) -> String {
+    let who: Vec<&str> = [secret.owner.as_str(), secret.group.as_str()]
+        .into_iter()
+        .filter(|name| !name.is_empty())
+        .collect();
+
+    [who.join(":").as_str(), secret.mode.as_str()]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn takes_file(file: &SecretFile, placed: &PlacedSecret) -> bool {

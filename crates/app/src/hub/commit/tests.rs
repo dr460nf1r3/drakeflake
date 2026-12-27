@@ -42,7 +42,11 @@ fn repository() -> tempfile::TempDir {
 }
 
 fn apply(path: &Path, lock_before: &str) -> String {
-    let run = Exclusive::detached(&Arc::new(Hub::default()));
+    apply_in(&Arc::new(Hub::default()), path, lock_before)
+}
+
+fn apply_in(hub: &Arc<Hub>, path: &Path, lock_before: &str) -> String {
+    let run = Exclusive::detached(hub);
     let prepared = Prepared {
         dir: Some(path.to_path_buf()),
         created_repository: false,
@@ -81,6 +85,31 @@ fn the_lock_is_committed_only_when_the_operation_changed_it() {
         "?? half-done.nix\n",
         "the rebuild wrote the lock"
     );
+}
+
+#[test]
+fn a_file_added_to_git_in_the_app_is_committed_with_the_settings() {
+    let dir = repository();
+    let path = dir.path();
+    let hub = Arc::new(Hub::default());
+    let secret = path.join("secrets/mail.yaml");
+    std::fs::create_dir_all(path.join("secrets")).unwrap();
+    std::fs::write(&secret, "password: ENC\n").unwrap();
+    git(path, &["add", "--intent-to-add", "secrets/mail.yaml"]);
+    hub.pending_files().add_new(&secret);
+
+    // sops may write the file again before the settings are applied.
+    std::fs::write(&secret, "password: ENC2\n").unwrap();
+
+    assert_eq!(apply_in(&hub, path, "{}\n"), "");
+    assert_eq!(
+        git(path, &["show", "HEAD:secrets/mail.yaml"]),
+        "password: ENC2\n"
+    );
+
+    std::fs::write(&secret, "password: ENC3\n").unwrap();
+    std::fs::write(path.join("drakeflake.nix"), "{ }\n").unwrap();
+    assert_eq!(apply_in(&hub, path, "{}\n"), " M secrets/mail.yaml\n");
 }
 
 /// Commits `facter.json` as after an install, in a repository where `known` ran first.

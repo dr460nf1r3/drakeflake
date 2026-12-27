@@ -107,6 +107,7 @@ fn placed(
             file: String::new(),
             owner: default("owner", ""),
             group: default("group", ""),
+            mode: default("mode", "0400"),
         },
         file,
     }

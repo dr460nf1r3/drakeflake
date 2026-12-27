@@ -50,6 +50,7 @@ function steps(test) {
                 test.check(system.missing === 1 && system.unused.join() === "old-token", "system.yaml: " + JSON.stringify(system));
                 test.check(row(test, "secrets/alice.yaml").secrets[0].user === "alice", "the secret of alice is missing");
                 page(test).openFile = system.file;
+                test.check(system.secrets.some(secret => secret.access.endsWith("0400")), "no secret shows its mode: " + JSON.stringify(system.secrets));
             },
             delay: 800
         },
@@ -65,8 +66,13 @@ function steps(test) {
                 const top = test.app.pageStack.items[test.app.pageStack.depth - 1];
                 test.check(test.app.section === "inputs" && test.findChild(top, "flakeReference").text === "github:Mic92/sops-nix", "sops-nix is not filled in");
                 test.shot("09p-secrets-add-sops");
-                test.app.showSection("secrets");
             },
+            delay: 800
+        },
+        {
+            name: "back to the secrets",
+            skip: () => !isPlain(),
+            run: () => test.app.showSection("secrets"),
             delay: 800
         },
         {
@@ -105,6 +111,22 @@ function steps(test) {
             then: () => test.check(row(test, "secrets/new.yaml").keys.join() === "token", "new file: " + JSON.stringify(row(test, "secrets/new.yaml")))
         },
         {
+            name: "a file outside git warns before it is used",
+            skip: isPlain,
+            run: () => {
+                const file = row(test, "secrets/new.yaml");
+                const dialog = page(test).declareDialog;
+                dialog.show(file, ["token"]);
+                test.check(test.findChild(dialog.contentItem, "declareUntracked").visible === file.untracked, "the warning does not fit " + JSON.stringify(file));
+            },
+            delay: 800
+        },
+        {
+            name: "screenshot of the warning",
+            skip: isPlain,
+            run: () => test.shot("09r-declare-untracked")
+        },
+        {
             name: "the dialog for a new secret",
             skip: isPlain,
             run: () => page(test).declareDialog.show(row(test, "secrets/system.yaml"), ["old-token"]),
@@ -126,7 +148,9 @@ function steps(test) {
             then: () => {
                 const system = row(test, "secrets/system.yaml");
                 test.check(!system.unused.includes("old-token"), "the key still counts as unused: " + JSON.stringify(system));
-                test.check(system.secrets.some(secret => secret.name === "old-token" && secret.staged), "the staged secret is not listed");
+                const staged = system.secrets.find(secret => secret.name === "old-token" && secret.staged);
+                test.check(staged !== undefined && staged.access === "alice 0400", "the staged secret: " + JSON.stringify(staged));
+                test.shot("09r-secret-staged");
                 test.check(declare(test, "old-token", "") !== "", "the same name was taken twice");
                 test.check(declare(test, "../up", "") !== "", "a name outside of the folder was taken");
             }

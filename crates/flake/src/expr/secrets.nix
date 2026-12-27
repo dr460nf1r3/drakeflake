@@ -30,6 +30,7 @@ let
         key
         format
         path
+        mode
         ;
       file = toString secret.sopsFile;
       owner = toString (secret.owner or "");

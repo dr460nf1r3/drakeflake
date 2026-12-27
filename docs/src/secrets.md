@@ -48,15 +48,15 @@ In a git repository, Nix only sees files that git knows. A new file is marked
 
 ## Read the details
 
-Select a file to see its secrets, each with the key in the file and the path on
-the system.
+Select a file to see its secrets, each with the key in the file, the path on
+the system, and the owner, group and mode when they are known.
 
 | Mark                        | Meaning                                                                   |
 | --------------------------- | ------------------------------------------------------------------------- |
 | **not in the file**         | The configuration asks for a key the file does not have. Activation fails |
 | **Not used by this system** | No secret of this host uses the key. Another host still can               |
 | **not applied**             | DrakeFlake declares the secret, but the system does not have it yet       |
-| **Can be decrypted by**     | The public keys the file is encrypted for                                 |
+| **Can be decrypted by**     | The public keys the file is encrypted for. **Copy Key** copies a long one |
 
 sops-nix ignores the key of a secret with the format `dotenv`, `ini` or `binary`
 and places the whole file, so the first two marks do not appear for it.
@@ -98,7 +98,8 @@ own with another name.
 - A file whose name has a space or another character that a path in Nix cannot
   hold is refused. Rename the file.
 - Nix does not see a file that is **not in git**, so the build fails until you
-  add it.
+  add it. The sheet warns about such a file. A file you add in DrakeFlake is
+  part of the next automatic commit, if DrakeFlake was not closed in between.
 
 **Remove** takes a secret out again. It is only offered for secrets DrakeFlake
 wrote. Secrets of your own configuration have to be removed there.
