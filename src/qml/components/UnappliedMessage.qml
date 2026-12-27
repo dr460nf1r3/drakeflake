@@ -37,6 +37,8 @@ InlineMessage {
             return qsTr("The saved changes run until the next boot. Then the previous system starts again. Rebuild and switch to keep them.");
         case Kinds.appliedOlderRuns:
             return qsTr("An older generation runs, without the saved changes. Rebuild to use them, or switch to the newer generation.");
+        case Kinds.appliedGone:
+            return qsTr("The saved changes no longer run, and no generation has them. Rebuild and switch to use them.");
         default:
             return qsTr("Saved changes are not applied yet. The running system stays as it is until you rebuild.");
         }

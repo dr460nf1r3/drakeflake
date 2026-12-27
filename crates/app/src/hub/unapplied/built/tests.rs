@@ -61,10 +61,7 @@ fn a_test_lasts_until_the_older_system_starts_again() {
         built.state(&profile.machine("tried")),
         Some(Attempt::UntilReboot)
     );
-    assert_eq!(
-        built.state(&profile.machine("new")),
-        Some(Attempt::OlderRuns)
-    );
+    assert_eq!(built.state(&profile.machine("new")), Some(Attempt::Gone));
 }
 
 #[test]
@@ -81,6 +78,16 @@ fn a_roll_back_leaves_the_settings_behind_until_the_way_forward() {
 
     profile.select(2);
     assert_eq!(built.state(&profile.machine("new")), None);
+}
+
+#[test]
+fn a_deleted_generation_is_no_way_forward() {
+    let profile = Profile::new();
+    let built = profile.machine("new").built(Mode::Switch).unwrap();
+    profile.select(1);
+    std::fs::remove_file(profile.0.path().join("system-2-link")).unwrap();
+
+    assert_eq!(built.state(&profile.machine("old")), Some(Attempt::Gone));
 }
 
 #[test]

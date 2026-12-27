@@ -34,6 +34,7 @@ const stopWentBack = "went-back";
 const appliedNextBoot = "next-boot";
 const appliedUntilReboot = "until-reboot";
 const appliedOlderRuns = "older-runs";
+const appliedGone = "gone";
 
 const importIdle = "";
 const importChecking = "checking";

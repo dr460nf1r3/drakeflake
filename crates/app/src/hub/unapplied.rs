@@ -30,6 +30,8 @@ pub enum Attempt {
     UntilReboot,
     /// They ran before an older generation came back.
     OlderRuns,
+    /// They ran, and no generation has them.
+    Gone,
 }
 
 impl Attempt {
@@ -41,6 +43,7 @@ impl Attempt {
             Self::NextBoot => "next-boot",
             Self::UntilReboot => "until-reboot",
             Self::OlderRuns => "older-runs",
+            Self::Gone => "gone",
         }
     }
 }

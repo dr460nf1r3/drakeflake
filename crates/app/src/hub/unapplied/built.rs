@@ -24,12 +24,16 @@ impl Built {
         let unchanged = machine.newest() <= self.newest;
 
         match (runs, starts) {
-            (true, true) => None,
             (false, true) => Some(Attempt::NextBoot),
             (true, false) => Some(Attempt::UntilReboot),
-            (false, false) => {
-                (unchanged && machine.runs_a_generation()).then_some(Attempt::OlderRuns)
+            (false, false) if unchanged && machine.is_generation(machine.running.as_ref()) => {
+                Some(if machine.is_generation(Some(&self.system)) {
+                    Attempt::OlderRuns
+                } else {
+                    Attempt::Gone
+                })
             }
+            (true, true) | (false, false) => None,
         }
     }
 }
@@ -106,10 +110,10 @@ impl Machine {
             .unwrap_or_default()
     }
 
-    fn runs_a_generation(&self) -> bool {
+    fn is_generation(&self, asked: Option<&PathBuf>) -> bool {
         self.generations
             .iter()
-            .any(|(_, system)| Some(system) == self.running.as_ref())
+            .any(|(_, system)| Some(system) == asked)
     }
 }
 
