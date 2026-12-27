@@ -204,6 +204,8 @@ cp "$repo/tests/fixtures/checkup/deadnix" "$repo/tests/fixtures/checkup/statix" 
 [ "$kind" = hive ] || cp "$repo/tests/fixtures/checkup/leftovers" "$dir/flake/leftovers.nix"
 cp "$repo/tests/fixtures/sops/new.yaml" "$dir/bin/sops-new.yaml"
 chmod +x "$dir/bin/nix" "$dir/bin/nix-store" "$dir/bin/curl" "$dir/bin/gh" "$dir/bin/vulnix" "$dir/bin/sops" "$dir/bin/deadnix" "$dir/bin/statix"
+# The fixtures can come from the store, which is read-only.
+chmod -R u+w "$dir/bin"
 export PATH="$dir/bin:$PATH"
 if [ -n "${SELFTEST_OFFLINE:-}" ]; then
 	offline_shim() {
@@ -251,10 +253,10 @@ set +e
 
 if [ -n "${SELFTEST_BINARY:-}" ] || command -v qmllint >/dev/null; then
 	# shellcheck disable=SC2086 # the wrapper is a command line
-	timeout 2400 ${SELFTEST_WRAPPER:-} "$binary" >"$dir/out.log" 2>&1
+	timeout "${SELFTEST_TIMEOUT:-2400}" ${SELFTEST_WRAPPER:-} "$binary" >"$dir/out.log" 2>&1
 else
 	# shellcheck disable=SC2086 # the wrapper is a command line
-	timeout 2400 nix develop "$repo" -c ${SELFTEST_WRAPPER:-} "$binary" >"$dir/out.log" 2>&1
+	timeout "${SELFTEST_TIMEOUT:-2400}" nix develop "$repo" -c ${SELFTEST_WRAPPER:-} "$binary" >"$dir/out.log" 2>&1
 fi
 code=$?
 set -e

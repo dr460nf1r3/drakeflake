@@ -41,6 +41,8 @@ debug output is filtered.
   The older one has a stand-in for the activation script, so a switch to it, a
   file in the way and the backup are tested. Never let a step switch to a home
   that Nix built. It needs Linux.
+- `nix/vm-test.nix` runs the `plain` suite of this script in its guest, with
+  `SELFTEST_OFFLINE` when the guest has no network.
 - CI, `scripts/coverage.sh` and `AGENTS.md` run all six. A new suite goes into
   all three.
 
@@ -56,6 +58,7 @@ debug output is filtered.
 | `SELFTEST_DESKTOP_THEME=1`  | desktop colours, fonts and icons                                                                                            |
 | `SELFTEST_INPUTS_FROM`      | flake whose nixpkgs provides Plasma's platform theme                                                                        |
 | `SELFTEST_MAC_ICONS=1`      | only the macOS icon resources                                                                                               |
+| `SELFTEST_TIMEOUT`          | seconds until a run is stopped, default 2400                                                                                |
 | `SELFTEST_OFFLINE=1`        | upstream `git` and `curl` fail. The app must not hang                                                                       |
 | `DRAKEFLAKE_FUNCTION_INDEX` | an existing function index                                                                                                  |
 | `DRAKEFLAKE_COLMENA`        | the `colmena` binary to run. The `hive` suite sets the stub                                                                 |

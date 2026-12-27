@@ -8,6 +8,16 @@
 let
   guest = pkgs.callPackage ./guest.nix { inherit src drakeflake; };
   inherit (guest) fixture;
+
+  # The script finds the fixtures next to itself.
+  selftest = pkgs.runCommand "selftest-files" { } ''
+    mkdir -p $out/tests/fixtures
+    cp -r ${src}/scripts $out/
+    cp -r ${src}/tests/fixtures/. $out/tests/fixtures
+    chmod -R u+w $out
+    rm -r $out/tests/fixtures/testflake
+    cp -r ${fixture "testflake"} $out/tests/fixtures/testflake
+  '';
 in
 pkgs.testers.runNixOSTest {
   name = "drakeflake-vm-selftest";
@@ -21,8 +31,7 @@ pkgs.testers.runNixOSTest {
         + " && cp -r ${fixture "hmflake"} /tmp/vm-hm-flake"
         + " && cp -r ${fixture "lifecycleflake"} /tmp/vm-lifecycle-flake"
         + " && chmod -R u+w /tmp/vm-flake /tmp/vm-hm-flake /tmp/vm-lifecycle-flake"
-        + " && mkdir -p /tmp/vm-run/shots /tmp/vm-run/config /tmp/vm-run/cache /tmp/vm-run/state"
-        + " /tmp/vm-itest/cache /tmp/vm-itest/config /tmp/vm-itest/state"
+        + " && mkdir -p /tmp/vm-run /tmp/vm-itest/cache /tmp/vm-itest/config /tmp/vm-itest/state"
         + " && chown -R test /tmp/vm-flake /tmp/vm-hm-flake /tmp/vm-lifecycle-flake"
         + " /tmp/vm-itest /tmp/vm-run"
     )
@@ -71,26 +80,21 @@ pkgs.testers.runNixOSTest {
 
     machine.execute(
         "runuser -u test -- bash -c '"
-        + "export HOME=/home/test XDG_CONFIG_HOME=/tmp/vm-run/config XDG_CACHE_HOME=/tmp/vm-run/cache XDG_STATE_HOME=/tmp/vm-run/state"
-        + " DRAKEFLAKE_FLAKE=/tmp/vm-flake DRAKEFLAKE_HOST=testhost"
+        + "export HOME=/home/test TMPDIR=/tmp SELFTEST_ROOT=/tmp/vm-run SELFTEST_APPLY=build SELFTEST_TIMEOUT=5400"
+        + " SELFTEST_BINARY=${drakeflake}/bin/drakeflake"
         + " DRAKEFLAKE_FUNCTION_INDEX=${functionIndex}/functions.json"
-        + " DRAKEFLAKE_SELFTEST_DIR=/tmp/vm-run/shots DRAKEFLAKE_SELFTEST_APPLY=build DRAKEFLAKE_SELFTEST_SUITE=plain"
-        + (
-            " DRAKEFLAKE_SELFTEST_OFFLINE=1"
-            if not online
-            else ""
-        )
-        + " QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1"
-        + " && timeout 5400 ${drakeflake}/bin/drakeflake > /tmp/vm-run/out.log 2>&1"
+        + (" SELFTEST_OFFLINE=1" if not online else "")
+        + " && bash ${selftest}/scripts/selftest.sh plain > /tmp/vm-run/result.log 2>&1"
         + "'",
         timeout=5500,
     )
 
-    print(machine.succeed("grep -a -m10 'SELFTEST FAIL' /tmp/vm-run/out.log || true"))
-    print(machine.succeed("grep -a -m2 -A40 'derivations will be built' /tmp/vm-run/out.log || true"))
-    print(machine.succeed("grep -a -m10 'unable to download' /tmp/vm-run/out.log || true"))
-    print(machine.succeed("cat /tmp/vm-flake/drakeflake.nix /tmp/vm-flake/drakeflake/*.nix /tmp/vm-flake/drakeflake/*/*.nix 2>/dev/null || true"))
-    print(machine.succeed("tail -c 20000 /tmp/vm-run/out.log"))
-    machine.succeed("grep -q 'SELFTEST PASS' /tmp/vm-run/out.log")
+    print(machine.succeed("cat /tmp/vm-run/result.log"))
+    print(machine.succeed("grep -a -m10 'SELFTEST FAIL' /tmp/vm-run/plain/out.log || true"))
+    print(machine.succeed("grep -a -m2 -A40 'derivations will be built' /tmp/vm-run/plain/out.log || true"))
+    print(machine.succeed("grep -a -m10 'unable to download' /tmp/vm-run/plain/out.log || true"))
+    print(machine.succeed("cat /tmp/vm-run/plain/flake/drakeflake.nix 2>/dev/null || true"))
+    print(machine.succeed("tail -c 20000 /tmp/vm-run/plain/out.log"))
+    machine.succeed("grep -q 'SELFTEST PASS' /tmp/vm-run/result.log")
   '';
 }
