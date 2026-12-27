@@ -126,6 +126,13 @@ impl Exclusive {
         };
 
         if self.is_cancelled() {
+            let all = deploy
+                .nodes
+                .iter()
+                .map(|name| name.as_str().to_owned())
+                .collect();
+
+            self.put_records_back(deploy, before, &all, report);
             return self.deploy_refused(deploy, CANCELLED, report);
         }
 

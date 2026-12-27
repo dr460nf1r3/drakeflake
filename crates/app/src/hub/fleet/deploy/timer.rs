@@ -94,6 +94,9 @@ impl<'a> Timers<'a> {
             Skipped::NotActivated
         };
 
+        applied
+            .untouched
+            .extend(self.nodes.iter().map(|name| name.as_str().to_owned()));
         self.nodes
             .retain(|name| applied.states.get(name.as_str()) == Some(&NodeProgress::Done));
         applied.skip(&self.nodes, why);

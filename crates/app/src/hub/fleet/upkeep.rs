@@ -110,7 +110,6 @@ impl<'a> Upkeep<'a> {
         }
     }
 
-    /// Waits until a new system answers, which had no boot before.
     pub(super) fn wait_for_first_boot(&self, node: &NodeName) {
         let names = vec![node.as_str().to_owned()];
         (self.report)(FleetMsg::Checking(names));

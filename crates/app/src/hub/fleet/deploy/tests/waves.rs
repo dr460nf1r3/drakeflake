@@ -2,9 +2,10 @@
 
 use core::time::Duration;
 
-use drakeflake_fleet::{Health, RollbackGoal, RollbackRecord, WrittenBy};
+use drakeflake_fleet::Health;
 
 use super::super::timer::{Timers, spread};
+use super::flow::earlier_record;
 use super::*;
 use crate::hub::fleet::records::flake_key;
 use crate::hub::test_support::remembering_stub;
@@ -145,6 +146,33 @@ fn a_cancel_while_the_timers_start_is_no_failed_deploy() {
 }
 
 #[test]
+fn a_node_whose_keys_failed_counts_as_untouched() {
+    let hub = Arc::new(Hub::default());
+    let run = Exclusive::detached(&hub);
+    let nodes = names(&["alpha"]);
+    let options = guarded();
+    let wave = Deploy {
+        dir: &fixture(),
+        nodes: &nodes,
+        runs: &drakeflake_fleet::apply_runs(&placed(&["alpha"], &[], &options), &options).unwrap(),
+        records: None,
+        hive_on_node: &BTreeSet::new(),
+    };
+
+    let mut applied = Applied::waiting(&nodes);
+    applied.outcome = Outcome::Failed;
+    applied
+        .states
+        .insert("alpha".to_owned(), NodeProgress::Failed(None));
+
+    let report: Report = Arc::new(|_| {});
+    Timers::start(&run, &stub(), &wave, &mut applied, &report);
+
+    assert_eq!(applied.states["alpha"], NodeProgress::Failed(None));
+    assert!(applied.untouched.contains("alpha"));
+}
+
+#[test]
 fn a_large_wave_waits_for_each_group_of_starts() {
     assert_eq!(spread(1), Duration::ZERO);
     assert_eq!(spread(4), Duration::from_mins(2));
@@ -169,19 +197,8 @@ fn a_node_that_went_back_keeps_its_earlier_roll_back_record() {
     let dir = tempfile::tempdir().unwrap();
     let file = RecordFile::at(dir.path().join("rollback.json"));
     let flake = flake_key(&fixture());
-    let earlier = RollbackRecord {
-        running: "/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha"
-            .parse()
-            .unwrap(),
-        boot_default: "/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha"
-            .parse()
-            .unwrap(),
-        goal: RollbackGoal::Switch,
-        recorded_at: 1,
-        written_by: WrittenBy::LastDeploy,
-    };
 
-    for before in [Some(earlier), None] {
+    for before in [Some(earlier_record()), None] {
         file.update(&flake, |stored| stored.set(&flake, "alpha", before.clone()))
             .unwrap();
 

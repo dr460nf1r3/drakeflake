@@ -254,7 +254,7 @@ fn the_record_of_a_node_that_does_not_answer_stays_as_an_earlier_one() {
     assert_eq!(records["beta"], earlier_record());
 }
 
-fn earlier_record() -> RollbackRecord {
+pub fn earlier_record() -> RollbackRecord {
     RollbackRecord {
         running: BOOT_DEFAULT.parse().unwrap(),
         boot_default: BOOT_DEFAULT.parse().unwrap(),

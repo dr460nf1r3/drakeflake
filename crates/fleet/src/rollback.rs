@@ -158,10 +158,7 @@ impl RollbackRecords {
 
     /// A new deploy replaces the node's record.
     pub fn insert(&mut self, flake: &str, node: &NodeName, record: RollbackRecord) {
-        self.flakes
-            .entry(flake.to_owned())
-            .or_default()
-            .insert(node.as_str().to_owned(), record);
+        self.set(flake, node.as_str(), Some(record));
     }
 
     /// `None` removes the record.
