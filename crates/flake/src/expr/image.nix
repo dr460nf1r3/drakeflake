@@ -17,8 +17,9 @@ let
     );
 
   setting = setByImage (_: false);
-  # The host may use the module of nixpkgs that also describes the disks of the image.
-  disks = setByImage (lib.hasPrefix "${toString system.pkgs.path}/");
+  # The host may use the module of nixpkgs that also describes the disks of the image. A module inside
+  # the flake.nix of the host counts as one of the flake.nix of nixpkgs.
+  disks = setByImage (lib.hasPrefix "${toString system.pkgs.path}/nixos/");
 
   withHost = system.extendModules { modules = [ system.config.image.modules.${format} ]; };
 
@@ -79,4 +80,10 @@ in
 {
   derivation = image.system.build.image.drvPath;
   file = image.image.filePath or null;
+  # Such an image has no boot code for a BIOS.
+  efi =
+    let
+      inherit (image.boot.loader) grub systemd-boot;
+    in
+    systemd-boot.enable || (grub.enable && grub.efiSupport && grub.devices == [ "nodev" ]);
 }

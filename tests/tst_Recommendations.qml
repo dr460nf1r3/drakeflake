@@ -118,6 +118,11 @@ Item {
             property string format: ""
             property bool loading: false
             property bool saving: false
+            property string host: ""
+            property bool failed: false
+
+            function load_formats(host: string): void {
+            }
 
             of: "ImagesModel"
         }
@@ -183,6 +188,42 @@ Item {
             const page = createTemporaryObject(actionsPage, root);
             verify(page !== null);
             return page;
+        }
+
+        function test_oneSentenceStandsForAHostWithoutImages(): void {
+            fakeSystem.capabilities = fakeSystem.like("capabilities", {
+                images: true,
+                generations: true
+            });
+            const page = open();
+            tryVerify(() => findChild(page, "noFormats").visible);
+            fakeApp.imagesModel.formats = ["iso"];
+            verify(!findChild(page, "noFormats").visible);
+            fakeApp.imagesModel.formats = [];
+            fakeSystem.capabilities = fakeSystem.like("capabilities", {
+                images: false,
+                generations: true
+            });
+        }
+
+        function test_onlyAFailedImageIsReported(): void {
+            fakeSystem.capabilities = fakeSystem.like("capabilities", {
+                images: true,
+                generations: true
+            });
+            const page = open();
+            verify(!findChild(page, "imageFailed").visible);
+            fakeApp.imagesModel.format = "iso";
+            fakeApp.imagesModel.host = "alpha";
+            fakeApp.imagesModel.failed = true;
+            tryVerify(() => findChild(page, "imageFailed").visible);
+            const shown = findChild(page, "imageFailed").text;
+            verify(shown.includes("The Live ISO image of alpha was not built."), shown);
+            fakeApp.imagesModel.failed = false;
+            fakeSystem.capabilities = fakeSystem.like("capabilities", {
+                images: false,
+                generations: true
+            });
         }
 
         function test_thePageHandsOverWhatItKnows(): void {

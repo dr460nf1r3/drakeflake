@@ -2,7 +2,7 @@ use crate::error::FlakeError;
 use crate::tree::OptionSource;
 
 /// Bump on every expression change, so cached results of an older app version are not reused.
-pub const EVAL_VERSION: u32 = 8;
+pub const EVAL_VERSION: u32 = 9;
 
 pub const UNDOCUMENTED: &str = "(This option's documentation could not be evaluated.)";
 
@@ -65,6 +65,8 @@ pub const PINNED_VERSIONS: &str = include_str!("expr/pinned-versions.nix");
 pub const HOME_MANAGER_USERS: &str = include_str!("expr/home-manager-users.nix");
 
 pub const PERSISTENCE: &str = include_str!("expr/persistence.nix");
+
+pub const IMAGE_FORMATS: &str = include_str!("expr/image-formats.nix");
 
 pub const IMAGE: &str = include_str!("expr/image.nix");
 

@@ -250,7 +250,13 @@ pub enum ImagesMsg {
     Formats(Reply<Vec<String>, images::ImageError>),
     Built {
         format: String,
+        host: String,
         file: PathBuf,
+        efi: bool,
+    },
+    Failed {
+        format: String,
+        host: String,
     },
     Saved,
 }

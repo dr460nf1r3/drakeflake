@@ -8,11 +8,29 @@ use std::sync::Arc;
 pub use boot::start_image;
 pub(super) use build::build_args;
 pub use build::build_image;
-use drakeflake_flake::{FlakeError, Nix, Query, SystemKind, Target};
+use drakeflake_flake::{FlakeError, ImageFormats, SystemKind, Target};
 pub use save::save_image;
 
 use super::session::Session;
 use super::{Capabilities, Hub, HubError, ImagesMsg, Ticket};
+
+/// The formats of nixpkgs that were built and started in QEMU until the login, on hosts with
+/// systemd-boot and with GRUB on a BIOS.
+const PROVEN: [&str; 13] = [
+    "amazon",
+    "azure",
+    "cloudstack",
+    "hyperv",
+    "iso",
+    "iso-installer",
+    "kubevirt",
+    "oci",
+    "qemu",
+    "qemu-efi",
+    "raw",
+    "raw-efi",
+    "vmware",
+];
 
 #[derive(Debug)]
 pub enum ImageError {
@@ -68,19 +86,22 @@ pub fn load_image_formats(owner: &Arc<Hub>, host: Option<String>) -> Ticket {
         move |job, _| {
             image_target(job.hub.session(), host.as_deref())
                 .map_err(ImageError::Target)
-                .and_then(|target| image_formats(&job.nix, &target))
+                .and_then(|target| {
+                    drakeflake_flake::image_formats(&job.nix, &target).map_err(image_list_error)
+                })
+                .map(offered)
                 .inspect(|formats| log::debug!("image formats of {host:?}: {}", formats.len()))
         },
         |mail, reply| mail.images.post(ImagesMsg::Formats(reply)),
     )
 }
 
-fn image_formats(nix: &Nix, target: &Target) -> Result<Vec<String>, ImageError> {
-    let query = Query::new("image list", drakeflake_exec::SHORT_TIMEOUT)
-        .attr(".config.system.build.images")
-        .apply("builtins.attrNames");
+fn offered(formats: ImageFormats) -> Vec<String> {
+    let ImageFormats { all, own } = formats;
 
-    target.eval_json(nix, &query).map_err(image_list_error)
+    all.into_iter()
+        .filter(|format| own.contains(format) || PROVEN.contains(&format.as_str()))
+        .collect()
 }
 
 fn image_list_error(error: FlakeError) -> ImageError {

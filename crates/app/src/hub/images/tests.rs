@@ -78,3 +78,16 @@ fn only_a_missing_images_attribute_means_no_image_builder() {
         "error: images are broken"
     );
 }
+
+#[test]
+fn only_proven_formats_and_those_of_the_user_are_offered() {
+    let names = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect();
+
+    assert_eq!(
+        offered(ImageFormats {
+            all: names(&["iso", "kexec", "lxc", "my-stick"]),
+            own: names(&["lxc", "my-stick"]),
+        }),
+        ["iso", "lxc", "my-stick"]
+    );
+}

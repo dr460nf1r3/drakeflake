@@ -79,8 +79,9 @@ fn vm_image_formats_listed() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST with network"]
 fn vm_images_evaluate_for_a_host_with_a_disk() {
-    for format in ["iso", "qemu", "lxc"] {
+    for (format, efi) in [("iso", false), ("qemu", false), ("qemu-efi", true)] {
         let image = image_build(&nix(), &target(), format).unwrap();
+        assert_eq!(image.efi, efi, "{format}");
 
         assert!(image.derivation.contains(".drv"), "{image:?}");
         assert!(image.file.is_some(), "{image:?}");

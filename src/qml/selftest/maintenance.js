@@ -1,6 +1,5 @@
 .pragma library
-.import "../main/kinds.js" as Kinds
-.import "../pages/actions/formats.js" as Formats
+.import "images.js" as Images
 
 function steps(test) {
     const keeper = (kind, end) => test.app.generationsModel.keepers.rows.find(row => row.kind === kind && row.path.endsWith(end));
@@ -68,6 +67,7 @@ function steps(test) {
                     const formats = test.app.imagesModel.formats;
                     test.log("image formats: " + formats.length);
                     test.check(formats.indexOf("iso") >= 0, "no iso image format");
+                    test.check(!formats.includes("lxc"), "a format that nobody saw start is offered");
                 } else {
                     test.check(test.app.imagesModel.formats.length === 0, "formats listed without images");
                 }
@@ -85,43 +85,8 @@ function steps(test) {
         {
             name: "screenshot actions",
             run: () => test.shot("09j-actions")
-        },
-        {
-            name: "an image is built without the disks of the host",
-            skip: () => !test.app.systemModel.capabilities.images,
-            run: () => {
-                const labels = Formats.labels();
-                const nameless = test.app.imagesModel.formats.filter(format => !labels[format]);
-                test.check(nameless.length === 0, "formats without a name: " + nameless.join());
-                test.app.systemModel.build_image("", "iso");
-            },
-            timeout: 300000,
-            until: () => !test.app.systemModel.running && test.app.systemModel.last_result !== "",
-            then: () => {
-                test.check(test.app.systemModel.last_result === Kinds.outcomeOk, "the image build failed:\n" + test.app.consoleModel.log_text());
-                test.check(test.app.imagesModel.file.endsWith("/iso/nixos.iso"), "the image is " + test.app.imagesModel.file);
-            }
-        },
-        {
-            name: "a VM that fails at the start says why",
-            skip: () => !test.app.systemModel.capabilities.images,
-            run: () => {
-                test.app.systemModel.start_vm("");
-                test.app.showSection("log");
-            },
-            timeout: 120000,
-            until: () => !test.app.systemModel.running && test.app.systemModel.last_result !== "",
-            then: () => {
-                const text = test.app.consoleModel.log_text();
-                test.check(test.app.systemModel.last_result === Kinds.outcomeFailed, "the VM ended with " + test.app.systemModel.last_result);
-                test.check(text.includes("qemu: recorded") && text.includes("Could not start the VM"), "the reason is missing:\n" + text);
-            },
-            delay: 800
-        },
-        {
-            name: "screenshot of a VM that failed",
-            run: () => test.shot("09j-vm-failed")
-        },
+        }
+    ].concat(Images.steps(test), [
         {
             name: "back to the actions page",
             run: () => test.app.showSection("actions"),
@@ -240,18 +205,6 @@ function steps(test) {
             until: () => !test.app.generationsModel.keepers_loading,
             then: () => {
                 test.check(keeper("shell", "/site") === undefined, "the dev shell is still listed");
-        {
-            name: "booting a generation makes it the default",
-            run: () => {
-                const sheet = test.app.pageStack.currentItem.switchSheet;
-                sheet.close();
-                sheet.show(generation, "boot");
-                test.check(sheet.customFooterActions[0].text === "Make Default", "the button says " + sheet.customFooterActions[0].text);
-            },
-            until: () => test.app.pageStack.currentItem.switchSheet.opened,
-            then: () => test.shot("09g-boot-dialog"),
-            delay: 600
-        },
                 test.check(keeper("shell", "/tools") !== undefined, "another dev shell went with it");
             },
             delay: 400
@@ -285,6 +238,18 @@ function steps(test) {
             },
             until: () => test.app.pageStack.currentItem.switchSheet.opened,
             then: () => test.shot("09g-test-dialog"),
+            delay: 600
+        },
+        {
+            name: "booting a generation makes it the default",
+            run: () => {
+                const sheet = test.app.pageStack.currentItem.switchSheet;
+                sheet.close();
+                sheet.show(generation, "boot");
+                test.check(sheet.customFooterActions[0].text === "Make Default", "the button says " + sheet.customFooterActions[0].text);
+            },
+            until: () => test.app.pageStack.currentItem.switchSheet.opened,
+            then: () => test.shot("09g-boot-dialog"),
             delay: 600
         },
         {
@@ -403,5 +368,5 @@ function steps(test) {
             name: "screenshot console",
             run: () => test.shot("09i-console-compare")
         }
-    ];
+    ]);
 }

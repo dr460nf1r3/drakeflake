@@ -11,9 +11,16 @@ use crate::hub::{Hub, ImagesMsg, Request, images};
 use crate::models::vec_model::handle_all;
 use crate::models::{OpenFolderError, open_folder};
 
+struct LastImage {
+    format: String,
+    host: String,
+    /// `None` when the build failed.
+    built: Option<BuiltImage>,
+}
+
 struct BuiltImage {
     file: PathBuf,
-    format: String,
+    efi: bool,
 }
 
 #[derive(Default)]
@@ -22,7 +29,7 @@ pub struct ImagesModel {
     formats: Vec<String>,
     request: Request,
     saving: bool,
-    built: Option<BuiltImage>,
+    last: Option<LastImage>,
 }
 
 impl ImagesModel {
@@ -45,12 +52,34 @@ impl ImagesModel {
                 }
             }
             ImagesMsg::Saved => self.saving = false,
-            ImagesMsg::Built { format, file } => self.built = Some(BuiltImage { file, format }),
+            ImagesMsg::Built {
+                format,
+                host,
+                file,
+                efi,
+            } => {
+                self.last = Some(LastImage {
+                    format,
+                    host,
+                    built: Some(BuiltImage { file, efi }),
+                });
+            }
+            ImagesMsg::Failed { format, host } => {
+                self.last = Some(LastImage {
+                    format,
+                    host,
+                    built: None,
+                });
+            }
         }
     }
 
+    fn built(&self) -> Option<&BuiltImage> {
+        self.last.as_ref()?.built.as_ref()
+    }
+
     fn require_built(&self) -> Option<&BuiltImage> {
-        let built = self.built.as_ref();
+        let built = self.built();
         if built.is_none() {
             self.hub.log_warn("No image has been built yet.");
         }
@@ -67,6 +96,8 @@ impl ImagesModel {
     qproperty!("saving", Read = saving, Notify = state_changed);
     qproperty!("file", Read = file, Notify = state_changed);
     qproperty!("format", Read = format, Notify = state_changed);
+    qproperty!("host", Read = host, Notify = state_changed);
+    qproperty!("failed", Read = failed, Notify = state_changed);
 
     pub fn formats(&self) -> Value {
         json!(self.formats)
@@ -85,17 +116,27 @@ impl ImagesModel {
     }
 
     pub fn file(&self) -> String {
-        self.built
-            .as_ref()
+        self.built()
             .map(|built| built.file.to_string_lossy().into_owned())
             .unwrap_or_default()
     }
 
     pub fn format(&self) -> String {
-        self.built
+        self.last
             .as_ref()
-            .map(|built| built.format.clone())
+            .map(|last| last.format.clone())
             .unwrap_or_default()
+    }
+
+    pub fn host(&self) -> String {
+        self.last
+            .as_ref()
+            .map(|last| last.host.clone())
+            .unwrap_or_default()
+    }
+
+    pub fn failed(&self) -> bool {
+        self.last.as_ref().is_some_and(|last| last.built.is_none())
     }
 
     #[qsignal]
@@ -150,7 +191,7 @@ impl ImagesModel {
     #[qslot]
     pub fn start(&self) {
         if let Some(built) = self.require_built() {
-            images::start_image(&self.hub, built.file.clone(), built.format.clone());
+            images::start_image(&self.hub, built.file.clone(), built.efi);
         }
     }
 }

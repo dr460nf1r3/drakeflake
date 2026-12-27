@@ -32,10 +32,27 @@ fn saving_waits_for_a_built_image() {
 
     model.handle(ImagesMsg::Built {
         format: "iso".to_owned(),
+        host: "box".to_owned(),
         file: PathBuf::from("/nix/store/x-image/image.iso"),
+        efi: false,
     });
     assert_eq!(
         (model.file(), model.format()),
         ("/nix/store/x-image/image.iso".to_owned(), "iso".to_owned())
+    );
+}
+
+#[test]
+fn a_failed_build_is_named_and_leaves_no_image_to_save() {
+    let mut model = ImagesModel::default();
+    model.handle(ImagesMsg::Failed {
+        format: "iso".to_owned(),
+        host: "box".to_owned(),
+    });
+
+    assert!(model.failed());
+    assert_eq!(
+        (model.format(), model.host(), model.file()),
+        ("iso".to_owned(), "box".to_owned(), String::new())
     );
 }

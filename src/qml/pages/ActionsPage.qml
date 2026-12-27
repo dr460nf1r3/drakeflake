@@ -29,7 +29,8 @@ Kirigami.ScrollablePage {
     property string imageHost: ""
     readonly property string shownHost: page.imageHost.length > 0 ? page.imageHost : page.system.host
     readonly property var hostList: page.system.hosts.filter(host => host.kind === "nixos")
-    readonly property bool startable: Formats.startable(page.imagesModel.format)
+    readonly property string lastFormat: page.labels[page.imagesModel.format] || page.imagesModel.format
+    readonly property bool startable: Formats.startable(page.imagesModel.file)
 
     // Replaced only when they change: rebuilding mid-use destroys the buttons and Breeze logs "Value is null".
     property var shownRecommendations: []
@@ -222,7 +223,7 @@ Kirigami.ScrollablePage {
             wrapMode: Text.Wrap
             opacity: 0.75
             textFormat: Text.PlainText
-            text: qsTr("Build this system (%1) as an image: a live or installer ISO, a VM disk, an SD card image, a container or a cloud image. Building can take a while. Progress shows in the Console.").arg(page.shownHost)
+            text: qsTr("Build this system (%1) as an image: a live or installer ISO, or a disk for a VM or a cloud. Building can take a while. Progress shows in the Console.").arg(page.shownHost)
         }
 
         InlineMessage {
@@ -230,6 +231,14 @@ Kirigami.ScrollablePage {
             visible: page.canImage && page.imagesModel.error.length > 0
             type: Kirigami.MessageType.Warning
             text: Helpers.richText(page.imagesModel.error)
+        }
+
+        Controls.Label {
+            objectName: "noFormats"
+            Layout.fillWidth: true
+            visible: page.canImage && !page.imagesModel.loading && page.imagesModel.error.length === 0 && page.formats.length === 0
+            wrapMode: Text.Wrap
+            text: qsTr("No image of this system is known to start.")
         }
 
         RowLayout {
@@ -286,10 +295,28 @@ Kirigami.ScrollablePage {
         }
 
         InlineMessage {
+            objectName: "imageFailed"
+            Layout.fillWidth: true
+            visible: page.canImage && page.imagesModel.failed && !page.system.running
+            type: Kirigami.MessageType.Error
+            text: Helpers.richText(Helpers.fill(qsTr("The %1 image of %2 was not built. The Console says why."), page.lastFormat, page.imagesModel.host))
+
+            actions: [
+                Kirigami.Action {
+                    text: qsTr("Show Console")
+                    icon.name: "utilities-terminal"
+
+                    onTriggered: page.app.showSection("log")
+                }
+            ]
+        }
+
+        InlineMessage {
+            objectName: "imageReady"
             Layout.fillWidth: true
             visible: page.canImage && page.imagesModel.file.length > 0
             type: Kirigami.MessageType.Positive
-            text: Helpers.richText(qsTr("%1 image ready: %2").arg(page.labels[page.imagesModel.format] || page.imagesModel.format).arg(page.imagesModel.file))
+            text: Helpers.richText(Helpers.fill(qsTr("%1 image of %2 ready: %3"), page.lastFormat, page.imagesModel.host, page.imagesModel.file))
 
             actions: [
                 Kirigami.Action {

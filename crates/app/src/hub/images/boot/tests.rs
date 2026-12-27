@@ -1,15 +1,6 @@
 use super::*;
 
 #[test]
-fn efi_follows_the_format_not_the_path() {
-    assert!(is_efi_format("qemu-efi"));
-    assert!(is_efi_format("raw-efi"));
-    assert!(!is_efi_format("qemu"));
-    assert!(!is_efi_format("iso"));
-    assert!(!is_efi_format("legacy-efiboot"));
-}
-
-#[test]
 fn isos_boot_as_cd_and_disks_as_throwaway_snapshots() {
     let cases = [
         (

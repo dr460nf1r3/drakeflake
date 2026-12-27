@@ -72,7 +72,7 @@ pub use host_files::{HostFiles, host_files};
 pub use hosts::{
     Host, HostList, content_hash, fingerprint, fingerprint_from, list_hosts, list_nodes,
 };
-pub use image::{ImageBuild, image_build};
+pub use image::{ImageBuild, ImageFormats, image_build, image_formats};
 pub use import_check::{ModuleArgs, lists_file, module_arg_files, module_args};
 pub use index_key::{hosts_key, option_index_key};
 pub use local_host::{find_host, local_home_names, local_hostname};

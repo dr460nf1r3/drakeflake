@@ -32,7 +32,7 @@ every generation that is not the default at boot):
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Compare**    | List what differs from the running system (packages added, removed and changed, and the size). This uses `nvd` when it is installed, otherwise `nix store diff-closures`. The result is in the **Console**. |
 | **Test…**      | Run that generation until the next reboot. Asks first.                                                                                                                                                      |
-| **Boot…**      | Make it the default from the next boot on, until another generation takes its place. Asks first.                                                                                                             |
+| **Boot…**      | Make it the default from the next boot on, until another generation takes its place. Asks first.                                                                                                            |
 | **Switch To…** | Both: run it now and make it the default. A dialog shows the date, version and kernel first. With nh this runs `nh os rollback --to` that generation.                                                       |
 
 To go back to an earlier system:
@@ -394,51 +394,38 @@ input of your flake or a module was added here already.
 
 ### Create images
 
-You can build your system as an image: a live or installer ISO, a VM disk, an
-SD card image, a container or a cloud image.
+You can build your system as an image: a live or installer ISO, a disk for a VM or
+a disk for a cloud.
 
-The formats offered depend on the host's nixpkgs. The app asks the chosen
-host's NixOS for its built-in image builder (`system.build.images`) and lists
-what it has. That builder needs NixOS 25.05 or newer. On an older NixOS the
-section says "This NixOS has no image builder (system.build.images needs NixOS
-25.05 or newer)."
+The app asks the chosen host's NixOS for its built-in image builder
+(`system.build.images`). That builder needs NixOS 25.05 or newer. On an older
+NixOS the section says "This NixOS has no image builder (system.build.images
+needs NixOS 25.05 or newer)."
 
-The app shows each format as its name with the builder's name in brackets, for
-example "Live ISO (iso)". A format the app has no name for shows the builder's
-name alone.
+The list holds the formats of nixpkgs that were built and started until the
+login, on a host with systemd-boot and on one with GRUB. Formats that your own
+configuration adds to `image.modules` are listed too, with their name. If none
+is left, the section says so.
 
 The image leaves out what belongs to the disks of the host: its `fileSystems`,
 swap, LUKS devices and boot loader. Each format brings its own. Without this, an
 image would wait at the start for disks that are not there.
 
-| Format                     | Builder name         | What you get                                               |
-| -------------------------- | -------------------- | ---------------------------------------------------------- |
-| **Live ISO**               | `iso`                | A bootable live ISO.                                       |
-| **Installer ISO**          | `iso-installer`      | A bootable NixOS installer ISO.                            |
-| **QEMU disk**              | `qemu`               | A disk image for QEMU.                                     |
-| **QEMU disk (UEFI)**       | `qemu-efi`           | A QEMU disk image that boots with UEFI.                    |
-| **Raw disk**               | `raw`                | A raw disk image.                                          |
-| **Raw disk (UEFI)**        | `raw-efi`            | A raw disk image that boots with UEFI.                     |
-| **SD card**                | `sd-card`            | An SD card image, for example for single-board computers.  |
-| **VirtualBox**             | `virtualbox`         | A VirtualBox VM image.                                     |
-| **VMware**                 | `vmware`             | A VMware VM image.                                         |
-| **Hyper-V**                | `hyperv`             | A Hyper-V VM image.                                        |
-| **Proxmox VM**             | `proxmox`            | A Proxmox VM image.                                        |
-| **Proxmox container**      | `proxmox-lxc`        | A Proxmox LXC container.                                   |
-| **LXC container**          | `lxc`                | An LXC container.                                          |
-| **LXC container metadata** | `lxc-metadata`       | The metadata file that goes with an LXC container.         |
-| **KubeVirt VM**            | `kubevirt`           | A disk image for KubeVirt on Kubernetes.                   |
-| **kexec bundle**           | `kexec`              | A bundle that boots NixOS from a running Linux with kexec. |
-| **Oracle Cloud**           | `oci`                | An Oracle Cloud image.                                     |
-| **Amazon EC2**             | `amazon`             | An Amazon EC2 image.                                       |
-| **Azure**                  | `azure`              | A Microsoft Azure image.                                   |
-| **Google Compute Engine**  | `google-compute`     | A Google Compute Engine image.                             |
-| **DigitalOcean**           | `digital-ocean`      | A DigitalOcean image.                                      |
-| **Linode**                 | `linode`             | A Linode image.                                            |
-| **OpenStack**              | `openstack`          | An OpenStack image.                                        |
-| **OpenStack (ZFS)**        | `openstack-zfs`      | An OpenStack image with ZFS.                               |
-| **Apache CloudStack**      | `cloudstack`         | An Apache CloudStack image.                                |
-| **Vagrant (VirtualBox)**   | `vagrant-virtualbox` | A Vagrant box for VirtualBox.                              |
+| Format                | Builder name    | What you get                            |
+| --------------------- | --------------- | --------------------------------------- |
+| **Live ISO**          | `iso`           | A live ISO of your system.              |
+| **Installer ISO**     | `iso-installer` | A NixOS installer ISO.                  |
+| **QEMU disk**         | `qemu`          | A disk for QEMU.                        |
+| **QEMU disk (UEFI)**  | `qemu-efi`      | A disk for QEMU that starts with UEFI.  |
+| **Raw disk**          | `raw`           | A raw disk image.                       |
+| **Raw disk (UEFI)**   | `raw-efi`       | A raw disk image that starts with UEFI. |
+| **VMware**            | `vmware`        | A disk for a VMware VM.                 |
+| **Hyper-V**           | `hyperv`        | A disk for a Hyper-V VM.                |
+| **KubeVirt VM**       | `kubevirt`      | A disk for KubeVirt on Kubernetes.      |
+| **Oracle Cloud**      | `oci`           | A disk for Oracle Cloud.                |
+| **Amazon EC2**        | `amazon`        | A disk for Amazon EC2.                  |
+| **Azure**             | `azure`         | A disk for Microsoft Azure.             |
+| **Apache CloudStack** | `cloudstack`    | A disk for Apache CloudStack.           |
 
 Images are NixOS-only. The section is only shown for a NixOS host on a NixOS
 machine.
@@ -449,11 +436,14 @@ machine.
    to narrow a long list.
 2. Click **Build Image**. Building can take a long time. The progress is in the
    **Console**.
-3. When it is done, the page shows "… image ready: …" with:
+3. When it is done, the page shows "… image of … ready: …" with:
    - **Save As…**: copy the image somewhere,
    - **Show in Folder**: open the folder that holds it,
-   - **Start in VM**: boot it in QEMU (for ISO, QEMU and raw disk images). The
-     image itself is not changed.
+   - **Start in VM**: boot it in QEMU, with UEFI firmware when the image needs
+     it. The image itself is not changed. Compressed images do not have this
+     button.
+
+If the build fails, the page says so and leads to the **Console**.
 
 If QEMU stops in the first seconds, the **Console** shows its output and says
 why the image could not start.

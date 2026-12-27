@@ -34,9 +34,9 @@ impl fmt::Display for BootError {
     }
 }
 
-pub fn start_image(owner: &Arc<Hub>, file: PathBuf, format: String) {
+pub fn start_image(owner: &Arc<Hub>, file: PathBuf, efi: bool) {
     owner.spawn_background("image-start", move |hub, nix| {
-        match boot_image(hub.services(), nix, &file, &format) {
+        match boot_image(hub.services(), nix, &file, efi) {
             Ok(()) => log::info!("starting image {} in a VM", file.display()),
             Err(error) => {
                 log::error!("cannot start image {}: {error}", file.display());
@@ -46,14 +46,9 @@ pub fn start_image(owner: &Arc<Hub>, file: PathBuf, format: String) {
     });
 }
 
-fn boot_image(
-    services: Services<'_>,
-    nix: &Nix,
-    file: &Path,
-    format: &str,
-) -> Result<(), BootError> {
+fn boot_image(services: Services<'_>, nix: &Nix, file: &Path, efi: bool) -> Result<(), BootError> {
     let mut command = vm_command(&qemu(services, nix)?, file);
-    if is_efi_format(format) {
+    if efi {
         if let Some(firmware) = ovmf(services.session, nix) {
             command.extend([arg("-bios"), arg(firmware)]);
         } else {
@@ -110,10 +105,6 @@ fn ovmf(session: &Session, nix: &Nix) -> Option<PathBuf> {
         .into_iter()
         .flat_map(|path| [path.join("FV/OVMF.fd"), path.join("OVMF.fd")])
         .find(|path| path.is_file())
-}
-
-fn is_efi_format(format: &str) -> bool {
-    format == "efi" || format.ends_with("-efi")
 }
 
 fn vm_command(qemu: &Path, file: &Path) -> Vec<OsString> {

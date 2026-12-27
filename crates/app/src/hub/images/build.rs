@@ -12,6 +12,19 @@ use super::{image_target, is_format_name};
 
 impl Exclusive {
     fn build_image(&self, target: &Target, format: String) -> Outcome {
+        let outcome = self.build_format(target, &format);
+
+        if matches!(outcome, Outcome::Failed) {
+            self.mail().images.post(ImagesMsg::Failed {
+                format,
+                host: target.host.to_string(),
+            });
+        }
+
+        outcome
+    }
+
+    fn build_format(&self, target: &Target, format: &str) -> Outcome {
         let root = match drakeflake_fs::cache_dir() {
             Ok(root) => root,
             Err(error) => {
@@ -25,7 +38,7 @@ impl Exclusive {
             log::warn!("cannot create {}: {err}", dir.display());
         }
 
-        let link = dir.join(&format);
+        let link = dir.join(format);
         let Some(cwd) = target.local_dir().or_else(|| self.work_dir()) else {
             return Outcome::Failed;
         };
@@ -38,7 +51,7 @@ impl Exclusive {
                 .console()
                 .activity("image", format!("Evaluating the {format} image…"));
 
-            image_build(self.nix(), target, &format)
+            image_build(self.nix(), target, format)
         };
 
         let image = match evaluated {
@@ -70,7 +83,12 @@ impl Exclusive {
             "image size: {} bytes",
             std::fs::metadata(&file).map_or(0, |meta| meta.len())
         );
-        self.mail().images.post(ImagesMsg::Built { format, file });
+        self.mail().images.post(ImagesMsg::Built {
+            format: format.to_owned(),
+            host: target.host.to_string(),
+            file,
+            efi: image.efi,
+        });
         Outcome::Succeeded
     }
 }
