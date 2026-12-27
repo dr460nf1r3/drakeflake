@@ -115,7 +115,6 @@ GridLayout {
     }
 
     FieldLabel {
-        centered: true
         text: qsTr("Folder:")
     }
 
@@ -189,7 +188,6 @@ GridLayout {
 
     FieldLabel {
         visible: step.flakeLoaded && step.hostList.length > 0
-        centered: true
         text: qsTr("Name:")
     }
 
@@ -238,7 +236,6 @@ GridLayout {
 
     FieldLabel {
         visible: step.ready
-        centered: true
         text: qsTr("Folder:")
     }
 

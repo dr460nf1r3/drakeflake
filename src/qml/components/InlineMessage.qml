@@ -11,6 +11,19 @@ Kirigami.InlineMessage {
         message.showCloseButton = !message.showCloseButton;
     }
 
+    FontMetrics {
+        id: metrics
+
+        font: message.font
+    }
+
+    // Kirigami puts the icon below the first line when the buttons move under the text.
+    Binding {
+        target: message.contentItem.children[0].anchors
+        property: "topMargin"
+        value: Math.round((metrics.height - message.contentItem.children[0].height) / 2)
+    }
+
     Connections {
         function onAtBottomChanged(): void {
             Qt.callLater(message.measureAgain);

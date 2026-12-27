@@ -36,9 +36,6 @@ ColumnLayout {
         rowSpacing: Kirigami.Units.smallSpacing
 
         FieldLabel {
-            id: modeLabel
-
-            Layout.topMargin: Math.round((modeBox.implicitHeight - modeLabel.implicitHeight) / 2)
             text: qsTr("Enter as:")
         }
 
@@ -66,7 +63,6 @@ ColumnLayout {
         }
 
         FieldLabel {
-            Layout.topMargin: modeLabel.Layout.topMargin
             visible: priorityPicker.visible
             text: qsTr("Priority:")
         }

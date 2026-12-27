@@ -67,6 +67,8 @@ Item {
             verify(label.lineCount > 1);
             tryVerify(() => buttons.y >= label.y + label.height, 1000, "the buttons start at " + buttons.y + " beside " + label.height + " of text");
             verify(!message.showCloseButton);
+            const line = label.height / label.lineCount;
+            verify(Math.abs(parts[0].y + parts[0].height / 2 - (label.y + line / 2)) <= 1.5, "the icon is at " + parts[0].y);
         }
 
         name: "InlineMessage"

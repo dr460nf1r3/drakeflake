@@ -32,8 +32,6 @@ GridLayout {
     required property string hostState
     readonly property alias valueField: valueField
     readonly property bool expressionMode: editor.inputMode === "expression"
-    // Puts a label on the middle of the first line next to it.
-    readonly property real labelMargin: Math.round((modeBox.implicitHeight - modeLabel.implicitHeight) / 2)
 
     signal edited(string text)
     signal settingsEdited(string mode, string priority)
@@ -44,9 +42,6 @@ GridLayout {
     rowSpacing: Kirigami.Units.smallSpacing
 
     FieldLabel {
-        id: modeLabel
-
-        Layout.topMargin: editor.labelMargin
         text: qsTr("Enter as:")
     }
 
@@ -72,7 +67,6 @@ GridLayout {
     }
 
     FieldLabel {
-        Layout.topMargin: editor.labelMargin
         text: qsTr("Value:")
     }
 
@@ -157,7 +151,6 @@ GridLayout {
 
     FieldLabel {
         visible: editor.priorityInfo.choices.length > 0
-        Layout.topMargin: editor.labelMargin
         text: qsTr("Priority:")
         term: "priority"
     }
@@ -176,7 +169,6 @@ GridLayout {
 
     FieldLabel {
         visible: editor.hostScopeAllowed
-        Layout.topMargin: editor.labelMargin
         text: qsTr("Applies to:")
         term: "host"
     }

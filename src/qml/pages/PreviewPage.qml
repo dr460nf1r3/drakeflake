@@ -116,7 +116,6 @@ Kirigami.ScrollablePage {
             rowSpacing: Kirigami.Units.smallSpacing
 
             FieldLabel {
-                centered: true
                 text: qsTr("Apply:")
             }
 
