@@ -227,11 +227,7 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
     }
 
     hub.spawn_exclusive(action.operation(), move |run| {
-        let activate = |mode| {
-            let outcome = system.activate_generation(run, &generation, mode);
-            unapplied::post_selected(run);
-            outcome
-        };
+        let activate = |mode| activate(run, system, &generation, mode);
 
         match action {
             GenerationAction::Compare => run.compare_generation(&generation),
@@ -240,10 +236,18 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
             GenerationAction::Test => activate(Mode::Test),
             GenerationAction::Boot => activate(Mode::Boot),
             GenerationAction::Specialisation(name) => {
-                activate_specialisation(run, &generation, &name)
+                let outcome = activate_specialisation(run, &generation, &name);
+                unapplied::post_selected(run);
+                outcome
             }
         }
     })
+}
+
+fn activate(run: &Exclusive, system: System, generation: &Generation, mode: Mode) -> Outcome {
+    let outcome = system.activate_generation(run, generation, mode);
+    unapplied::post_selected(run);
+    outcome
 }
 
 fn refusal(generation: &Generation, action: &GenerationAction) -> Option<String> {

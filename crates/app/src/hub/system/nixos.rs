@@ -69,10 +69,11 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
 
     run.in_work_dir(|dir| {
         run.watching_units(request.mode, || {
+            run.console().log(announce);
+
             if request.mode == Mode::Guard {
-                activate_guarded(run, announce, &command, dir)
+                activate_guarded(run, &command, dir)
             } else {
-                run.console().log(announce);
                 run.stream_helper(&command, dir, None)
             }
         })
@@ -89,21 +90,17 @@ pub(super) const fn asks(elevation: Option<&Elevation>) -> &'static str {
     }
 }
 
-pub(super) fn activate_guarded(
-    run: &Exclusive,
-    announce: String,
-    command: &[OsString],
-    dir: &Path,
-) -> Outcome {
+pub(super) fn activate_guarded(run: &Exclusive, command: &[OsString], dir: &Path) -> Outcome {
     let hub = Arc::clone(run.hub());
     let tap = LineSink::new(move |line| {
         if line.contains(WAITING) {
+            // The helper reads only the letters, and ssh may have asked for a whole word before.
+            hub.operations().pty().expect(false, false);
             let wait = i64::try_from(WAIT.as_secs()).unwrap_or_default();
             hub.mail().system.post(SystemMsg::GuardWaits(now() + wait));
         }
     });
 
-    run.console().log(announce);
     run.stream_helper(command, dir, Some(tap))
 }
 

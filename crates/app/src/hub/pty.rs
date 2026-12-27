@@ -76,6 +76,13 @@ impl Watch {
             lines: None,
         }
     }
+
+    const fn tapped(lines: LineSink) -> Self {
+        Self {
+            visibility: Visibility::Shown,
+            lines: Some(lines),
+        }
+    }
 }
 
 struct Output<'a> {
@@ -118,16 +125,7 @@ impl Exclusive {
         workdir: &Path,
         lines: LineSink,
     ) -> Outcome {
-        let (exit, _) = self.run_pty(
-            program,
-            args,
-            workdir,
-            Watch {
-                visibility: Visibility::Shown,
-                lines: Some(lines),
-            },
-        );
-
+        let (exit, _) = self.run_pty(program, args, workdir, Watch::tapped(lines));
         self.report_exit(exit)
     }
 

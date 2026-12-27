@@ -14,7 +14,7 @@ impl Exclusive {
     fn build_image(&self, target: &Target, format: String) -> Outcome {
         let outcome = self.build_format(target, &format);
 
-        if matches!(outcome, Outcome::Failed) {
+        if outcome == Outcome::Failed {
             self.mail().images.post(ImagesMsg::Failed {
                 format,
                 host: target.host.to_string(),

@@ -269,9 +269,10 @@ fn darwin_rebuild_review_and_generations_only_switch() {
     );
 }
 
-/// Stands in for the helper: asks, and fails when the answer is not a yes.
+/// Stands in for the helper: asks, and fails when the answer is not a yes. ssh asked before it.
 fn guarded(answer: Answer) -> Outcome {
     let hub = Arc::new(Hub::default());
+    hub.operations().pty().expect(true, false);
     let script = format!(
         "echo '{WAITING}'; printf 'Keep it? [y/N] '; read reply; [ \"$reply\" = y ] || exit {}",
         exit::WENT_BACK
@@ -280,14 +281,8 @@ fn guarded(answer: Answer) -> Outcome {
     let command = ["sh", "-c", &script].map(arg);
 
     std::thread::scope(|scope| {
-        let run = scope.spawn(|| {
-            activate_guarded(
-                &Exclusive::detached(&hub),
-                "Activating…".to_owned(),
-                &command,
-                Path::new("/"),
-            )
-        });
+        let run =
+            scope.spawn(|| activate_guarded(&Exclusive::detached(&hub), &command, Path::new("/")));
 
         let deadline = Instant::now() + Duration::from_secs(20);
         while Instant::now() < deadline && !run.is_finished() {

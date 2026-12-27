@@ -7,11 +7,12 @@ use drakeflake_closure::{SYSTEM_PROFILE, generations_of, number, selected_in};
 use drakeflake_flake::SystemKind;
 
 use super::{
-    CURRENT_SYSTEM, Generation, GenerationAction, canonical, list_generations, system_version,
+    CURRENT_SYSTEM, Generation, GenerationAction, activate, canonical, list_generations,
+    system_version,
 };
 use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::system::System;
-use crate::hub::{Hub, HubError, Mode, find_program, unapplied};
+use crate::hub::{Hub, HubError, Mode, find_program};
 
 const NO_PROFILE: &str = "Home Manager has not set up this home yet.";
 
@@ -95,9 +96,7 @@ pub(super) fn act(hub: &Arc<Hub>, id: u32, action: &GenerationAction) -> Result<
             run.compare_home(&profile, &generation)
         }),
         GenerationAction::Switch => hub.spawn_exclusive(Operation::Generation, move |run| {
-            let outcome = System::Home.activate_generation(run, &generation, Mode::Switch);
-            unapplied::post_selected(run);
-            outcome
+            activate(run, System::Home, &generation, Mode::Switch)
         }),
         GenerationAction::Delete if generation.current => Err(HubError::invalid(format!(
             "Generation {id} is in use, so it stays."

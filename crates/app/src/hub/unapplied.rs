@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use super::operations::{Exclusive, Outcome};
 use super::preview::is_this_machine;
 use super::services::Services;
-use super::{CacheRoot, Mode, SystemMsg, generations, impact};
+use super::{CacheRoot, Mode, SystemMsg, generations, impact, state_file};
 
 const FILE: &str = "unapplied.json";
 
@@ -59,6 +59,9 @@ struct Entry {
     /// Set once a rebuild worked. The system then decides, not the attempt.
     #[serde(default)]
     built: Option<Built>,
+    /// The build of `applied`, while other settings are saved.
+    #[serde(default)]
+    replaced: Option<Built>,
 }
 
 impl Entry {
@@ -78,9 +81,16 @@ impl Entry {
             .map_or((before, false), |entry| (entry.applied.clone(), entry.own));
 
         let own = own || changes_own;
+        let built = kept
+            .as_ref()
+            .and_then(|entry| entry.built.clone().or_else(|| entry.replaced.clone()));
 
         if !own && applied == *now {
-            return kept.filter(|entry| entry.built.is_some());
+            return kept.filter(|_| built.is_some()).map(|entry| Self {
+                built,
+                replaced: None,
+                ..entry
+            });
         }
 
         Some(Self {
@@ -91,6 +101,7 @@ impl Entry {
             own,
             attempt: Attempt::None,
             built: None,
+            replaced: built,
         })
     }
 }
@@ -98,28 +109,12 @@ impl Entry {
 struct UnappliedFile(PathBuf);
 
 impl UnappliedFile {
-    #[cfg(not(test))]
-    fn for_hub(_caches: &CacheRoot) -> Option<Self> {
-        drakeflake_fs::state_dir()
-            .inspect_err(|error| log::warn!("no state dir for unapplied settings: {error}"))
-            .ok()
-            .map(|dir| Self(dir.join(FILE)))
-    }
-
-    #[cfg(test)]
     fn for_hub(caches: &CacheRoot) -> Option<Self> {
-        Some(Self(caches.path()?.join(FILE)))
+        state_file::locate(caches, FILE).map(Self)
     }
 
     fn read(&self) -> Vec<Entry> {
-        std::fs::read_to_string(&self.0)
-            .ok()
-            .and_then(|text| {
-                serde_json::from_str(&text)
-                    .inspect_err(|error| log::warn!("{} is ignored: {error}", self.0.display()))
-                    .ok()
-            })
-            .unwrap_or_default()
+        state_file::read(&self.0)
     }
 
     fn entry(&self, target: &Target) -> Option<Entry> {
@@ -144,16 +139,8 @@ impl UnappliedFile {
         entries.retain(|kept| !kept.is_of(target));
         entries.extend(entry);
 
-        if entries == before {
-            return;
-        }
-
-        let written = serde_json::to_string(&entries)
-            .map_err(std::io::Error::from)
-            .and_then(|text| drakeflake_fs::atomic_write(&self.0, &text));
-
-        if let Err(error) = written {
-            log::warn!("cannot remember what is not applied: {error}");
+        if entries != before {
+            state_file::write(&self.0, &entries);
         }
     }
 }
@@ -265,6 +252,7 @@ fn applied(run: &Exclusive, target: &Target, mode: Mode) -> Option<Entry> {
         own: false,
         attempt: Attempt::None,
         built: Some(built),
+        replaced: None,
     })
 }
 

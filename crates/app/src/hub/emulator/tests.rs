@@ -343,6 +343,17 @@ fn combining_marks_stay_with_their_character() {
 }
 
 #[test]
+fn a_line_after_the_dots_of_wget_shows_nothing_of_them() {
+    let mut screen = Emulator::new(80, 24);
+    screen.feed(b"    50K .......... ..........   2% 1.2M 57s\r\nerror: lost\r\n");
+
+    assert_eq!(
+        screen.rows().map(|row| row.text()).collect::<Vec<_>>(),
+        ["error: lost"]
+    );
+}
+
+#[test]
 fn the_dots_of_wget_take_one_line() {
     let mut screen = Emulator::new(80, 24);
     screen.feed(b"Saving to: STDOUT\r\n\r\n");

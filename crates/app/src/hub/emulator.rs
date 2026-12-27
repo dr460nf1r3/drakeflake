@@ -12,6 +12,7 @@ use alacritty_terminal::vte::ansi::Processor;
 pub use style::Span;
 pub use style::{Attrs, Colour, Row, Style};
 
+const ERASE_LINE: &[u8] = b"\x1b[K";
 /// More than the Console keeps, so a burst of output between two frames loses nothing that it would show.
 const HISTORY: usize = 10_000;
 
@@ -82,8 +83,13 @@ impl Emulator {
     pub fn feed(&mut self, bytes: &[u8]) {
         for line in bytes.split_inclusive(|byte| *byte == b'\n') {
             let text = line.strip_suffix(b"\n").unwrap_or(line);
+
+            if self.before_dots && !text.trim_ascii().is_empty() {
+                self.parser.advance(&mut self.term, ERASE_LINE);
+                self.before_dots = false;
+            }
+
             self.parser.advance(&mut self.term, text);
-            self.before_dots &= text.trim_ascii().is_empty();
 
             if text.len() < line.len() {
                 self.before_dots = !self.before_dots && self.is_on_dots();

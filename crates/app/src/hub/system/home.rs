@@ -11,7 +11,7 @@ use super::{REVIEW_NEEDS_NH, System};
 use crate::hub::argv::{arg, echo};
 use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::rebuild::Rebuild;
-use crate::hub::{ConsoleMsg, Hub, HubError, Mode, find_program};
+use crate::hub::{ConsoleMsg, Hub, HubError, Mode, find_program, unapplied};
 
 const BACKUP_EXTENSION: &str = "backup";
 const EXISTING: &str = "Existing file '";
@@ -162,12 +162,17 @@ pub fn retry_with_backups(hub: &Arc<Hub>) -> Result<(), HubError> {
 
     hub.spawn_exclusive(Operation::Rebuild, move |run| {
         if let Some(generation) = &attempt.generation {
-            return run.in_work_dir(|dir| activate(run, generation, Backups::Make, dir));
+            let outcome = run.in_work_dir(|dir| activate(run, generation, Backups::Make, dir));
+            unapplied::post_selected(run);
+            return outcome;
         }
 
-        run.rebuild_with(&target, Mode::Switch, |request| {
+        let outcome = run.rebuild_with(&target, Mode::Switch, |request| {
             rebuild(run, request, Backups::Make)
-        })
+        });
+
+        unapplied::ended(run, &target, Mode::Switch, outcome);
+        outcome
     })
 }
 

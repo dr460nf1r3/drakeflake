@@ -108,7 +108,7 @@ impl Pty {
         self.declined.load(Ordering::Relaxed)
     }
 
-    pub(super) fn expect(&self, whole_words: bool, ends_on_no: bool) {
+    pub(in crate::hub) fn expect(&self, whole_words: bool, ends_on_no: bool) {
         self.whole_words.store(whole_words, Ordering::Relaxed);
         self.ends_on_no.store(ends_on_no, Ordering::Relaxed);
     }

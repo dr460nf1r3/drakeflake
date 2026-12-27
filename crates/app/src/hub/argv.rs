@@ -17,7 +17,6 @@ pub(super) fn echo(program: &OsStr, args: &[OsString]) -> String {
     )
 }
 
-/// `word` as a shell takes it, without quotes where it needs none.
 fn quote_if_needed(word: &str) -> String {
     let is_plain = !word.is_empty()
         && !word.starts_with('#')

@@ -111,15 +111,12 @@ impl Exclusive {
             ));
         }
 
-        let args = clean_args(
-            CleanupRequest {
-                retention,
-                ..request
-            },
-            elevation_args,
-            confirm,
-        );
+        let request = CleanupRequest {
+            retention,
+            ..request
+        };
 
+        let args = clean_args(request, elevation_args, confirm);
         self.console().log(echo(OsStr::new("nh"), &args));
         self.in_work_dir(|dir| self.stream_pty(nh.as_os_str(), &args, dir))
     }

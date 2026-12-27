@@ -38,8 +38,12 @@ pub(super) fn definitions(
         .into_iter()
         .filter_map(|file| location(&Place { file, line: 0 }, flake_dir))
         .map(|found| {
-            let line = std::fs::read_to_string(&found.file)
-                .ok()
+            // A module can name any path, also a device that never ends.
+            let line = found
+                .file
+                .is_file()
+                .then(|| std::fs::read_to_string(&found.file).ok())
+                .flatten()
                 .and_then(|text| defined_at(&text, option))
                 .unwrap_or(found.line);
 

@@ -133,7 +133,10 @@ impl PendingFiles {
                     && head_text(context, dir, file).is_none()
             });
 
-        self.forget(&gone);
+        // git answers nothing after a cancel, which looks like a file that left it.
+        if !run.is_cancelled() {
+            self.forget(&gone);
+        }
 
         for file in known {
             if !file.path.starts_with(&root) || written.write.contains_key(&file.path) {

@@ -10,6 +10,7 @@ fn entry(target: &Target, attempt: Attempt, running: Option<PathBuf>) -> Entry {
         own: false,
         attempt,
         built: None,
+        replaced: None,
     }
 }
 
@@ -46,6 +47,24 @@ fn settings_that_are_back_as_applied_end_the_entry_unless_an_own_file_changed() 
     let own = save(None, &on, &on, true);
     let own = save(own, &on, &off, false);
     assert!(save(own, &off, &on, false).is_some());
+}
+
+#[test]
+fn a_build_that_waits_is_known_again_once_its_settings_are_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = local_target(dir.path());
+    let off = bool_state(&[("a.enable", "false")]);
+    let built = Entry {
+        built: serde_json::from_str(r#"{ "system": "/nix/store/new", "newest": 3 }"#).unwrap(),
+        ..entry(&target, Attempt::None, None)
+    };
+
+    let on = built.applied.clone();
+    let changed = Entry::after_save(Some(built.clone()), &target, on.clone(), &off, false).unwrap();
+    assert_eq!(changed.built, None);
+
+    let back = Entry::after_save(Some(changed), &target, off, &on, false).unwrap();
+    assert_eq!(back.built, built.built);
 }
 
 #[test]

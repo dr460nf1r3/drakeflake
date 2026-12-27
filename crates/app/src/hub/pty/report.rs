@@ -5,7 +5,7 @@ use std::process::ExitStatus;
 use drakeflake_exec::LineSink;
 use drakeflake_plan::exit;
 
-use super::{Exit, Visibility, Watch};
+use super::{Exit, Watch};
 use crate::hub::emulator::Emulator;
 use crate::hub::guided::GuidedMsg;
 use crate::hub::operations::{Exclusive, Outcome};
@@ -32,21 +32,21 @@ impl Exclusive {
             return Outcome::Failed;
         };
 
-        let watch = lines.map_or_else(Watch::quiet, |lines| Watch {
-            visibility: Visibility::Shown,
-            lines: Some(lines),
-        });
-
-        let quiet = watch.visibility == Visibility::Quiet;
+        let quiet = lines.is_none();
+        let watch = lines.map_or_else(Watch::quiet, Watch::tapped);
         let (exit, screen) = self.run_pty(program, args, workdir, watch);
-        let stop = helper_stop(exit).filter(|_| !self.is_cancelled());
 
-        if let Some(stop) = stop {
-            return self.stopped(stop);
-        }
+        if !self.is_cancelled() {
+            let stop = helper_stop(exit);
 
-        if quiet && !self.is_cancelled() && !exit.is_success() {
-            self.show_final(&screen);
+            // The code of a refusal is also the one of any other fault of run0, sudo and pkexec.
+            if quiet && !exit.is_success() && stop != Some(Stop::WentBack) {
+                self.show_final(&screen);
+            }
+
+            if let Some(stop) = stop {
+                return self.stopped(stop);
+            }
         }
 
         self.report_exit(exit)
@@ -54,7 +54,7 @@ impl Exclusive {
 
     pub(super) fn stopped(&self, stop: Stop) -> Outcome {
         self.console().log(match stop {
-            Stop::Declined => "You answered no, so nothing was changed.",
+            Stop::Declined => "You answered no, so it stopped there.",
             Stop::NoRights => "No administrator rights were given, so nothing was activated.",
             Stop::WentBack => "The new system was not kept. The previous one runs again.",
         });

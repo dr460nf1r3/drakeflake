@@ -48,8 +48,14 @@ where
 {
     let mut list = read(path);
     edit(&mut list);
+    write(path, &list);
+}
 
-    let written = serde_json::to_string(&list)
+pub fn write<T>(path: &Path, list: &[T])
+where
+    T: Serialize,
+{
+    let written = serde_json::to_string(list)
         .map_err(io::Error::from)
         .and_then(|text| drakeflake_fs::atomic_write(path, &text));
 
