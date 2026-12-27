@@ -6,6 +6,7 @@ import QtTest
 import org.kde.kirigami as Kirigami
 
 import "../src/qml/main"
+import "../src/qml/main/drawer.js" as Drawer
 
 Item {
     id: root
@@ -84,7 +85,7 @@ Item {
 
         function entry(window: var, section: string): var {
             const drawer = window.globalDrawer;
-            return drawer.rowOf(drawer.scroller.contentItem, drawer.leaf(section));
+            return Drawer.rowOf(drawer.scroller.contentItem, drawer.leaf(section));
         }
 
         function test_aClickedEntryDoesNotMoveTheList_data(): var {
@@ -160,6 +161,29 @@ Item {
             tryVerify(() => row.mapToItem(list, 0, 0).y + row.height <= list.height - fade.height + 1, 1000, "the chosen entry is under the fade");
             window.section = "overview";
             tryVerify(() => entry(window, "overview").mapToItem(list, 0, 0).y >= 0);
+        }
+
+        function test_theCurrentEntryStaysInViewWhenTheListGetsLower(): void {
+            const window = opened(900);
+            const list = window.globalDrawer.scroller;
+            const row = entry(window, "impermanence");
+            window.section = "impermanence";
+            const inView = () => {
+                const top = row.mapToItem(list, 0, 0).y;
+                return top >= 0 && top + row.height <= list.height + 1;
+            };
+            tryVerify(inView);
+            wait(50);
+            window.height = 600;
+            tryVerify(inView);
+        }
+
+        function test_theFocusFollowsASectionChosenElsewhere(): void {
+            const window = opened(900);
+            entry(window, "packages").children[0].forceActiveFocus(Qt.TabFocusReason);
+            verify(entry(window, "packages").children[0].activeFocus);
+            window.section = "changes";
+            tryVerify(() => entry(window, "changes").children[0].activeFocus);
         }
 
         function test_theCurrentEntryStaysMarkedWhenClickedAgain(): void {
@@ -248,9 +272,9 @@ Item {
         function test_aHeadingStartsAtTheIconsBelowIt(): void {
             const window = opened(600);
             const drawer = window.globalDrawer;
-            const heading = drawer.rowOf(drawer.scroller.contentItem, drawer.actions.find(action => action.expandible));
+            const heading = Drawer.rowOf(drawer.scroller.contentItem, drawer.actions.find(action => action.expandible));
             const label = item => item.text === "Maintain" && item.visible ? item : Array.from(item.children).map(label).find(found => found) ?? null;
-            const icon = drawer.iconsIn(entry(window, "actions")).find(found => found.visible);
+            const icon = Drawer.iconsIn(entry(window, "actions")).find(found => found.visible);
             const x = item => item.mapToItem(null, 0, 0).x;
 
             tryVerify(() => Math.abs(x(label(heading)) - x(icon)) <= 1, 2000, "the heading starts at " + x(label(heading)) + ", the icons at " + x(icon));

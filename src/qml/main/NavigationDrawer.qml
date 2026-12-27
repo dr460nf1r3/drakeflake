@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "drawer.js" as Drawer
 import "helpers.js" as Helpers
 import "sections.js" as Sections
 
@@ -28,6 +29,7 @@ Kirigami.GlobalDrawer {
     readonly property bool wholeSystem: drawer.system?.capabilities.whole_system !== false
     readonly property Flickable scroller: ((drawer.contentItem as Kirigami.HeaderFooterLayout)?.contentItem as Controls.ScrollView)?.contentItem as Flickable
     property real settledY: 0
+    property real settledHeight: 0
     property bool switching: false
     // The entry that shows no tooltip until the pointer leaves it.
     property Controls.ItemDelegate hushed: null
@@ -43,39 +45,12 @@ Kirigami.GlobalDrawer {
     }
 
     function leaf(section: string): var {
-        for (const action of drawer.actions) {
-            if (action.section === section)
-                return action;
-        }
-
-        return null;
-    }
-
-    function rowOf(item: Item, action: var): Item {
-        // qmllint disable missing-property
-        if (item["tAction"] === action)
-            // qmllint enable missing-property
-            return item;
-
-        for (const child of item.children) {
-            const found = drawer.rowOf(child, action);
-            if (found !== null)
-                return found;
-        }
-
-        return null;
-    }
-
-    function iconsIn(item: Item): var {
-        if (item instanceof Kirigami.Icon)
-            return [item];
-
-        return Array.from(item.children).reduce((found, child) => found.concat(drawer.iconsIn(child)), []);
+        return Array.from(drawer.actions).find(action => action.section === section) ?? null;
     }
 
     // The tooltip of a clicked entry would cover the page that the click opened.
     function hush(action: var): void {
-        const entry = drawer.rowOf(drawer.scroller.contentItem, action)?.children[0] as Controls.ItemDelegate;
+        const entry = Drawer.rowOf(drawer.scroller.contentItem, action)?.children[0] as Controls.ItemDelegate;
 
         if (!entry?.hovered)
             return;
@@ -89,8 +64,8 @@ Kirigami.GlobalDrawer {
         for (const action of drawer.actions) {
             if (!action.expandible)
                 continue;
-            const [entry, heading] = drawer.rowOf(drawer.scroller.contentItem, action).children;
-            for (const icon of drawer.iconsIn(heading)) {
+            const [entry, heading] = Drawer.rowOf(drawer.scroller.contentItem, action).children;
+            for (const icon of Drawer.iconsIn(heading)) {
                 icon.visible = false;
                 icon.parent.parent.leftPadding = entry.leftPadding;
             }
@@ -112,6 +87,27 @@ Kirigami.GlobalDrawer {
             drawer.settledY = drawer.scroller.contentY;
     }
 
+    // A question above the window makes the list lower.
+    function followHeight(): void {
+        const row = Drawer.rowOf(drawer.scroller.contentItem, drawer.leaf(Sections.sidebarEntry(drawer.section)));
+        const top = row?.mapToItem(drawer.scroller.contentItem, 0, 0).y ?? 0;
+        const seen = row !== null && top >= drawer.settledY && top + row.height <= drawer.settledY + drawer.settledHeight;
+
+        drawer.settledHeight = drawer.scroller.height;
+
+        if (seen)
+            drawer.restorePosition();
+    }
+
+    // Breeze marks an entry that gets the focus back from a dialog, next to the current one.
+    function moveFocus(row: Item): void {
+        const entry = row?.children[0] as Controls.ItemDelegate;
+        const focused = drawer.scroller.Window.activeFocusItem as Controls.ItemDelegate;
+
+        if (entry && focused && focused !== entry && Drawer.actionOf(focused) !== undefined)
+            entry.forceActiveFocus(Qt.MouseFocusReason);
+    }
+
     function restorePosition(): void {
         drawer.switching = false;
 
@@ -119,7 +115,7 @@ Kirigami.GlobalDrawer {
         if (drawer.scroller.height === 0)
             return;
 
-        const row = drawer.rowOf(drawer.scroller.contentItem, drawer.leaf(Sections.sidebarEntry(drawer.section)));
+        const row = Drawer.rowOf(drawer.scroller.contentItem, drawer.leaf(Sections.sidebarEntry(drawer.section)));
         const top = row === null ? drawer.settledY : row.mapToItem(drawer.scroller.contentItem, 0, 0).y;
         const end = Math.max(0, drawer.scroller.contentHeight - drawer.scroller.height);
         const needed = row === null ? 0 : top + row.height - drawer.scroller.height;
@@ -128,6 +124,7 @@ Kirigami.GlobalDrawer {
         const clicked = (row?.children[0] as Controls.ItemDelegate)?.hovered === true;
         const bottom = clicked ? needed : Math.min(end, needed + drawer.fade.height);
 
+        drawer.moveFocus(row);
         drawer.scroller.contentY = Math.min(top, Math.max(bottom, drawer.settledY));
         drawer.settledY = drawer.scroller.contentY;
     }
@@ -242,7 +239,7 @@ Kirigami.GlobalDrawer {
         }
         drawer.actions = built;
         Qt.callLater(drawer.alignHeadings);
-        Qt.callLater(() => changeBadge.createObject(drawer.rowOf(drawer.scroller.contentItem, drawer.leaf("changes")).children.find(item => item.checked !== undefined)));
+        Qt.callLater(() => changeBadge.createObject(Drawer.rowOf(drawer.scroller.contentItem, drawer.leaf("changes")).children.find(item => item.checked !== undefined)));
         drawer.fade = moreBelow.createObject(drawer.scroller.parent, {
             list: drawer.scroller
         });
@@ -259,6 +256,10 @@ Kirigami.GlobalDrawer {
                 drawer.scroller.contentY = drawer.settledY;
             else
                 Qt.callLater(drawer.rememberPosition);
+        }
+
+        function onHeightChanged(): void {
+            Qt.callLater(drawer.followHeight);
         }
 
         target: drawer.scroller
