@@ -38,7 +38,11 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            note(&error.to_string());
+            // The guard has said why, and the unit and its caller both end here.
+            if !matches!(error, HelperError::WentBack) {
+                note(&error.to_string());
+            }
+
             ExitCode::from(error.exit_code())
         }
     }
