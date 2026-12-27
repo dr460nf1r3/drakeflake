@@ -90,6 +90,12 @@ fn machine() -> Keepers {
     ])
 }
 
+fn nh(spared: &[&str]) -> Reach {
+    Reach::Nh {
+        spared: spared.iter().map(|target| (*target).to_owned()).collect(),
+    }
+}
+
 fn cleanup(reach: Reach, shells: DevShells) -> Cleanup {
     Cleanup {
         reach,
@@ -115,7 +121,7 @@ fn paths(preview: &Preview<'_>) -> Vec<String> {
 #[test]
 fn a_cleanup_with_nh_takes_old_generations_shells_and_results() {
     let machine = machine();
-    let preview = machine.preview(&cleanup(Reach::Nh, DevShells::Clean));
+    let preview = machine.preview(&cleanup(nh(&[]), DevShells::Clean));
 
     assert_eq!(
         paths(&preview),
@@ -135,9 +141,19 @@ fn a_cleanup_with_nh_takes_old_generations_shells_and_results() {
 }
 
 #[test]
+fn a_cleanup_with_nh_keeps_the_generations_up_to_the_booted_one() {
+    let machine = machine();
+    let preview = machine.preview(&cleanup(nh(&["/nix/store/20-booted"]), DevShells::Clean));
+
+    assert_eq!(preview.keep, 2);
+    assert!(!paths(&preview).contains(&"/profiles/system-2-link".to_owned()));
+    assert!(paths(&preview).contains(&"/profiles/system-1-link".to_owned()));
+}
+
+#[test]
 fn kept_dev_shells_stay_and_results_go() {
     let machine = machine();
-    let preview = machine.preview(&cleanup(Reach::Nh, DevShells::Keep));
+    let preview = machine.preview(&cleanup(nh(&[]), DevShells::Keep));
 
     assert!(!paths(&preview).contains(&"/work/old/.direnv/a".to_owned()));
     assert_eq!(preview.freed, 4111);
@@ -170,7 +186,7 @@ fn a_kept_path_is_not_announced_as_going() {
         ),
     ]);
 
-    let preview = machine.preview(&cleanup(Reach::Nh, DevShells::Clean));
+    let preview = machine.preview(&cleanup(nh(&[]), DevShells::Clean));
 
     assert_eq!(paths(&preview), Vec::<String>::new());
     assert_eq!(preview.freed, 1);

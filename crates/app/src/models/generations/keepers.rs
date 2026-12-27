@@ -26,7 +26,7 @@ impl Kept {
                 self.value = json!({
                     "rows": rows(&keepers),
                     "unused": keepers.unused(),
-                    "nh": reach == Reach::Nh,
+                    "nh": matches!(reach, Reach::Nh { spared: _ }),
                     "error": "",
                 });
                 self.found = Some((keepers, reach));
@@ -113,7 +113,7 @@ impl Kept {
             })
             .collect();
 
-        json!({ "parts": parts, "freed": preview.freed })
+        json!({ "parts": parts, "freed": preview.freed, "keep": preview.keep })
     }
 }
 

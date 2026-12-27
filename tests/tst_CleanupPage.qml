@@ -26,6 +26,7 @@ Item {
         })
         property bool keepers_loading: false
         property var calls: []
+        property var previewed: null
 
         function load_cleanup_info(): void {
             fakeGenerations.calls.push("info");
@@ -36,7 +37,7 @@ Item {
         }
 
         function cleanup_preview(keep: int, days: int, shells: bool): var {
-            return fakeGenerations.like("cleanup_preview", null);
+            return fakeGenerations.like("cleanup_preview", fakeGenerations.previewed);
         }
 
         function remove_tried(): void {
@@ -44,7 +45,7 @@ Item {
         }
 
         of: "GenerationsModel"
-        helpers: ["calls"]
+        helpers: ["calls", "previewed"]
     }
 
     FakeApp {
@@ -86,6 +87,35 @@ Item {
             verify(page !== null);
             fakeGenerations.calls = [];
             fakeApp.systemModel.cleanups = [];
+        }
+
+        function test_theDialogSaysWhenMoreGenerationsStay_data(): var {
+            return [
+                {
+                    tag: "the booted one is old",
+                    keep: 12,
+                    said: true
+                },
+                {
+                    tag: "as asked for",
+                    keep: 5,
+                    said: false
+                }
+            ];
+        }
+
+        function test_theDialogSaysWhenMoreGenerationsStay(data: var): void {
+            fakeGenerations.previewed = {
+                parts: [],
+                freed: 0,
+                keep: data.keep
+            };
+            fakeGenerations.keepersChanged();
+            page.previewSheet.open();
+            tryCompare(page.previewSheet, "opened", true);
+            const message = findChild(page.previewSheet.contentItem, "cleanupKeepsMore");
+            compare(message.visible, data.said);
+            verify(!data.said || message.text.includes("12 generations"));
         }
 
         function test_nothingRunsBeforeTheDialogIsConfirmed_data(): var {

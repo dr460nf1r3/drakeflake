@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "../../main/helpers.js" as Helpers
 import "keepers.js" as Keepers
 
@@ -13,6 +14,7 @@ Kirigami.Dialog {
 
     required property var preview
     required property bool nh
+    required property int keep
     property bool reading: false
     property bool busy: false
     readonly property var parts: sheet.preview?.parts ?? []
@@ -61,6 +63,13 @@ Kirigami.Dialog {
                     return Keepers.summary(sheet.preview, Helpers.size(sheet.preview.freed));
                 return sheet.reading ? qsTr("Reading the store…") : qsTr("The store could not be read, so what goes is not known.");
             }
+        }
+
+        InlineMessage {
+            objectName: "cleanupKeepsMore"
+            Layout.fillWidth: true
+            visible: (sheet.preview?.keep ?? 0) > Math.max(1, sheet.keep)
+            text: qsTr("The newest %1 generations stay, because the running or the booted one is among them. Restart into a newer one to remove more.").arg(sheet.preview?.keep ?? 0)
         }
 
         Repeater {

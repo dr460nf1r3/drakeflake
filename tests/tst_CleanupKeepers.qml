@@ -186,6 +186,7 @@ TestCase {
         id: sheetComponent
 
         PreviewSheet {
+            keep: 5
             nh: false
         }
     }

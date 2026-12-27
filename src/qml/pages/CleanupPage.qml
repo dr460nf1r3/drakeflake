@@ -65,6 +65,7 @@ Kirigami.ScrollablePage {
         id: previewSheet
 
         preview: page.preview
+        keep: keepBox.value
         nh: page.generationsModel.keepers?.nh ?? false
         reading: page.generationsModel.keepers_loading
         busy: page.system.running

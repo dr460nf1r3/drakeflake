@@ -12,6 +12,7 @@
     "cleanup_preview": [
       {
         "freed": 580,
+        "keep": 1,
         "parts": [
           {
             "count": 1,

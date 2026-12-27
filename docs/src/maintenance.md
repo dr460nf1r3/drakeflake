@@ -108,8 +108,7 @@ An undo needs a record of the save, which has some limits:
   gives a system that never ran before. Try it with **Test Build** first.
 
 > **Warning:** Click **Keep Using** before you run a [cleanup](#cleanup). A cleanup
-> with nh keeps the default generation and the newest ones, so it can delete the
-> generation that runs.
+> spares the generation that runs, but only until the next restart.
 
 This is offered on NixOS, when the selected host is this machine. A Mac and
 Home Manager on its own have no boot menu for generations.
@@ -198,6 +197,10 @@ system generations you have (**Generations:**).
 This runs `nh clean all`. It removes older generations of every profile, `result`
 links of `nix build` and dev shells, then everything in the store that nothing
 uses any more. Old boot menu entries disappear with the next rebuild.
+
+The running generation and the booted one always stay. nh can only keep the
+newest ones, so if one of the two is older than your numbers, every generation
+from it on stays too. The dialog says how many that are.
 
 The previewed size is an upper limit. Files that a deduplicated store shares
 with a path that stays do not free any space.

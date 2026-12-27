@@ -39,6 +39,32 @@ fn the_newest_and_the_recent_generations_stay() {
 }
 
 #[test]
+fn nh_keeps_enough_to_spare_the_generation_in_use() {
+    let links = links(&[(9, Some(1)), (7, Some(10)), (4, Some(20)), (2, Some(30))]);
+
+    let kept = |keep, days, spared: &[&str]| {
+        let spared: Vec<_> = spared.iter().map(|name| (*name).to_owned()).collect();
+
+        Retention { keep, days }
+            .sparing(Path::new("/profiles/system"), &links, &spared, NOW)
+            .keep
+    };
+
+    assert_eq!(kept(1, 7, &["/nix/store/4-system"]), 3);
+    assert_eq!(
+        kept(1, 7, &["/nix/store/7-system", "/nix/store/2-system"]),
+        4
+    );
+    assert_eq!(kept(3, 7, &["/nix/store/4-system"]), 3);
+    assert_eq!(
+        kept(1, 25, &["/nix/store/4-system"]),
+        1,
+        "it is recent enough"
+    );
+    assert_eq!(kept(2, 7, &["/nix/store/other"]), 2);
+}
+
+#[test]
 fn a_generation_without_a_date_stays() {
     assert_eq!(doomed(&links(&[(1, None), (2, Some(1))]), 1, 0), []);
 }

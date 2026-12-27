@@ -319,7 +319,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.active
             wrapMode: Text.Wrap
-            text: qsTr("Keep generation %1 before a cleanup. A cleanup with nh keeps the default generation and the newest ones, so it can delete the one that runs.").arg(page.generation)
+            text: qsTr("Keep generation %1 before a cleanup. A cleanup spares the generation that runs only until the next restart.").arg(page.generation)
         }
 
         LabelButton {

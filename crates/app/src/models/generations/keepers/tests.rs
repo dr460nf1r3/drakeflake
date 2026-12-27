@@ -59,7 +59,9 @@ fn read(roots: &str) -> Kept {
     };
 
     let mut kept = Kept::default();
-    let found = Keepers::read(&exec, &places, None).map(|keepers| (keepers, Reach::Nh));
+    let found = Keepers::read(&exec, &places, None)
+        .map(|keepers| (keepers, Reach::Nh { spared: Vec::new() }));
+
     arrive(&mut kept, found);
     kept
 }

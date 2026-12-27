@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use drakeflake_closure::{DevShells, Reach, Retention, SYSTEM_PROFILE};
+use drakeflake_closure::{DevShells, Reach, Retention, SYSTEM_PROFILE, generations_of};
 use drakeflake_flake::SystemKind;
 pub(super) use fallback::delete_command;
 use serde::ser::SerializeStruct as _;
@@ -98,7 +98,28 @@ impl Exclusive {
             features: probe_nh(self.nix().context(), &nh, &["clean", "all", "--help"]),
         };
 
-        let args = clean_args(request, elevation_args, confirm);
+        let system = Path::new(SYSTEM_PROFILE);
+        let retention =
+            request
+                .retention
+                .sparing(system, &generations_of(system), &in_use(system), now());
+
+        if retention != request.retention {
+            self.console().log(format!(
+                "The newest {} generations stay, so that the running and the booted one do.",
+                retention.keep
+            ));
+        }
+
+        let args = clean_args(
+            CleanupRequest {
+                retention,
+                ..request
+            },
+            elevation_args,
+            confirm,
+        );
+
         self.console().log(echo(OsStr::new("nh"), &args));
         self.in_work_dir(|dir| self.stream_pty(nh.as_os_str(), &args, dir))
     }
@@ -128,22 +149,27 @@ pub(super) fn reach(kind: SystemKind) -> Reach {
         return own_reach();
     }
 
-    if find_program("nh").is_some() {
-        return Reach::Nh;
-    }
-
     let system = Path::new(SYSTEM_PROFILE);
+    let spared = in_use(system);
+
+    if find_program("nh").is_some() {
+        return Reach::Nh { spared };
+    }
 
     Reach::Profiles {
         profiles: core::iter::once(system.to_owned())
             .chain(own_profiles())
             .collect(),
-        spared: generations::list_generations(system)
-            .into_iter()
-            .filter(|generation| generation.running || generation.booted)
-            .map(|generation| generation.path.to_string_lossy().into_owned())
-            .collect(),
+        spared,
     }
+}
+
+fn in_use(system: &Path) -> Vec<String> {
+    generations::list_generations(system)
+        .into_iter()
+        .filter(|generation| generation.running || generation.booted)
+        .map(|generation| generation.path.to_string_lossy().into_owned())
+        .collect()
 }
 
 fn own_reach() -> Reach {

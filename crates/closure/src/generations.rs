@@ -39,6 +39,32 @@ impl Retention {
             })
             .collect()
     }
+
+    /// Keeps enough of the newest generations that none of `spared` goes, for nh, which cannot
+    /// leave out a single one.
+    #[must_use = "returns the changed numbers"]
+    pub fn sparing(self, profile: &Path, links: &[Link], spared: &[String], now: u64) -> Self {
+        let oldest = self
+            .doomed(profile, links, now)
+            .into_iter()
+            .filter(|link| spared.contains(&link.target))
+            .filter_map(number)
+            .min();
+
+        let Some(oldest) = oldest else {
+            return self;
+        };
+
+        let reaching = links
+            .iter()
+            .filter(|link| number(link) >= Some(oldest))
+            .count();
+
+        Self {
+            keep: u32::try_from(reaching).unwrap_or(u32::MAX),
+            ..self
+        }
+    }
 }
 
 #[must_use = "only reads the name"]

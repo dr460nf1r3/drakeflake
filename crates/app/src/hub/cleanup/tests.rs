@@ -160,7 +160,10 @@ fn the_fallback_cleans_every_own_profile_and_spares_a_system_in_use() {
             (dir.path().join("home-manager"), vec![1]),
         ]
     );
-    assert_eq!(fallback::doomed(&Reach::Nh, retention, tomorrow), vec![]);
+    assert_eq!(
+        fallback::doomed(&Reach::Nh { spared: Vec::new() }, retention, tomorrow),
+        vec![]
+    );
 }
 
 #[test]

@@ -202,6 +202,7 @@ function steps(test) {
                 test.check(count("shell") === (nh ? 1 : 0), "only the old dev shell goes with nh, got " + count("shell"));
                 test.check(count("result") === (nh ? 1 : 0), "only the old build result goes with nh, got " + count("result"));
                 test.check(summary.text.indexOf("up to") > 0, "no preview is shown: " + summary.text);
+                test.check(page.preview.keep >= 5, "only " + page.preview.keep + " generations stay");
                 test.findChild(page, "cleanupKeepShells").checked = true;
                 test.check(count("shell") === 0, "a dev shell to keep would go");
                 test.check(nh ? page.preview.freed < all : page.preview.freed === all, "keeping the shells frees " + page.preview.freed + " of " + all);

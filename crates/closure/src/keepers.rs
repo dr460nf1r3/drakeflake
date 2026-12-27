@@ -27,7 +27,7 @@ pub struct Keeper {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Reach {
     /// nh: generations of every profile and, unless they are spared, dev shells and build results.
-    Nh,
+    Nh { spared: Vec<String> },
     /// Without nh only the generations of these profiles go, and never one that is in use.
     Profiles {
         profiles: Vec<PathBuf>,
@@ -59,6 +59,8 @@ pub struct Keepers {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Preview<'a> {
+    /// How many of the newest generations stay, which can be more than asked for.
+    pub keep: u32,
     pub parts: Vec<(&'a Holder, Vec<&'a Link>)>,
     /// With what nothing uses already.
     pub freed: u64,
@@ -132,6 +134,8 @@ impl Keepers {
 
     #[must_use = "only calculates, nothing is removed"]
     pub fn preview(&self, cleanup: &Cleanup) -> Preview<'_> {
+        let cleanup = &self.sparing(cleanup);
+
         // The program may drop the link itself, but what it points at stays.
         let pinned: HashSet<&str> = self
             .list
@@ -165,7 +169,37 @@ impl Keepers {
             .map(|link| link.target.as_str());
 
         let freed = self.store.unused(staying);
-        Preview { parts, freed }
+
+        Preview {
+            keep: cleanup.retention.keep,
+            parts,
+            freed,
+        }
+    }
+
+    fn sparing(&self, cleanup: &Cleanup) -> Cleanup {
+        let mut cleanup = cleanup.clone();
+
+        if let Reach::Nh { spared } = &cleanup.reach {
+            cleanup.retention = self
+                .list
+                .iter()
+                .fold(cleanup.retention, |retention, keeper| {
+                    match &keeper.holder {
+                        Holder::Profile(profile) => {
+                            retention.sparing(profile, &keeper.links, spared, cleanup.now)
+                        }
+                        Holder::DevShell(_)
+                        | Holder::Result(_)
+                        | Holder::Pin(_)
+                        | Holder::Tried
+                        | Holder::Other(_)
+                        | Holder::Running => retention,
+                    }
+                });
+        }
+
+        cleanup
     }
 }
 
@@ -189,7 +223,9 @@ fn going<'a>(keeper: &'a Keeper, cleanup: &Cleanup) -> Vec<&'a Link> {
     };
 
     match (&keeper.holder, reach) {
-        (Holder::Profile(profile), Reach::Nh) => retention.doomed(profile, &keeper.links, now),
+        (Holder::Profile(profile), Reach::Nh { spared: _ }) => {
+            retention.doomed(profile, &keeper.links, now)
+        }
         (Holder::Profile(profile), Reach::Profiles { profiles, spared })
             if profiles.contains(profile) =>
         {
@@ -197,8 +233,8 @@ fn going<'a>(keeper: &'a Keeper, cleanup: &Cleanup) -> Vec<&'a Link> {
             going.retain(|link| !spared.contains(&link.target));
             going
         }
-        (Holder::DevShell(_), Reach::Nh) if shells == DevShells::Clean => old(),
-        (Holder::Result(_), Reach::Nh) => old(),
+        (Holder::DevShell(_), Reach::Nh { spared: _ }) if shells == DevShells::Clean => old(),
+        (Holder::Result(_), Reach::Nh { spared: _ }) => old(),
         (
             Holder::Profile(_)
             | Holder::DevShell(_)
@@ -207,7 +243,7 @@ fn going<'a>(keeper: &'a Keeper, cleanup: &Cleanup) -> Vec<&'a Link> {
             | Holder::Tried
             | Holder::Other(_)
             | Holder::Running,
-            Reach::Nh
+            Reach::Nh { spared: _ }
             | Reach::Profiles {
                 profiles: _,
                 spared: _,
