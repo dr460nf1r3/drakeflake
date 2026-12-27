@@ -205,7 +205,7 @@ cp "$repo/tests/fixtures/checkup/deadnix" "$repo/tests/fixtures/checkup/statix" 
 cp "$repo/tests/fixtures/sops/new.yaml" "$dir/bin/sops-new.yaml"
 chmod +x "$dir/bin/nix" "$dir/bin/nix-store" "$dir/bin/curl" "$dir/bin/gh" "$dir/bin/vulnix" "$dir/bin/sops" "$dir/bin/deadnix" "$dir/bin/statix"
 # The fixtures can come from the store, which is read-only.
-chmod -R u+w "$dir/bin"
+chmod -R u+w "$dir"
 export PATH="$dir/bin:$PATH"
 if [ -n "${SELFTEST_OFFLINE:-}" ]; then
 	offline_shim() {
