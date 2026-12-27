@@ -164,6 +164,13 @@ fn same_content(stored: &Path, local: &Path) -> bool {
 }
 
 pub(super) fn find_line(text: &str, option: &str) -> usize {
+    defined_at(text, option).unwrap_or_else(|| {
+        log::debug!("{option}: no literal definition in the file");
+        1
+    })
+}
+
+pub(super) fn defined_at(text: &str, option: &str) -> Option<usize> {
     let relative = option
         .strip_prefix(HOME_PREFIX)
         .and_then(|rest| rest.split_once('.'))
@@ -176,13 +183,7 @@ pub(super) fn find_line(text: &str, option: &str) -> usize {
                 .first()
                 .copied()
         })
-        .map_or_else(
-            || {
-                log::debug!("{option}: no literal definition in the file");
-                1
-            },
-            |site| site.line,
-        )
+        .map(|site| site.line)
 }
 
 fn clamp_line(line: i32) -> usize {

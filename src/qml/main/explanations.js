@@ -5,6 +5,9 @@
 const ARGUMENTS = ["pkgs", "lib", "config"];
 
 function place(location) {
+    if (location.line === 0)
+        return location.display;
+
     return Helpers.fill(qsTr("%1, line %2"), location.display, location.line);
 }
 

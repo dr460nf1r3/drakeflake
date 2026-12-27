@@ -65,10 +65,24 @@ fn a_definition_has_the_line_of_the_option() {
     )
     .unwrap();
 
-    let files = vec!["/nix/store/a-source/own.nix".to_owned()];
-    let found = definitions("networking.hostName", files, Some(dir.path()));
+    let elsewhere = tempfile::tempdir().unwrap();
+    let module = elsewhere.path().join("module.nix");
+    fs::write(
+        &module,
+        "{\n  config = {\n    networking.hostName = \"b\";\n  };\n}\n",
+    )
+    .unwrap();
 
-    assert_eq!(found[0].line, 2);
+    let files = vec![
+        "/nix/store/a-source/own.nix".to_owned(),
+        module.to_string_lossy().into_owned(),
+        "/nix/store/gone/other.nix".to_owned(),
+    ];
+
+    let found = definitions("networking.hostName", files, Some(dir.path()));
+    let lines: Vec<usize> = found.iter().map(|place| place.line).collect();
+
+    assert_eq!(lines, [2, 3, 0], "a file that is gone has no line");
 }
 
 #[test]

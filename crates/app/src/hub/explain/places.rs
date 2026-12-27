@@ -3,7 +3,7 @@ use std::path::{Component, Path, PathBuf};
 use drakeflake_explain::Place;
 
 use super::Surroundings;
-use crate::hub::editor::{Location, find_line, local_copy};
+use crate::hub::editor::{Location, defined_at, local_copy};
 
 /// A place that is in no file, such as `«string»`, has no location.
 pub(super) fn location(place: &Place, flake_dir: Option<&Path>) -> Option<Location> {
@@ -27,7 +27,8 @@ pub(super) fn location(place: &Place, flake_dir: Option<&Path>) -> Option<Locati
     })
 }
 
-/// Nix names only the files of a definition. The line is that of the first one in the file.
+/// Nix names only the files of a definition. The line is that of the first one in the file, and 0
+/// when it is not found.
 pub(super) fn definitions(
     option: &str,
     files: Vec<String>,
@@ -35,14 +36,12 @@ pub(super) fn definitions(
 ) -> Vec<Location> {
     files
         .into_iter()
-        .filter_map(|file| location(&Place { file, line: 1 }, flake_dir))
+        .filter_map(|file| location(&Place { file, line: 0 }, flake_dir))
         .map(|found| {
-            let line = if found.local {
-                std::fs::read_to_string(&found.file)
-                    .map_or(found.line, |text| find_line(&text, option))
-            } else {
-                found.line
-            };
+            let line = std::fs::read_to_string(&found.file)
+                .ok()
+                .and_then(|text| defined_at(&text, option))
+                .unwrap_or(found.line);
 
             Location { line, ..found }
         })
