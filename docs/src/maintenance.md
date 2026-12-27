@@ -430,8 +430,8 @@ image would wait at the start for disks that are not there.
 Images are NixOS-only. The section is only shown for a NixOS host on a NixOS
 machine.
 
-1. Choose the system and the format. The system list holds this host ("… (this
-   system)") and the other NixOS hosts of your flake. It only shows when your
+1. Choose the system and the format. The system list holds the selected host ("…
+   (selected system)") and the other NixOS hosts of your flake. It only shows when your
    flake has more than one. Type in **Filter system** or **Filter format**
    to narrow a long list.
 2. Click **Build Image**. Building can take a long time. The progress is in the

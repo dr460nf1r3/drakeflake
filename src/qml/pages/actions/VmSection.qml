@@ -41,7 +41,7 @@ ColumnLayout {
             visible: section.hosts.length > 1
             options: section.hosts.map(name => ({
                         value: name,
-                        label: name === section.ownHost ? qsTr("%1 (this system)").arg(name) : name
+                        label: name === section.ownHost ? qsTr("%1 (selected system)").arg(name) : name
                     }))
             currentValue: section.host
             purpose: qsTr("System")

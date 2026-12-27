@@ -248,7 +248,7 @@ Kirigami.ScrollablePage {
             FilterPicker {
                 options: page.hostList.map(host => ({
                             value: host.name,
-                            label: host.name === page.system.host ? qsTr("%1 (this system)").arg(host.name) : host.name
+                            label: host.name === page.system.host ? qsTr("%1 (selected system)").arg(host.name) : host.name
                         }))
                 currentValue: page.shownHost
                 purpose: qsTr("System")
