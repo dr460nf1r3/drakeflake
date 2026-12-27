@@ -168,6 +168,7 @@ fn wait_for_finish(hub: &Hub, timeout: Duration) -> Option<Finished> {
                 ConsoleMsg::HomeConflict(_) | ConsoleMsg::Explain(_) => {}
                 ConsoleMsg::Prompt(_) => hub.answer(super::Answer::Yes),
                 ConsoleMsg::Lines(mut lines) => console.append(&mut lines),
+                ConsoleMsg::Error(line) => console.push(line),
                 ConsoleMsg::Screen {
                     session: _,
                     changes,

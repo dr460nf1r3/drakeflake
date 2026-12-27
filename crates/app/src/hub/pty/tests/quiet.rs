@@ -3,6 +3,7 @@ use std::sync::Arc;
 use super::super::*;
 use crate::hub::Hub;
 use crate::hub::argv::arg;
+use crate::hub::test_support::console_lines;
 
 #[test]
 fn quiet_runs_report_only_how_they_ended() {
@@ -20,6 +21,7 @@ fn quiet_runs_report_only_how_they_ended() {
         match message {
             ConsoleMsg::Screen { session, changes } => screens.push((session, changes)),
             ConsoleMsg::Lines(shown) => lines.extend(shown),
+            ConsoleMsg::Error(shown) => lines.push(shown),
             ConsoleMsg::Prompt(_) | ConsoleMsg::HomeConflict(_) | ConsoleMsg::Explain(_) => {}
         }
     }
@@ -38,14 +40,6 @@ fn quiet_failures_show_what_the_program_wrote() {
         Path::new("/"),
     );
 
-    let mut lines = Vec::new();
-
-    for message in hub.mail.console.take() {
-        if let ConsoleMsg::Lines(shown) = message {
-            lines.extend(shown);
-        }
-    }
-
     assert_eq!(outcome, Outcome::Failed);
-    assert_eq!(lines, ["boom", "Failed (exit status: 1)."]);
+    assert_eq!(console_lines(&hub), ["boom", "Failed (exit status: 1)."]);
 }

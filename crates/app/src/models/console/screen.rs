@@ -33,7 +33,12 @@ impl ConsoleModel {
 
     pub(super) fn handle(&mut self, message: ConsoleMsg) {
         match message {
-            ConsoleMsg::Lines(lines) => self.append(lines),
+            ConsoleMsg::Lines(lines) => {
+                for text in lines {
+                    self.append(LogLine::printed(text, &self.asked));
+                }
+            }
+            ConsoleMsg::Error(text) => self.append(LogLine::error(text)),
             ConsoleMsg::Screen { session, changes } => self.apply_screen(session, changes),
             ConsoleMsg::Prompt(question) => self.on_prompt(question),
             ConsoleMsg::HomeConflict(None) => self.conflicts = Conflicts::default(),
@@ -48,15 +53,12 @@ impl ConsoleModel {
         self.hub.answer(answer);
     }
 
-    fn append(&mut self, lines: Vec<String>) {
-        for text in lines {
-            if self.log.len() >= MAX_LOG_LINES {
-                self.drop_oldest();
-            }
-
-            let line = LogLine::new(text, String::new(), Row::default(), &self.asked);
-            self.insert(0, line);
+    fn append(&mut self, line: LogLine) {
+        if self.log.len() >= MAX_LOG_LINES {
+            self.drop_oldest();
         }
+
+        self.insert(0, line);
     }
 
     fn apply_screen(&mut self, session: ConsoleSession, changes: Changes) {

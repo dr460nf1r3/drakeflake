@@ -132,8 +132,8 @@ impl ConsoleModel {
         self.log
             .iter()
             .rev()
-            .map(|line| line.text.trim())
-            .find(|text| !text.is_empty())
+            .filter(|line| !line.hidden)
+            .find_map(|line| kind::progress_of(&line.text))
             .unwrap_or_default()
             .to_owned()
     }

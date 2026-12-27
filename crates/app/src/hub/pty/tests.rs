@@ -151,6 +151,7 @@ fn questions_are_answered_through_the_hub() {
                 } => output.extend(changes.rows),
                 ConsoleMsg::Prompt(None)
                 | ConsoleMsg::Lines(_)
+                | ConsoleMsg::Error(_)
                 | ConsoleMsg::HomeConflict(_)
                 | ConsoleMsg::Explain(_) => {}
             }
@@ -271,6 +272,7 @@ fn the_last_output_of_a_quick_program_is_shown() {
             } => Some(changes.rows.iter().map(Row::text).collect::<Vec<_>>()),
             ConsoleMsg::Prompt(_)
             | ConsoleMsg::Lines(_)
+            | ConsoleMsg::Error(_)
             | ConsoleMsg::HomeConflict(_)
             | ConsoleMsg::Explain(_) => None,
         })

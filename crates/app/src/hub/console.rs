@@ -54,7 +54,9 @@ impl Console {
     }
 
     pub fn error(&self, line: impl Into<String>) {
-        self.line(log::Level::Error, line.into());
+        let line = line.into();
+        log::error!(target: "console", "{line}");
+        self.mail.console.post(ConsoleMsg::Error(line));
     }
 
     /// A line a background program printed. The log keeps it at debug, since builds print many.

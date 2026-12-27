@@ -55,6 +55,14 @@ pub fn is_prompt_line(text: &str, asked: &[String]) -> bool {
         || asked.iter().any(|core| line.contains(core.as_str()))
 }
 
+/// What a line says about a running program. `None` for blank lines and for the frame of nom's tree.
+pub fn progress_of(text: &str) -> Option<&str> {
+    let line = text.trim();
+    let inside = line.trim_start_matches(['┃', ' ']);
+
+    (!inside.is_empty() && !line.starts_with(['┏', '┣', '┗'])).then_some(inside)
+}
+
 /// `(y/n)` or `[Y/n]`, with any spacing inside the brackets.
 fn has_yes_no_marker(line: &str) -> bool {
     let chars: Vec<char> = line

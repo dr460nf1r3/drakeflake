@@ -153,6 +153,7 @@ fn an_older_generation_is_tried_again_and_not_the_flake() {
         .filter_map(|message| match message {
             ConsoleMsg::HomeConflict(conflict) => conflict,
             ConsoleMsg::Lines(_)
+            | ConsoleMsg::Error(_)
             | ConsoleMsg::Screen {
                 session: _,
                 changes: _,

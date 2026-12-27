@@ -23,6 +23,7 @@ fn taken(hub: &Hub) -> Vec<ExplainMsg> {
         .filter_map(|message| match message {
             ConsoleMsg::Explain(message) => Some(message),
             ConsoleMsg::Lines(_)
+            | ConsoleMsg::Error(_)
             | ConsoleMsg::Screen {
                 session: _,
                 changes: _,

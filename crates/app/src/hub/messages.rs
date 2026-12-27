@@ -233,6 +233,8 @@ impl Stop {
 #[derive(Debug)]
 pub enum ConsoleMsg {
     Lines(Vec<String>),
+    /// What the app itself reports as an error, however it is worded.
+    Error(String),
     Screen {
         session: ConsoleSession,
         changes: emulator::Changes,

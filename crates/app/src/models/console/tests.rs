@@ -1,9 +1,11 @@
 mod explanation;
+mod kinds;
 mod recorded;
 
 use qtbridge::QListModel as _;
 use serde_json::json;
 
+use self::kinds::kinds;
 use super::{ConsoleModel, MAX_LOG_LINES};
 use crate::hub::emulator::{Changes, Colour, Row, Span, Style};
 use crate::hub::{ConsoleMsg, ConsoleSession, HomeConflict, Question};
@@ -279,56 +281,6 @@ fn answering_closes_the_question() {
     assert!(!model.prompt_password());
     post(&mut model, ConsoleMsg::Prompt(None));
     assert!(!model.prompt_password());
-}
-
-fn kinds(model: &ConsoleModel) -> Vec<(&str, &str, bool)> {
-    model
-        .log
-        .iter()
-        .map(|line| (line.text.as_str(), line.kind.as_str(), line.hidden))
-        .collect()
-}
-
-#[test]
-fn lines_carry_their_kind() {
-    let mut model = ConsoleModel::default();
-    lines(
-        &mut model,
-        &[
-            "$ nixos-rebuild switch",
-            "error: attribute missing",
-            "build failed with error: x",
-            "Failed to save",
-            "Saved 2 files.",
-            "Finished successfully",
-            "Not checking switch inhibitors (action = test)",
-            "Not writing: the file is in use.",
-        ],
-    );
-
-    let shown: Vec<&str> = kinds(&model).iter().map(|&(_, kind, _)| kind).collect();
-    assert_eq!(
-        shown.join(" "),
-        "command error error error ok ok plain error"
-    );
-}
-
-#[test]
-fn prompt_lines_are_hidden() {
-    let mut model = ConsoleModel::default();
-    lines(
-        &mut model,
-        &[
-            "[sudo] password for alice:  ",
-            "Proceed? ( Y / n )",
-            "Continue [y/N]",
-            "the password was changed",
-            "yes/no",
-        ],
-    );
-
-    let hidden: Vec<bool> = kinds(&model).iter().map(|&(_, _, hidden)| hidden).collect();
-    assert_eq!(hidden, [true, true, true, false, false]);
 }
 
 #[test]

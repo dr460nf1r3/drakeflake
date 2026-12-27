@@ -157,6 +157,7 @@ pub fn console_lines(hub: &Hub) -> Vec<String> {
         .into_iter()
         .flat_map(|message| match message {
             ConsoleMsg::Lines(lines) => lines,
+            ConsoleMsg::Error(line) => vec![line],
             ConsoleMsg::Screen {
                 session: _,
                 changes: _,

@@ -153,6 +153,7 @@ fn program_output_reaches_the_console_as_it_was_printed() {
                 session: _,
                 changes: _,
             }
+            | ConsoleMsg::Error(_)
             | ConsoleMsg::Prompt(_)
             | ConsoleMsg::HomeConflict(_)
             | ConsoleMsg::Explain(_) => None,

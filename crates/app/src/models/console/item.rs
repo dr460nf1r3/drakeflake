@@ -25,6 +25,18 @@ impl LogLine {
             row,
         }
     }
+
+    pub fn printed(text: String, asked: &[String]) -> Self {
+        Self::new(text, String::new(), Row::default(), asked)
+    }
+
+    pub fn error(text: String) -> Self {
+        Self {
+            kind: LineKind::Error.as_str().to_owned(),
+            text,
+            ..Self::default()
+        }
+    }
 }
 
 impl QModelItem for LogLine {
