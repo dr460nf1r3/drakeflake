@@ -127,6 +127,17 @@ fn blocks_keep_the_type_section_without_a_signature() {
 }
 
 #[test]
+fn a_definition_goes_behind_its_term() {
+    let found = blocks(
+        "`path`\n\n: 1\\. The path\n  to read.\n\n`set`\n: The set.",
+        TypeSection::Hide,
+    );
+
+    let text = "`path`: 1\\. The path\n  to read.\n\n`set`: The set.".to_owned();
+    assert_eq!(found, vec![Block::Text { text }]);
+}
+
+#[test]
 fn blocks_label_notes_and_empty_function_links() {
     let found = blocks(
         "::: {.note}\nSee [](#function-library-lib.lists.map).\n:::",

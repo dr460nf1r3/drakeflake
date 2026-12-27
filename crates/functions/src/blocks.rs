@@ -41,6 +41,20 @@ impl Builder {
         }
     }
 
+    /// Qt's Markdown has no definition lists, so the text goes behind its term.
+    fn define(&mut self, definition: &str) {
+        while self.text.last().is_some_and(|line| line.trim().is_empty()) {
+            self.text.pop();
+        }
+
+        if let Some(term) = self.text.last_mut() {
+            term.push_str(": ");
+            term.push_str(definition);
+        } else {
+            self.text.push(definition.to_owned());
+        }
+    }
+
     fn push(&mut self, block: Block) {
         self.flush();
         self.blocks.push(block);
@@ -77,6 +91,8 @@ pub fn blocks(doc: &str, type_section: TypeSection) -> Vec<Block> {
                 level,
                 text: text.to_owned(),
             });
+        } else if let Some(definition) = trimmed.strip_prefix(": ") {
+            builder.define(&link_targets(definition.trim_start()));
         } else {
             builder.text.push(link_targets(line));
         }
