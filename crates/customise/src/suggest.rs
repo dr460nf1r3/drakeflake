@@ -74,16 +74,19 @@ pub fn suggestions(argument: &ArgumentInfo, index: &PackageIndex) -> Vec<Suggest
         .map(|package| suggest(package, false))
         .collect();
 
+    // Only one name of each package is left in `found`, which may not be the one of the group.
+    let is_found = |attr: &PackageAttr| {
+        found
+            .iter()
+            .any(|known| letters(&known.attr) == letters(attr))
+    };
+
     let others = REPLACEMENTS
         .iter()
-        .filter(|group| {
-            group
-                .iter()
-                .any(|name| found.iter().any(|known| known.attr == **name))
-        })
+        .filter(|group| group.iter().any(|name| is_found(&PackageAttr::from(*name))))
         .flat_map(|group| group.iter())
         .filter_map(|name| index.entry_by_attr(&PackageAttr::from(*name)))
-        .filter(|package| !found.iter().any(|known| known.attr == package.attr))
+        .filter(|package| !is_found(&package.attr))
         .map(|package| suggest(package, true))
         .collect::<Vec<_>>();
 

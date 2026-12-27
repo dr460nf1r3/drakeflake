@@ -18,6 +18,9 @@ fn index() -> PackageIndex {
         entry("hello", "2.12", "Greets"),
         entry("openssl", "3.6", "TLS"),
         entry("libressl", "4.0", "TLS of OpenBSD"),
+        entry("jdk", "21.0", "Runs Java"),
+        entry("jdk21", "21.0", "Runs Java"),
+        entry("zulu", "21.0", "Runs Java by Azul"),
         entry("bare", "1", ""),
         entry("empty", "1", ""),
     ])
@@ -66,6 +69,13 @@ fn another_project_is_only_suggested_when_this_nixpkgs_has_it() {
 
     assert_eq!(attrs(&found), ["openssl", "libressl"]);
     assert!(found[1].other_project);
+}
+
+#[test]
+fn a_name_with_a_version_has_the_replacements_of_the_plain_one() {
+    let found = suggestions(&argument("jdk21"), &index());
+
+    assert_eq!(attrs(&found), ["jdk21", "zulu"]);
 }
 
 #[test]
