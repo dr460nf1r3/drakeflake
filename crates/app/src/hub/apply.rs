@@ -42,6 +42,10 @@ impl Exclusive {
             return Outcome::Failed;
         };
 
+        if let Err(stopped) = self.confirm_host(&target, mode) {
+            return stopped;
+        }
+
         let alone = ChangeSet::new(Vec::new(), Affects::Options(Vec::new()));
 
         let saved = match self.save_state(&target, plan, mode, &alone) {

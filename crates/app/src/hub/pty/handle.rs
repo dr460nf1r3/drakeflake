@@ -1,7 +1,7 @@
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::fs::File;
 use std::io::Write as _;
-use std::sync::Mutex;
+use std::sync::{Mutex, mpsc};
 
 use crate::hub::{ConsoleMsg, Mailbox, lock};
 
@@ -44,6 +44,8 @@ pub struct Pty {
     /// nh ends with an error and the place in its source when its last question gets a no.
     ends_on_no: AtomicBool,
     declined: AtomicBool,
+    /// Set while the app itself asks, with no program running.
+    own_question: Mutex<Option<mpsc::Sender<Answer>>>,
 }
 
 impl Pty {
@@ -91,6 +93,13 @@ impl Pty {
     pub fn answer(&self, console: &Mailbox<ConsoleMsg>, answer: Answer) {
         log::debug!("answering {}", answer.word());
 
+        // After a cancel nobody waits any more, and the answer belongs to the program.
+        if let Some(asked) = lock(&self.own_question).take()
+            && asked.send(answer).is_ok()
+        {
+            return;
+        }
+
         let typed = if self.whole_words.load(Ordering::Relaxed) {
             answer.word()
         } else {
@@ -102,6 +111,12 @@ impl Pty {
         }
 
         self.send("answer", &[typed.as_bytes(), b"\n"], console);
+    }
+
+    pub(in crate::hub) fn wait_for_answer(&self) -> mpsc::Receiver<Answer> {
+        let (sender, answers) = mpsc::channel();
+        *lock(&self.own_question) = Some(sender);
+        answers
     }
 
     pub(super) fn is_declined(&self) -> bool {

@@ -53,6 +53,7 @@ mod mailbox;
 mod mailboxes;
 mod messages;
 mod operations;
+mod other_host;
 pub mod ownfiles;
 pub mod package_policy;
 pub mod package_sets;

@@ -52,7 +52,7 @@ impl Exclusive {
         self.report_exit(exit)
     }
 
-    pub(super) fn stopped(&self, stop: Stop) -> Outcome {
+    pub(in crate::hub) fn stopped(&self, stop: Stop) -> Outcome {
         self.console().log(match stop {
             Stop::Declined => "You answered no, so it stopped there.",
             Stop::NoRights => "No administrator rights were given, so nothing was activated.",

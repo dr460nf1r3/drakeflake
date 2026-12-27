@@ -114,6 +114,11 @@ impl Exclusive {
 
     fn apply_and_commit(&self, target: &Target, dir: &Path, mode: Mode) -> Outcome {
         self.tell(GuidedMsg::At(Step::Apply));
+
+        if let Err(stopped) = self.confirm_host(target, mode) {
+            return stopped;
+        }
+
         let applied = self.rebuild(target, mode);
         unapplied::ended(self, target, mode, applied);
 

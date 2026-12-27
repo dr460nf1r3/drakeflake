@@ -163,6 +163,11 @@ With **Ask again after the build, before it is activated**, nh builds first,
 shows what changes (packages, versions, size) and asks before it goes on. The
 box is ticked at first and only shows for the choices that can ask.
 
+If another host of the flake is selected, the app asks before it changes this
+machine: "This machine is … Switch it to …?" The question comes before anything
+is saved or built, and **No** leaves everything as it is. The app does not ask
+when `networking.hostName` of the selected host is the name of this machine.
+
 To drop every staged change, choose **Discard All** in the menu (⋮) of the
 **Changes** page.
 

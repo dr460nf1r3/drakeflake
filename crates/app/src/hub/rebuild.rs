@@ -178,6 +178,10 @@ pub fn start(hub: &Arc<Hub>, mode: Mode) -> Result<(), HubError> {
     let target = hub.target().ok_or(HubError::NoTarget)?;
 
     hub.spawn_exclusive(Operation::Rebuild, move |run| {
+        if let Err(stopped) = run.confirm_host(&target, mode) {
+            return stopped;
+        }
+
         let outcome = run.rebuild(&target, mode);
 
         if outcome.is_success() {

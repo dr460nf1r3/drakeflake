@@ -240,7 +240,8 @@ make_root "$dir/root"
 mkdir -p "$dir/blank/etc"
 touch "$dir/blank/etc/hosts"
 export DRAKEFLAKE_PERSIST_ROOT="$dir/root" DRAKEFLAKE_PERSIST_SNAPSHOT="$dir/blank"
-export DRAKEFLAKE_SELFTEST_DIR="$dir/shots" DRAKEFLAKE_SELFTEST_APPLY="${SELFTEST_APPLY-save}" DRAKEFLAKE_SELFTEST_SUITE="$kind"
+machine=$(uname -n)
+export DRAKEFLAKE_SELFTEST_DIR="$dir/shots" DRAKEFLAKE_SELFTEST_APPLY="${SELFTEST_APPLY-save}" DRAKEFLAKE_SELFTEST_SUITE="$kind" DRAKEFLAKE_SELFTEST_MACHINE="$machine"
 
 if [ "$kind" = standalone ]; then
 	# The home belongs to alice, so the app runs as her in a folder of its own. No activation reaches a real home.
