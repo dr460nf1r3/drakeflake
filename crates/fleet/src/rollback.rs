@@ -164,6 +164,21 @@ impl RollbackRecords {
             .insert(node.as_str().to_owned(), record);
     }
 
+    /// `None` removes the record.
+    pub fn set(&mut self, flake: &str, node: &str, record: Option<RollbackRecord>) {
+        match record {
+            Some(record) => {
+                self.flakes
+                    .entry(flake.to_owned())
+                    .or_default()
+                    .insert(node.to_owned(), record);
+            }
+            None => {
+                self.remove(flake, node);
+            }
+        }
+    }
+
     /// A deploy that could not read the node keeps its record, which is then from an earlier one.
     pub fn outlive_deploy(&mut self, flake: &str, node: &str) {
         if let Some(record) = self

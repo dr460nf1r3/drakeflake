@@ -75,6 +75,8 @@ struct Applied {
     built: BTreeMap<String, StorePath>,
     /// What a dry activation says about the units of each node.
     units: BTreeMap<String, UnitChanges>,
+    /// Nodes that never activated the new system, or that confirmed their way back.
+    untouched: BTreeSet<String>,
 }
 
 impl Applied {
@@ -84,11 +86,13 @@ impl Applied {
             states: Progress::new(nodes).nodes().clone(),
             built: BTreeMap::new(),
             units: BTreeMap::new(),
+            untouched: BTreeSet::new(),
         }
     }
 
     fn skip<'a>(&mut self, nodes: impl IntoIterator<Item = &'a NodeName>, why: Skipped) {
         for name in nodes {
+            self.untouched.insert(name.as_str().to_owned());
             self.states
                 .insert(name.as_str().to_owned(), NodeProgress::NotStarted(why));
         }
@@ -125,11 +129,12 @@ impl Exclusive {
             return self.deploy_refused(deploy, CANCELLED, report);
         }
 
-        let (outcome, health) = self.deploy_waves(colmena, deploy, &before, report);
+        let (applied, health) = self.deploy_waves(colmena, deploy, &before, report);
+        self.put_records_back(deploy, before, &applied.untouched, report);
 
         report(FleetMsg::Health(health));
-        report(FleetMsg::Deployed(outcome));
-        outcome
+        report(FleetMsg::Deployed(applied.outcome));
+        applied.outcome
     }
 
     fn deploy_refused(&self, deploy: &Deploy<'_>, why: &str, report: &Report) -> Outcome {
@@ -185,6 +190,7 @@ impl Exclusive {
             applied.states.extend(ran.states);
             applied.built.extend(ran.built);
             applied.units.extend(ran.units);
+            applied.untouched.extend(ran.untouched);
         }
 
         report(FleetMsg::Progress(applied.states.clone()));
@@ -238,6 +244,7 @@ impl Exclusive {
             states: progress.nodes().clone(),
             built: progress.built().clone(),
             units: progress.units(),
+            untouched: BTreeSet::new(),
         }
     }
 }

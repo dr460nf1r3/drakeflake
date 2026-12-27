@@ -72,6 +72,7 @@ fn a_cancelled_run_waits_for_no_node() {
         states: NodeStates::from([("alpha".to_owned(), NodeProgress::Done)]),
         built: BTreeMap::new(),
         units: BTreeMap::new(),
+        untouched: BTreeSet::new(),
     };
 
     let ran = after::Ran {

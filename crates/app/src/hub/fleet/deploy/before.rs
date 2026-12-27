@@ -1,6 +1,6 @@
 //! The status check before a deploy and the roll back record written from it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use drakeflake_fleet::{Colmena, NodeName, NodeStatus, Reach, RollbackGoal, RollbackRecord};
 
@@ -17,6 +17,8 @@ pub struct Before {
     pub statuses: BTreeMap<String, NodeStatus>,
     /// Nodes whose state could not be read, so they have no roll back record.
     pub unrecorded: Vec<String>,
+    /// The record each node had before this deploy wrote its own.
+    pub replaced: BTreeMap<String, Option<RollbackRecord>>,
 }
 
 impl Exclusive {
@@ -66,6 +68,11 @@ impl Exclusive {
 
         let after = file
             .update(&flake, |stored| {
+                before.replaced = names
+                    .iter()
+                    .map(|name| (name.clone(), stored.get(&flake, name).cloned()))
+                    .collect();
+
                 for (name, record) in records {
                     stored.insert(&flake, &name, record);
                 }
@@ -94,6 +101,39 @@ impl Exclusive {
 
         report(FleetMsg::Records(after));
         Ok(before)
+    }
+
+    /// A node that runs what it ran before can still go back to where the deploy before this one started.
+    pub(super) fn put_records_back(
+        &self,
+        deploy: &Deploy<'_>,
+        before: Before,
+        untouched: &BTreeSet<String>,
+        report: &Report,
+    ) {
+        let replaced: Vec<_> = before
+            .replaced
+            .into_iter()
+            .filter(|(name, _)| untouched.contains(name))
+            .collect();
+
+        let Some(file) = deploy.records.filter(|_| !replaced.is_empty()) else {
+            return;
+        };
+
+        let flake = flake_key(deploy.dir);
+        let after = file.update(&flake, |stored| {
+            for (name, record) in replaced {
+                stored.set(&flake, &name, record);
+            }
+        });
+
+        match after {
+            Ok(after) => report(FleetMsg::Records(after)),
+            Err(error) => self.console().warn(format!(
+                "Fleet: the earlier roll back record was not put back. {error}"
+            )),
+        }
     }
 }
 

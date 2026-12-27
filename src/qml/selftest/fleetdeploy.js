@@ -236,8 +236,14 @@ function toggle(test, objectName) {
     box.toggled();
 }
 
+function rollbackTarget(test, name) {
+    return test.app.fleetModel.nodes.find(node => node.name === name).rollback?.target ?? "";
+}
+
 // beta is offline and goes first, so alpha's wave never starts.
 function waveSteps(test, ended) {
+    let before = "";
+
     return [
         {
             name: "fleet waves sheet",
@@ -269,12 +275,16 @@ function waveSteps(test, ended) {
         },
         {
             name: "fleet failed wave stops the deploy",
-            run: () => Fleet.confirm(test),
+            run: () => {
+                before = rollbackTarget(test, "alpha");
+                Fleet.confirm(test);
+            },
             timeout: 60000,
             until: ended,
             then: () => {
                 test.check(test.app.fleetModel.deploy_result === "failed", "waves " + test.app.fleetModel.deploy_result);
                 test.check(Fleet.text(test, "alpha", "nodeDeploy") === "not started", "alpha progress " + Fleet.text(test, "alpha", "nodeDeploy"));
+                test.check(rollbackTarget(test, "alpha") === before, "a deploy that never reached alpha changed where it goes back to");
             }
         }
     ];
@@ -320,5 +330,20 @@ function steps(test) {
     const fleet = () => test.app.fleetModel;
     const ended = () => Fleet.sheet(test).refusal !== "" || (!fleet().deploying && fleet().deploy_result !== "" && !fleet().comparing);
 
-    return keySteps(test, ended).concat(rebootSteps(test, ended), reviewSteps(test), waveSteps(test, ended), timerSteps(test, ended));
+    return keySteps(test, ended).concat(rebootSteps(test, ended), reviewSteps(test), waveSteps(test, ended), timerSteps(test, ended), [
+        {
+            name: "overview of a host that is not this machine",
+            run: () => test.app.showSection("overview"),
+            then: () => {
+                test.check(!test.findChild(test.app.pageStack.items[0].flickable, "runningLabel").visible, "the generation of this machine is shown for " + test.app.systemModel.host);
+                test.shot("overview-other-host");
+            },
+            delay: 1500
+        },
+        {
+            name: "back to the fleet",
+            run: () => test.app.showSection("fleet"),
+            until: () => Fleet.page(test).selected !== undefined
+        }
+    ]);
 }

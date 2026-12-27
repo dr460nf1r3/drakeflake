@@ -2,10 +2,11 @@
 
 use core::time::Duration;
 
-use drakeflake_fleet::Health;
+use drakeflake_fleet::{Health, RollbackGoal, RollbackRecord, WrittenBy};
 
 use super::super::timer::{Timers, spread};
 use super::*;
+use crate::hub::fleet::records::flake_key;
 use crate::hub::test_support::remembering_stub;
 
 const WENT_BACK: &str = "not healthy, so the node went back to its previous system";
@@ -15,7 +16,7 @@ fn deployed(
     asked: &[&str],
     options: &DeployOptions,
 ) -> (Arc<Hub>, Outcome, NodeStates, HealthReport) {
-    deployed_on(&Arc::new(Hub::default()), colmena, asked, options)
+    deployed_on(&Arc::new(Hub::default()), colmena, asked, options, None)
 }
 
 fn deployed_on(
@@ -23,6 +24,7 @@ fn deployed_on(
     colmena: &Colmena,
     asked: &[&str],
     options: &DeployOptions,
+    records: Option<&RecordFile>,
 ) -> (Arc<Hub>, Outcome, NodeStates, HealthReport) {
     let runs = drakeflake_fleet::apply_runs(&placed(asked, &[], options), options).unwrap();
     let nodes: Vec<NodeName> = runs.iter().flat_map(|each| each.nodes.clone()).collect();
@@ -30,7 +32,7 @@ fn deployed_on(
         dir: &fixture(),
         nodes: &nodes,
         runs: &runs,
-        records: None,
+        records,
         hive_on_node: &BTreeSet::new(),
     };
 
@@ -97,7 +99,7 @@ fn a_new_load_does_not_send_a_healthy_node_back() {
     hub.session().cancel_load();
 
     let colmena = remembering_stub(dir.path());
-    let (_hub, outcome, states, health) = deployed_on(&hub, &colmena, &["alpha"], &guarded());
+    let (_hub, outcome, states, health) = deployed_on(&hub, &colmena, &["alpha"], &guarded(), None);
 
     assert_eq!(outcome, Outcome::Succeeded, "{:#?}", console_lines(&hub));
     assert_eq!(states["alpha"], NodeProgress::Done);
@@ -160,6 +162,36 @@ fn an_unhealthy_node_goes_back_and_the_deploy_failed() {
         NodeProgress::Failed(Some(WENT_BACK.to_owned()))
     );
     assert!(matches!(health.nodes["alpha"], Health::Unhealthy(_)));
+}
+
+#[test]
+fn a_node_that_went_back_keeps_its_earlier_roll_back_record() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = RecordFile::at(dir.path().join("rollback.json"));
+    let flake = flake_key(&fixture());
+    let earlier = RollbackRecord {
+        running: "/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha"
+            .parse()
+            .unwrap(),
+        boot_default: "/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha"
+            .parse()
+            .unwrap(),
+        goal: RollbackGoal::Switch,
+        recorded_at: 1,
+        written_by: WrittenBy::LastDeploy,
+    };
+
+    for before in [Some(earlier), None] {
+        file.update(&flake, |stored| stored.set(&flake, "alpha", before.clone()))
+            .unwrap();
+
+        let hub = Arc::new(Hub::default());
+        let (_hub, outcome, _states, _health) =
+            deployed_on(&hub, &stub(), &["alpha"], &guarded(), Some(&file));
+
+        assert_eq!(outcome, Outcome::Failed);
+        assert_eq!(file.of_flake(&flake).get("alpha"), before.as_ref());
+    }
 }
 
 #[test]

@@ -841,6 +841,9 @@ records for each selected node the system it runs, its boot default, the goal
 and the time. The records live in `~/.local/state/drakeflake/fleet/rollback.json`,
 one per flake folder and node. A new deploy of the node replaces its record,
 and a successful roll back or [install](#install-nixos-on-a-node) removes it.
+A node that the deploy never reached, or that the
+[safety timer](#safety-timer) sent back, keeps the record from before, since it
+still runs the same system.
 
 A node that does not answer before the deploy gets no record. Its row says
 "No roll back record: the state of this node could not be read before the

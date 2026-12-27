@@ -16,7 +16,7 @@ impl Exclusive {
         deploy: &Deploy<'_>,
         before: &Before,
         report: &Report,
-    ) -> (Outcome, HealthReport) {
+    ) -> (Applied, HealthReport) {
         let mut all = Applied::waiting(deploy.nodes);
         let mut stop = None;
         let mut health = HealthReport {
@@ -62,11 +62,12 @@ impl Exclusive {
 
             all.outcome = ran.outcome;
             all.states.extend(ran.states);
+            all.untouched.extend(ran.untouched);
             health.nodes.extend(found.nodes);
         }
 
         self.tell_stopped(&all, stop);
-        (all.outcome, health)
+        (all, health)
     }
 
     fn deploy_wave(

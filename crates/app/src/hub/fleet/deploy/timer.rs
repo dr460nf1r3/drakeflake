@@ -184,7 +184,14 @@ impl<'a> Timers<'a> {
         let returned = self
             .ask(&others, GuardStep::Back(AWAIT_ONCE), self.wait)
             .into_iter()
-            .map(|(name, answer)| (name, went_back(answer)));
+            .map(|(name, answer)| {
+                if matches!(answer, GuardAnswer::Done(_)) {
+                    applied.untouched.insert(name.clone());
+                }
+
+                (name, went_back(answer))
+            })
+            .collect::<Vec<_>>();
 
         for (name, why) in kept.chain(returned) {
             self.run.console().error(format!("Fleet: {name}: {why}"));
