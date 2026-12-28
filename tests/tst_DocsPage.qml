@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtTest
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/pages"
 
@@ -45,6 +46,10 @@ Item {
     }
 
     TestCase {
+        function init(): void {
+            fakeApp.shown = [];
+        }
+
         function marked(list: var): var {
             return [0, 1, 2].filter(at => list.itemAtIndex(at).children.some(child => child instanceof Controls.ItemDelegate && child.marked));
         }
@@ -61,6 +66,20 @@ Item {
             compare(marked(list), [1]);
             keyClick(Qt.Key_Return);
             compare(fakeApp.shownOf("doc"), ["beta.md"]);
+        }
+
+        function test_aPressedChapterIsFilledLikeTheSidebar(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            const list = findChild(page, "docsContents");
+            tryVerify(() => list.itemAtIndex(2) !== null);
+            const chapter = at => list.itemAtIndex(at).children.find(child => child instanceof Controls.ItemDelegate);
+            const accent = chapter(0).Kirigami.Theme.highlightColor;
+            verify(Qt.colorEqual(chapter(2).background.color, accent), "the open chapter");
+            verify(!Qt.colorEqual(chapter(0).background.color, accent));
+
+            mousePress(chapter(0));
+            verify(Qt.colorEqual(chapter(0).background.color, accent), "the pressed chapter");
+            mouseRelease(chapter(0));
         }
 
         function test_theSearchReadsThePagesToo(): void {

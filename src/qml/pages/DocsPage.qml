@@ -153,12 +153,16 @@ Kirigami.ScrollablePage {
                 width: row.width
                 leftPadding: page.textInset
                 text: row.modelData.title
-                highlighted: false
+                highlighted: chapter.marked
+                leftInset: Kirigami.Units.smallSpacing
+                rightInset: Kirigami.Units.smallSpacing
+                topInset: Kirigami.Units.smallSpacing / 2
+                bottomInset: Kirigami.Units.smallSpacing / 2
 
                 // The background of the style is solid, also on a translucent page.
-                background: SelectionBackground {
-                    selected: chapter.marked
-                    hovered: chapter.hovered
+                background: Rectangle {
+                    radius: Kirigami.Units.cornerRadius
+                    color: chapter.highlighted || chapter.down ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.highlightColor, chapter.hovered ? 0.07 : 0)
                 }
 
                 onClicked: {
