@@ -2,25 +2,16 @@ use std::fs::File;
 use std::io::BufRead as _;
 use std::sync::Arc;
 
-use super::super::spawn::open_master;
+use rustix_openpty::{Pty, openpty};
+
 use super::super::*;
 use crate::hub::{Answer, Hub};
 
 fn attached_terminal(hub: &Hub) -> std::io::BufReader<File> {
-    use rustix::pty::{grantpt, ptsname, unlockpt};
+    let Pty { controller, user } = openpty(None, None).unwrap();
 
-    let master = open_master().unwrap();
-    grantpt(&master).unwrap();
-    unlockpt(&master).unwrap();
-    let name = ptsname(&master, Vec::new()).unwrap();
-    let slave = File::options()
-        .read(true)
-        .write(true)
-        .open(Path::new(&*name.to_string_lossy()))
-        .unwrap();
-
-    hub.operations().pty().attach(Some(File::from(master)));
-    std::io::BufReader::new(slave)
+    hub.operations().pty().attach(Some(File::from(controller)));
+    std::io::BufReader::new(File::from(user))
 }
 
 fn set_echo(terminal: &std::io::BufReader<File>, echo: bool) {

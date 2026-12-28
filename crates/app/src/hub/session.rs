@@ -144,49 +144,27 @@ impl Session {
         state.generation
     }
 
-    #[expect(
-        clippy::significant_drop_tightening,
-        reason = "the selection stays locked while posting"
-    )]
+    fn post_if(&self, wanted: impl FnOnce(&SessionState) -> bool, post: impl FnOnce()) -> bool {
+        let state = lock(&self.state);
+
+        if !wanted(&state) {
+            return false;
+        }
+
+        post();
+        true
+    }
+
     pub fn while_home_user_is(&self, user: &UserName, post: impl FnOnce()) -> bool {
-        let state = lock(&self.state);
-
-        if state.home_user.as_ref() != Some(user) {
-            return false;
-        }
-
-        post();
-        true
+        self.post_if(|state| state.home_user.as_ref() == Some(user), post)
     }
 
-    #[expect(
-        clippy::significant_drop_tightening,
-        reason = "the generation stays locked while posting"
-    )]
     pub fn post_if_current(&self, generation: LoadGeneration, post: impl FnOnce()) -> bool {
-        let state = lock(&self.state);
-
-        if state.generation != generation {
-            return false;
-        }
-
-        post();
-        true
+        self.post_if(|state| state.generation == generation, post)
     }
 
-    #[expect(
-        clippy::significant_drop_tightening,
-        reason = "the epoch stays locked while posting"
-    )]
     pub fn post_if_same_target(&self, epoch: TargetEpoch, post: impl FnOnce()) -> bool {
-        let state = lock(&self.state);
-
-        if state.target_epoch != epoch {
-            return false;
-        }
-
-        post();
-        true
+        self.post_if(|state| state.target_epoch == epoch, post)
     }
 
     pub fn mark_fresh(&self, generation: LoadGeneration, fingerprint: Option<&str>) -> bool {
@@ -240,24 +218,16 @@ impl Session {
     }
 
     /// Two quick changes of the output file run on two threads, and the older answer may be ready last.
-    #[expect(
-        clippy::significant_drop_tightening,
-        reason = "the output file stays locked while posting"
-    )]
     pub fn post_if_output_is(
         &self,
         generation: LoadGeneration,
         epoch: OutputEpoch,
         post: impl FnOnce(),
     ) -> bool {
-        let state = lock(&self.state);
-
-        if (state.generation, state.output_epoch) != (generation, epoch) {
-            return false;
-        }
-
-        post();
-        true
+        self.post_if(
+            |state| (state.generation, state.output_epoch) == (generation, epoch),
+            post,
+        )
     }
 
     pub fn set_saved_targets(&self, targets: Vec<Nix>) {

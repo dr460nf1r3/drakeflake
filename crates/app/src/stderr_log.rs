@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{BufRead, BufReader, Read as _, Write as _};
+use std::io::{BufRead, BufReader, PipeReader, Read as _, Write as _};
 use std::os::fd::{AsFd as _, OwnedFd};
 
 use log::Level;
@@ -34,7 +34,7 @@ pub fn capture() {
         }
     };
 
-    let (reader, writer) = match private_pipe() {
+    let (reader, writer) = match std::io::pipe() {
         Ok(pipe) => pipe,
         Err(error) => {
             log::warn!("stderr not captured: no pipe: {error}");
@@ -69,14 +69,6 @@ pub fn capture() {
     }
 }
 
-/// The programs the app starts must not hold the reading end. `pipe_with` does not exist on macOS.
-fn private_pipe() -> std::io::Result<(OwnedFd, OwnedFd)> {
-    let (reader, writer) = rustix::pipe::pipe()?;
-    rustix::io::fcntl_setfd(&reader, rustix::io::FdFlags::CLOEXEC)?;
-
-    Ok((reader, writer))
-}
-
 /// A pipe nobody reads would block writers, so stderr goes to /dev/null instead.
 fn restore_unowned() {
     let restored = File::options()
@@ -89,10 +81,10 @@ fn restore_unowned() {
     }
 }
 
-fn copy_lines(reader: OwnedFd, original: OwnedFd) {
+fn copy_lines(reader: PipeReader, original: OwnedFd) {
     let mut terminal = Restore(File::from(original));
 
-    let mut input = BufReader::new(File::from(reader));
+    let mut input = BufReader::new(reader);
     let mut bytes = Vec::new();
 
     loop {

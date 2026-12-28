@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_flake::lock::{Inputs, LockedInput, UpdateCheck, UpdatePlan};
+use rustix::fs::{Access, access};
 
 use super::argv::{arg, echo};
 use super::operations::{Exclusive, Logged, Operation, Outcome};
@@ -304,18 +305,7 @@ fn lock_writable(dir: &Path) -> bool {
 }
 
 fn can_create_in(dir: &Path) -> bool {
-    let probe = dir.join(".drakeflake-write-test");
-    let created = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&probe)
-        .is_ok();
-
-    if created && let Err(err) = std::fs::remove_file(&probe) {
-        log::warn!("cannot remove the write probe {}: {err}", probe.display());
-    }
-
-    created
+    access(dir, Access::WRITE_OK | Access::EXEC_OK).is_ok()
 }
 
 #[cfg(test)]

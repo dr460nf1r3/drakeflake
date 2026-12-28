@@ -55,7 +55,8 @@ serde_json.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 # Pseudo-terminals for nh, the stderr capture and the debugger opt-in.
-rustix = { workspace = true, features = ["event", "fs", "pipe", "pty", "process", "termios", "stdio"] }
+rustix = { workspace = true, features = ["event", "fs", "process", "termios", "stdio"] }
+rustix-openpty.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # The file chooser portal and the global menu registrar.
