@@ -30,14 +30,19 @@ pub fn package_findings(
         for listed in listed_packages(&file.text) {
             let entry = (file, listed);
 
-            match seen
+            // Only a repeat in the same file has a fix, so it goes before one in another file.
+            let first = seen
                 .iter()
-                .find(|other| repeats(other, &entry, (option, &used)))
+                .filter(|other| repeats(other, &entry, (option, &used)))
+                .min_by_key(|(other, _)| other.name != file.name);
+
+            if let Some(first) = first
+                && !generated(file)
             {
-                Some(first) if !generated(file) => findings.push(finding(first, &entry)),
-                Some(_) => {}
-                None => seen.push(entry),
+                findings.push(finding(first, &entry));
             }
+
+            seen.push(entry);
         }
     }
 

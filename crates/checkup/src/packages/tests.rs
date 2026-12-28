@@ -183,6 +183,18 @@ fn another_file_of_the_host_is_named_and_not_changed() {
 }
 
 #[test]
+fn a_package_twice_in_a_file_has_a_fix_also_when_another_file_lists_it() {
+    let list = |names: &str| {
+        format!("{{ pkgs, ... }}: {{ environment.systemPackages = with pkgs; [ {names} ]; }}")
+    };
+
+    let findings = found(&[file("a.nix", &list("jq")), file("b.nix", &list("jq jq"))]);
+    let fixable: Vec<bool> = findings.iter().map(|found| found.fix.is_some()).collect();
+
+    assert_eq!(fixable, [false, true], "{findings:?}");
+}
+
+#[test]
 fn only_the_entry_goes_whatever_stands_around_it() {
     for (before, after) in [
         // A comment ends the line before.
