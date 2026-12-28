@@ -47,7 +47,7 @@ ColumnLayout {
         if (tiles.upgrade.error !== "")
             return qsTr("Could not check");
         if (tiles.upgrade.basis !== "newest")
-            return qsTr("Check with the newest inputs");
+            return qsTr("Not checked yet");
         if (tiles.mustChange > 0)
             return qsTr("%1 must change").arg(tiles.mustChange);
         return tiles.upgrade.rows.length > 0 ? qsTr("%1 should change").arg(tiles.upgrade.rows.length) : qsTr("Fits the newest inputs");

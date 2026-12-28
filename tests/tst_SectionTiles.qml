@@ -235,6 +235,7 @@ Item {
         function test_theUpgradeTileChecksTheNewestInputs(): void {
             const tiles = createTemporaryObject(tilesComponent, root);
             const model = fakeApp.upgradeModel;
+            compare(tiles.noteFor("upgrade"), "Not checked yet");
             tiles.open("upgrade");
             compare(fakeApp.sectionPages.upgrade.pickedBasis, "newest");
             compare(model.checks, ["newest"]);
