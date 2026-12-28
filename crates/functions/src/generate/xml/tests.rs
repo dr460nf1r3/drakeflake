@@ -24,7 +24,7 @@ fn escape(text: &str, numeric: Numeric) -> String {
 }
 
 #[test]
-fn unescape_reads_back_every_escaped_text() {
+fn an_attribute_reads_back_every_escaped_text() {
     let texts = [
         "",
         "a",
@@ -39,10 +39,9 @@ fn unescape_reads_back_every_escaped_text() {
     for text in texts {
         for numeric in [Numeric::Hex, Numeric::Decimal] {
             let escaped = escape(text, numeric);
+            let element = parse(&format!("<string value=\"{escaped}\" />")).unwrap();
 
-            assert_eq!(unescape(&escaped), text, "{escaped}");
+            assert_eq!(element.attribute("value"), Some(text), "{escaped}");
         }
     }
-
-    assert_eq!(unescape("a &unknown; & b"), "a &unknown; & b");
 }

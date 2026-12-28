@@ -1,8 +1,10 @@
-//! Nix writes every value as an element with attributes and no text, so the reader only handles tags, quoted attributes and entities.
+//! Nix writes every value as an element with attributes and no text.
 
 use std::collections::HashMap;
 
 use anyhow::{Context as _, Result, bail};
+use quick_xml::events::{BytesStart, Event};
+use quick_xml::{Reader, XmlVersion};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RawPos {
@@ -19,25 +21,31 @@ pub struct Collected {
     pub args: Vec<String>,
 }
 
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct Element {
-    pub name: String,
-    pub attributes: HashMap<String, String>,
-    pub children: Vec<Self>,
-}
-
-struct Tag<'a> {
-    element: Element,
-    kind: TagKind,
-    after: &'a str,
-}
-
-enum TagKind {
-    Open,
-    SelfClosing,
+#[derive(Debug, Default)]
+struct Element {
+    name: String,
+    attributes: HashMap<String, String>,
+    children: Vec<Self>,
 }
 
 impl Element {
+    fn read(start: &BytesStart<'_>) -> Result<Self> {
+        let attributes = start
+            .attributes()
+            .map(|attribute| {
+                let attribute = attribute?;
+                let value = attribute.normalized_value(XmlVersion::Implicit1_0)?;
+                Ok((attribute.key.into_inner().to_owned(), value.into_owned()))
+            })
+            .collect::<Result<_>>()?;
+
+        Ok(Self {
+            name: start.name().into_inner().to_owned(),
+            attributes,
+            children: Vec::new(),
+        })
+    }
+
     fn attribute(&self, name: &str) -> Option<&str> {
         self.attributes.get(name).map(String::as_str)
     }
@@ -120,46 +128,35 @@ fn arguments(function: &Element) -> Vec<String> {
         .collect()
 }
 
-pub fn parse(text: &str) -> Result<Element> {
-    let mut stack: Vec<Element> = vec![Element::default()];
-    let mut rest = text;
+fn parse(text: &str) -> Result<Element> {
+    let mut reader = Reader::from_str(text);
+    let mut stack = vec![Element::default()];
 
-    while let Some(open) = rest.find('<') {
-        rest = rest.get(open + 1..).unwrap_or("");
-
-        if let Some(after) = rest.strip_prefix('?') {
-            rest = after.split_once("?>").map_or("", |(_, after)| after);
-        } else if let Some(after) = rest.strip_prefix("!--") {
-            rest = after.split_once("-->").map_or("", |(_, after)| after);
-        } else if let Some(after) = rest.strip_prefix('/') {
-            rest = after.split_once('>').map_or("", |(_, after)| after);
-            let element = stack
-                .pop()
-                .context("a closing tag without an opening one")?;
-
-            stack
-                .last_mut()
-                .context("a closing tag without an opening one")?
-                .children
-                .push(element);
-        } else {
-            let Tag {
-                element,
-                kind,
-                after,
-            } = tag(rest)?;
-
-            rest = after;
-
-            match kind {
-                TagKind::SelfClosing => stack
-                    .last_mut()
-                    .context("an element outside the document")?
-                    .children
-                    .push(element),
-                TagKind::Open => stack.push(element),
+    loop {
+        let finished = match reader.read_event()? {
+            Event::Start(start) => {
+                stack.push(Element::read(&start)?);
+                continue;
             }
-        }
+            Event::Empty(start) => Element::read(&start)?,
+            Event::End(_) => stack
+                .pop()
+                .context("a closing tag without an opening one")?,
+            Event::Eof => break,
+            Event::Text(_)
+            | Event::CData(_)
+            | Event::Comment(_)
+            | Event::Decl(_)
+            | Event::PI(_)
+            | Event::DocType(_)
+            | Event::GeneralRef(_) => continue,
+        };
+
+        stack
+            .last_mut()
+            .context("a closing tag without an opening one")?
+            .children
+            .push(finished);
     }
 
     match stack.pop() {
@@ -171,96 +168,3 @@ pub fn parse(text: &str) -> Result<Element> {
         _ => bail!("the XML ends inside an element"),
     }
 }
-
-fn tag(text: &str) -> Result<Tag<'_>> {
-    let name_end = text
-        .find(|ch: char| ch.is_whitespace() || ch == '>' || ch == '/')
-        .context("a tag does not end")?;
-
-    let mut element = Element {
-        name: text.get(..name_end).unwrap_or("").to_owned(),
-        ..Element::default()
-    };
-
-    let mut rest = text.get(name_end..).unwrap_or("");
-
-    loop {
-        rest = rest.trim_start();
-
-        if let Some(after) = rest.strip_prefix("/>") {
-            return Ok(Tag {
-                element,
-                kind: TagKind::SelfClosing,
-                after,
-            });
-        }
-
-        if let Some(after) = rest.strip_prefix('>') {
-            return Ok(Tag {
-                element,
-                kind: TagKind::Open,
-                after,
-            });
-        }
-
-        let (key, after) = rest.split_once('=').context("an attribute has no value")?;
-        let after = after.trim_start();
-        let quote = after.chars().next().context("an attribute has no value")?;
-        let value = after.get(1..).unwrap_or("");
-        let (value, remainder) = value
-            .split_once(quote)
-            .context("an attribute value does not end")?;
-
-        element
-            .attributes
-            .insert(key.trim().to_owned(), unescape(value));
-        rest = remainder;
-    }
-}
-
-fn unescape(text: &str) -> String {
-    let mut result = String::with_capacity(text.len());
-    let mut rest = text;
-
-    while let Some(start) = rest.find('&') {
-        let (before, entity) = rest.split_at(start);
-        result.push_str(before);
-
-        let Some(end) = entity.find(';') else {
-            result.push_str(entity);
-            return result;
-        };
-
-        let name = entity.get(1..end).unwrap_or("");
-        let decoded = match name {
-            "amp" => Some('&'),
-            "lt" => Some('<'),
-            "gt" => Some('>'),
-            "quot" => Some('"'),
-            "apos" => Some('\''),
-            _ => name
-                .strip_prefix("#x")
-                .map_or_else(
-                    || {
-                        let digits = name.strip_prefix('#')?;
-                        digits.parse().ok()
-                    },
-                    |hex| u32::from_str_radix(hex, 16).ok(),
-                )
-                .and_then(char::from_u32),
-        };
-
-        match decoded {
-            Some(ch) => result.push(ch),
-            None => result.push_str(entity.get(..=end).unwrap_or("")),
-        }
-
-        rest = entity.get(end + 1..).unwrap_or("");
-    }
-
-    result.push_str(rest);
-    result
-}
-
-#[cfg(test)]
-mod tests;

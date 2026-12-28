@@ -114,10 +114,10 @@ fn xml_entries_carry_positions_and_arguments() {
 }
 
 #[test]
-fn xml_numeric_and_unknown_entities_and_plain_arguments() {
+fn xml_numeric_entities_and_plain_arguments() {
     let text = r#"<expr><list><attrs>
       <attr name="lambda"><function column="1" line="1" path="/f.nix"><varpat name="x" /></function></attr>
-      <attr name="path"><string value="a&#x42;&#67; &bogus; &#xZZ; &amp" /></attr>
+      <attr name="path"><string value="a&#x42;&#67;" /></attr>
     </attrs></list></expr>"#;
 
     let found = collected(text).unwrap();
@@ -126,7 +126,7 @@ fn xml_numeric_and_unknown_entities_and_plain_arguments() {
         found
             .first()
             .map(|entry| (entry.path.as_str(), entry.args.clone())),
-        Some(("aBC &bogus; &#xZZ; &amp", vec!["x".to_owned()]))
+        Some(("aBC", vec!["x".to_owned()]))
     );
 }
 

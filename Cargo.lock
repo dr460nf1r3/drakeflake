@@ -911,6 +911,7 @@ dependencies = [
  "anyhow",
  "drakeflake-store",
  "log",
+ "quick-xml 0.43.0",
  "rnix",
  "serde",
  "serde_json",
