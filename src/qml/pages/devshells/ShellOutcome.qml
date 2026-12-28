@@ -16,7 +16,7 @@ InlineMessage {
     property bool idle: true
     readonly property string result: message.outcome.state
     readonly property bool working: message.result === "writing" || message.result === "checking"
-    readonly property var lines: [message.describe(), message.outcome.direnv.length > 0 ? Helpers.fill(qsTr("direnv was not allowed to load the folder: %1"), message.outcome.direnv) : "", message.problem].filter(line => line.length > 0)
+    readonly property var lines: [message.describe(), message.outcome.direnv.length > 0 ? qsTr("direnv was not allowed to load the folder: %1").arg(message.outcome.direnv) : "", message.problem].filter(line => line.length > 0)
 
     signal undoRequested
     signal dismissRequested
@@ -30,7 +30,7 @@ InlineMessage {
         case "ready":
             return qsTr("The shell can be used. The first start downloads its packages.");
         case "broken":
-            return Helpers.fill(qsTr("The files are written, but the shell cannot be evaluated: %1"), message.outcome.detail);
+            return qsTr("The files are written, but the shell cannot be evaluated: %1").arg(message.outcome.detail);
         case "not-written":
             return qsTr("The files were not written. The Console says why.");
         case "undone":

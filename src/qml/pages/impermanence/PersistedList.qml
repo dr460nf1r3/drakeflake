@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
-import "../../main/helpers.js" as Helpers
 
 ColumnLayout {
     id: list
@@ -82,7 +81,7 @@ ColumnLayout {
                         textFormat: Text.PlainText
                         text: {
                             if (row.modelData.locked)
-                                return row.modelData.source.length > 0 ? Helpers.fill(qsTr("in %1, set in %2. Only a change of that file removes it."), row.modelData.storage, row.modelData.source) : qsTr("in %1, set in your own files. Only a change there removes it.").arg(row.modelData.storage);
+                                return row.modelData.source.length > 0 ? qsTr("in %1, set in %2. Only a change of that file removes it.").arg(row.modelData.storage, row.modelData.source) : qsTr("in %1, set in your own files. Only a change there removes it.").arg(row.modelData.storage);
 
                             return qsTr("in %1, set by DrakeFlake").arg(row.modelData.storage);
                         }

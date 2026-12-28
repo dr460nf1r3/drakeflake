@@ -49,7 +49,7 @@ ColumnLayout {
 
             objectName: "unitPlace"
             Layout.fillWidth: true
-            text: qsTr("Set in %1, line %2").arg(modelData.display).arg(modelData.line)
+            text: qsTr("Set in %1, line %2").arg(modelData.display, modelData.line)
 
             onClicked: origin.fileRequested(modelData.file, modelData.line)
         }

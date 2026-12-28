@@ -60,7 +60,7 @@ ListRow {
                 opacity: 0.75
                 textFormat: Text.PlainText
                 elide: Text.ElideMiddle
-                text: row.modelData.path.length > 0 ? qsTr("%1 · %2").arg(Keepers.kind(row.modelData)).arg(row.modelData.path) : Keepers.kind(row.modelData)
+                text: row.modelData.path.length > 0 ? qsTr("%1 · %2").arg(Keepers.kind(row.modelData), row.modelData.path) : Keepers.kind(row.modelData)
             }
         }
 

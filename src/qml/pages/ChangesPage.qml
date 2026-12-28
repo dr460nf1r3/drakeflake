@@ -190,7 +190,7 @@ Kirigami.ScrollablePage {
             wrapMode: Text.WrapAnywhere
             opacity: 0.75
             textFormat: Text.PlainText
-            text: qsTr("Target: %1#%2").arg(page.system.flake).arg(page.system.host) + (page.system.managed_path.length > 0 ? "\n" + qsTr("File: %1").arg(page.system.managed_path) : "")
+            text: qsTr("Target: %1#%2").arg(page.system.flake, page.system.host) + (page.system.managed_path.length > 0 ? "\n" + qsTr("File: %1").arg(page.system.managed_path) : "")
         }
 
         CustomisedNotices {

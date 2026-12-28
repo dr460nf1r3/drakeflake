@@ -44,7 +44,7 @@ Kirigami.Page {
 
     function countFound(found: var): string {
         const matching = Helpers.matchingOptions(found.total, found.any_word);
-        return found.total > found.rows.length ? qsTr("%1, the best %2 are shown").arg(matching).arg(found.rows.length) : matching;
+        return found.total > found.rows.length ? qsTr("%1, the best %2 are shown").arg(matching, found.rows.length) : matching;
     }
 
     function focusSearch(): void {

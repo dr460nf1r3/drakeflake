@@ -30,7 +30,7 @@ LoadingMessage {
         case "unchecked":
             return qsTr("The impact check of your changes builds the system without activating it.");
         default:
-            return Helpers.fill(qsTr("This system has no package with the name %1. It can have another name in the store."), Helpers.richText(message.dependencies.wanted));
+            return qsTr("This system has no package with the name %1. It can have another name in the store.").arg(Helpers.richText(message.dependencies.wanted));
         }
     }
 

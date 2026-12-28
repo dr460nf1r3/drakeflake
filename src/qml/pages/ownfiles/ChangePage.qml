@@ -62,7 +62,7 @@ Kirigami.ScrollablePage {
             textFormat: Text.PlainText
             wrapMode: Text.WrapAnywhere
             opacity: 0.75
-            text: qsTr("%1, line %2").arg(page.location.display).arg(page.location.line)
+            text: qsTr("%1, line %2").arg(page.location.display, page.location.line)
         }
 
         ValueEditor {

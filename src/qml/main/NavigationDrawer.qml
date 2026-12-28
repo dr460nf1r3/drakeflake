@@ -164,7 +164,7 @@ Kirigami.GlobalDrawer {
                 Layout.preferredHeight: drawerHeader.headerIconSize
                 Controls.ToolTip.visible: logoPointer.hovered
                 Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-                Controls.ToolTip.text: Helpers.richText(qsTr("Target: %1 (%2)").arg((targetLoader.item as TargetButton)?.shownName ?? "").arg(Helpers.targetPickerShortcut()))
+                Controls.ToolTip.text: Helpers.richText(qsTr("Target: %1 (%2)").arg((targetLoader.item as TargetButton)?.shownName ?? "", Helpers.targetPickerShortcut()))
 
                 // A collapsed header has no room for the target button.
                 TapHandler {

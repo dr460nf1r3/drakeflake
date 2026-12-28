@@ -23,7 +23,7 @@ QtObject {
     }
     readonly property string matchText: {
         const listed = tree.found?.rows.length ?? 0;
-        return listed < (tree.found?.matches ?? 0) ? qsTr("%1 matches, the first %2 are listed").arg(Helpers.count(tree.found.matches)).arg(listed) : Helpers.matches(listed);
+        return listed < (tree.found?.matches ?? 0) ? qsTr("%1 matches, the first %2 are listed").arg(Helpers.count(tree.found.matches), listed) : Helpers.matches(listed);
     }
     readonly property Clipboard clipboard: Clipboard {
     }

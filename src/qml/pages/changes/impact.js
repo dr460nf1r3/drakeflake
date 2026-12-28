@@ -10,7 +10,7 @@ function list(tone, text, names) {
 
 function findingLine(finding) {
     if (finding.kind === "missing_source")
-        return Checks.line("negative", Helpers.fill(qsTr("The container %1 mounts %2, which does not exist."), finding.container, finding.path));
+        return Checks.line("negative", qsTr("The container %1 mounts %2, which does not exist.").arg(finding.container, finding.path));
 
     return Checks.findingLine(finding);
 }
@@ -56,12 +56,12 @@ function versions(list) {
 
 function packageText(entry) {
     if (entry.old.length === 0)
-        return Helpers.fill(qsTr("%1, new, %2"), versions(entry.new), growth(entry.old_size, entry.new_size));
+        return qsTr("%1, new, %2").arg(versions(entry.new), growth(entry.old_size, entry.new_size));
 
     if (entry.new.length === 0)
-        return Helpers.fill(qsTr("%1, removed, %2"), versions(entry.old), growth(entry.old_size, entry.new_size));
+        return qsTr("%1, removed, %2").arg(versions(entry.old), growth(entry.old_size, entry.new_size));
 
-    return Helpers.fill(qsTr("%1 → %2, %3"), versions(entry.old), versions(entry.new), growth(entry.old_size, entry.new_size));
+    return qsTr("%1 → %2, %3").arg(versions(entry.old), versions(entry.new), growth(entry.old_size, entry.new_size));
 }
 
 function settingText(setting) {
@@ -71,5 +71,5 @@ function settingText(setting) {
     if (setting.same)
         return qsTr("Stays %1. Another definition wins, or it already had this value.").arg(setting.after);
 
-    return setting.before === null ? setting.after : Helpers.fill(qsTr("%1 → %2"), setting.before, setting.after);
+    return setting.before === null ? setting.after : qsTr("%1 → %2").arg(setting.before, setting.after);
 }

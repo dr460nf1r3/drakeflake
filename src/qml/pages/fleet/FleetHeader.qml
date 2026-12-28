@@ -122,7 +122,7 @@ ColumnLayout {
         text: {
             const said = Status.rollbackResult(header.rollback.result || "", header.rollback.node || "");
             const detail = header.rollback.detail || "";
-            return Helpers.richText(detail.length > 0 ? qsTr("%1 %2").arg(said).arg(detail) : said);
+            return Helpers.richText(detail.length > 0 ? qsTr("%1 %2").arg(said, detail) : said);
         }
 
         actions: Kirigami.Action {
@@ -250,8 +250,8 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         text: {
-            const nodes = header.shownCount === header.nodeCount ? (header.nodeCount === 1 ? qsTr("1 node") : qsTr("%1 nodes").arg(header.nodeCount)) : qsTr("%1 of %2 nodes").arg(header.shownCount).arg(header.nodeCount);
-            return header.version.length > 0 ? qsTr("%1 · colmena %2").arg(nodes).arg(header.version) : nodes;
+            const nodes = header.shownCount === header.nodeCount ? (header.nodeCount === 1 ? qsTr("1 node") : qsTr("%1 nodes").arg(header.nodeCount)) : qsTr("%1 of %2 nodes").arg(header.shownCount, header.nodeCount);
+            return header.version.length > 0 ? qsTr("%1 · colmena %2").arg(nodes, header.version) : nodes;
         }
     }
 }

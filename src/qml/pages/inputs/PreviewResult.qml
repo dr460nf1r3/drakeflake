@@ -102,11 +102,11 @@ ColumnLayout {
             const parts = [];
 
             if (result.preview.fetched === 1)
-                parts.push(qsTr("Downloads %1 (%2 unpacked) in 1 store path.").arg(result.preview.download).arg(result.preview.unpacked));
+                parts.push(qsTr("Downloads %1 (%2 unpacked) in 1 store path.").arg(result.preview.download, result.preview.unpacked));
             else if (result.preview.fetched > 1)
-                parts.push(qsTr("Downloads %1 (%2 unpacked) in %3 store paths.").arg(result.preview.download).arg(result.preview.unpacked).arg(Helpers.count(result.preview.fetched)));
+                parts.push(qsTr("Downloads %1 (%2 unpacked) in %3 store paths.").arg(result.preview.download, result.preview.unpacked, Helpers.count(result.preview.fetched)));
 
-            parts.push(qsTr("Packages to build here: %1. Configuration files to generate: %2.").arg(Helpers.count(result.built.length)).arg(Helpers.count(result.preview.generated)));
+            parts.push(qsTr("Packages to build here: %1. Configuration files to generate: %2.").arg(Helpers.count(result.built.length), Helpers.count(result.preview.generated)));
 
             return parts.join(" ");
         }
@@ -178,7 +178,7 @@ ColumnLayout {
         visible: result.built.length > 0
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
-        text: result.built.map(build => build.seconds === null ? build.name : qsTr("%1 (the last build took %2)").arg(build.name).arg(Helpers.duration(build.seconds))).join("\n")
+        text: result.built.map(build => build.seconds === null ? build.name : qsTr("%1 (the last build took %2)").arg(build.name, Helpers.duration(build.seconds))).join("\n")
         font.family: Kirigami.Theme.fixedWidthFont.family
     }
 

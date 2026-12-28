@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
-import "../../main/helpers.js" as Helpers
+
 import "open.js" as OwnFiles
 
 Kirigami.ScrollablePage {
@@ -63,7 +63,7 @@ Kirigami.ScrollablePage {
             textFormat: Text.PlainText
             wrapMode: Text.WrapAnywhere
             opacity: 0.75
-            text: Helpers.fill(qsTr("%1, line %2"), page.location.display, page.location.line)
+            text: qsTr("%1, line %2").arg(page.location.display, page.location.line)
         }
 
         MultiLineField {

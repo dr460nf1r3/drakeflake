@@ -3,12 +3,6 @@
 .import "markdown.js" as Markdown
 .import "sections.js" as Sections
 
-// For free text in place of chained arg() calls, which also fill a "%1" inside of a value that was just inserted.
-// `arguments`, because qmlformat drops the comma before a rest parameter.
-function fill(text) {
-    return text.replace(/%([1-9])/g, (marker, number) => number < arguments.length ? arguments[number] : marker);
-}
-
 // A spin box shows a unit or a word in its field, so typed text may carry it too.
 function leadingNumber(text, fallback) {
     const digits = text.match(/\d+/);
@@ -141,7 +135,7 @@ function dateWithAge(seconds) {
     if (days < 1)
         return qsTr("%1 (today)").arg(date);
 
-    return days === 1 ? qsTr("%1 (yesterday)").arg(date) : qsTr("%1 (%2 days ago)").arg(date).arg(days);
+    return days === 1 ? qsTr("%1 (yesterday)").arg(date) : qsTr("%1 (%2 days ago)").arg(date, days);
 }
 
 function handbookUrl() {
@@ -308,7 +302,7 @@ function countedOptions(options, filtered) {
     if (filtered || hidden <= 0)
         return matching;
 
-    return hidden === 1 ? qsTr("%1, 1 template hidden").arg(matching) : qsTr("%1, %2 templates hidden").arg(matching).arg(count(hidden));
+    return hidden === 1 ? qsTr("%1, 1 template hidden").arg(matching) : qsTr("%1, %2 templates hidden").arg(matching, count(hidden));
 }
 
 function size(bytes) {
@@ -321,7 +315,7 @@ function duration(seconds) {
 
     const minutes = Math.round(seconds / 60);
 
-    return minutes < 60 ? qsTr("%1 min").arg(minutes) : qsTr("%1 h %2 min").arg(Math.floor(minutes / 60)).arg(minutes % 60);
+    return minutes < 60 ? qsTr("%1 min").arg(minutes) : qsTr("%1 h %2 min").arg(Math.floor(minutes / 60), minutes % 60);
 }
 
 function gib(bytes) {

@@ -1,5 +1,4 @@
 .pragma library
-.import "helpers.js" as Helpers
 .import "operations.js" as Operations
 
 const names = ["welcome", "find", "read", "stage", "review", "apply", "end"];
@@ -28,7 +27,7 @@ function text(step, view) {
     case "find":
         return findText(view);
     case "read":
-        return Helpers.fill(qsTr("Current Value shows what %1 has now. Below it, Set in: names the file that sets it. Without that line the option has its default."), shownName(view));
+        return qsTr("Current Value shows what %1 has now. Below it, Set in: names the file that sets it. Without that line the option has its default.").arg(shownName(view));
     case "stage":
         return stageText(view);
     case "review":
@@ -38,7 +37,7 @@ function text(step, view) {
     case "end":
         return endText(view);
     default:
-        return Helpers.fill(qsTr("Find an option of %1, stage a value, review the file and see where to apply it. Nothing changes before an apply, and the tour never applies."), view.system.host);
+        return qsTr("Find an option of %1, stage a value, review the file and see where to apply it. Nothing changes before an apply, and the tour never applies.").arg(view.system.host);
     }
 }
 
@@ -55,7 +54,7 @@ function findText(view) {
         return qsTr("Type a word into the search field, for example shell, and open an option in the list.");
 
     const open = suggestion.set ? qsTr("Open %1 in the list. Your configuration sets it already, which is fine for the tour.") : qsTr("Open %1 in the list. It turns on a system monitor.");
-    return [Helpers.fill(open, shownName(view, suggestion.name)), qsTr("Any other option works too.")].join(" ");
+    return [open.arg(shownName(view, suggestion.name)), qsTr("Any other option works too.")].join(" ");
 }
 
 function stageText(view) {
@@ -84,7 +83,7 @@ function saveOnlyText(system) {
 }
 
 function endText(view) {
-    return view.staged ? Helpers.fill(qsTr("%1 is still staged. Keep it for your next apply, or unstage it."), shownName(view)) : qsTr("The tour left nothing staged.");
+    return view.staged ? qsTr("%1 is still staged. Keep it for your next apply, or unstage it.").arg(shownName(view)) : qsTr("The tour left nothing staged.");
 }
 
 // Why the tour cannot go on, or an empty text.
@@ -92,8 +91,8 @@ function waiting(system, loaded) {
     if (system.target_error.length > 0)
         return qsTr("The system could not be loaded. Look at the system settings.");
     if (!loaded)
-        return Helpers.fill(qsTr("The options of %1 are still loading. The first time takes a few minutes."), system.host);
-    return system.running ? Helpers.fill(qsTr("The tour waits for the running operation: %1"), Operations.describe(system.operation).doing) : "";
+        return qsTr("The options of %1 are still loading. The first time takes a few minutes.").arg(system.host);
+    return system.running ? qsTr("The tour waits for the running operation: %1").arg(Operations.describe(system.operation).doing) : "";
 }
 
 function hint(step, view) {

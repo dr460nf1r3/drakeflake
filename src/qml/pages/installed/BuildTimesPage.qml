@@ -79,7 +79,7 @@ Kirigami.ScrollablePage {
                     if (page.builds.short === 1)
                         parts.push(qsTr("1 more build took less than 10 seconds, %1.").arg(Helpers.duration(page.builds.short_seconds)));
                     else if (page.builds.short > 1)
-                        parts.push(qsTr("%1 more builds took less than 10 seconds each, %2 together.").arg(Helpers.count(page.builds.short)).arg(Helpers.duration(page.builds.short_seconds)));
+                        parts.push(qsTr("%1 more builds took less than 10 seconds each, %2 together.").arg(Helpers.count(page.builds.short), Helpers.duration(page.builds.short_seconds)));
 
                     if (page.builds.untimed === 1)
                         parts.push(qsTr("1 more build, such as a unit, has no recorded time."));

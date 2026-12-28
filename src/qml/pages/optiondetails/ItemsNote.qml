@@ -5,7 +5,6 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 
 // How the items of a list are typed, and which ones are there without them.
@@ -60,7 +59,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         font: Kirigami.Theme.smallFont
         color: Kirigami.Theme.neutralTextColor
-        text: Helpers.fill(qsTr("Already set, and would be there twice: %1"), note.repeated.join(", "))
+        text: qsTr("Already set, and would be there twice: %1").arg(note.repeated.join(", "))
     }
 
     ColumnLayout {

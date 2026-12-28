@@ -50,7 +50,7 @@ Rectangle {
         Controls.Label {
             objectName: "tourTitle"
             Layout.fillWidth: true
-            text: qsTr("%1 of %2 · %3").arg(bar.tour.position + 1).arg(Steps.names.length).arg(Steps.title(bar.tour.step))
+            text: qsTr("%1 of %2 · %3").arg(bar.tour.position + 1, Steps.names.length, Steps.title(bar.tour.step))
             font.bold: true
             elide: Text.ElideRight
         }

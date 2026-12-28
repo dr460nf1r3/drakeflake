@@ -24,7 +24,7 @@ Card {
         Controls.Label {
             objectName: "tourCardText"
             Layout.fillWidth: true
-            text: card.interrupted ? qsTr("You stopped the tour at step %1 of %2: %3.").arg(card.step + 1).arg(Steps.names.length).arg(Steps.title(Steps.names[card.step])) : qsTr("New here? A short tour changes one setting with you, from finding it to the place where you apply it. The tour itself applies nothing.")
+            text: card.interrupted ? qsTr("You stopped the tour at step %1 of %2: %3.").arg(card.step + 1, Steps.names.length, Steps.title(Steps.names[card.step])) : qsTr("New here? A short tour changes one setting with you, from finding it to the place where you apply it. The tour itself applies nothing.")
             wrapMode: Text.Wrap
         }
 

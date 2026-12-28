@@ -55,7 +55,7 @@ Kirigami.ScrollablePage {
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             wrapMode: Text.Wrap
-            text: qsTr("%1 packages match, the first %2 are listed.").arg(page.found.matches).arg(page.found.rows.length)
+            text: qsTr("%1 packages match, the first %2 are listed.").arg(page.found.matches, page.found.rows.length)
         }
 
         InlineMessage {

@@ -120,7 +120,7 @@ Kirigami.ScrollablePage {
                 id: usageLabel
 
                 textFormat: Text.PlainText
-                text: page.reading ? qsTr("Reading…") : qsTr("%1 free of %2 (%3% used)").arg(Helpers.gib(page.info.free)).arg(Helpers.gib(page.info.total)).arg(Math.round(page.usedShare * 100))
+                text: page.reading ? qsTr("Reading…") : qsTr("%1 free of %2 (%3% used)").arg(Helpers.gib(page.info.free), Helpers.gib(page.info.total), Math.round(page.usedShare * 100))
             }
         }
 

@@ -50,7 +50,7 @@ Flow {
             }
         ].concat(filters.areas.map(entry => ({
                     value: entry.name,
-                    label: qsTr("%1 (%2)").arg(entry.name).arg(entry.count)
+                    label: qsTr("%1 (%2)").arg(entry.name, entry.count)
                 })))
         currentValue: filters.area
         purpose: qsTr("Area")

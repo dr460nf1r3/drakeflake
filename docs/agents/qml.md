@@ -1,6 +1,6 @@
 # QML, models and icons
 
-- Qt 6.11 conventions: `pragma ComponentBehavior: Bound`, qualified ids
+- Qt 6.12 conventions: `pragma ComponentBehavior: Bound`, qualified ids
   (`page.x`), typed properties and functions, interaction signals
   (`textEdited`, `activated`) for write-back.
 - Every fixed choice is a `FilterPicker`, never a `ComboBox`. Free text with
@@ -18,8 +18,8 @@
   its table.
 - Never override FINAL properties (`state`, `baseline`, `action`). The component
   then fails to load.
-- Free text (values, branch names, paths, links) goes into a translated text with
-  `Helpers.fill`. Chained `.arg()` calls also fill a `%1` inside of such a text.
+- Fill several markers with one `.arg(a, b)`, which needs Qt 6.12. Chained
+  `.arg()` calls also fill a `%1` inside of a value that was just inserted.
 - Models never borrow each other. Cross-model work goes through `hub::Mailbox`.
 - What a model holds about one flake or host is dropped on its `Reset` message.
   `Mailboxes::announce_load` posts it, and does not compile until a new mailbox

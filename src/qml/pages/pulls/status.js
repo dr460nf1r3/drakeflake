@@ -20,9 +20,9 @@ function stepLabel(entry) {
 function noteText(pull) {
     switch (pull.note ? pull.note.kind : "") {
     case "no-input":
-        return qsTr("This flake has no input “%1” for %2 anymore.").arg(pull.input).arg(pull.repo);
+        return qsTr("This flake has no input “%1” for %2 anymore.").arg(pull.input, pull.repo);
     case "other-branch":
-        return qsTr("It goes to the branch %1, but the input %2 follows %3. An update does not bring it.").arg(pull.note.base).arg(pull.input).arg(pull.note.follows);
+        return qsTr("It goes to the branch %1, but the input %2 follows %3. An update does not bring it.").arg(pull.note.base, pull.input, pull.note.follows);
     case "pinned":
         return qsTr("The input %1 is pinned to a fixed revision. An update does not bring it.").arg(pull.input);
     default:

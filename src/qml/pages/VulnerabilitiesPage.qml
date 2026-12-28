@@ -100,7 +100,7 @@ Kirigami.ScrollablePage {
             text: {
                 const packages = page.found.rows.length === 1 ? qsTr("1 package") : qsTr("%1 packages").arg(Helpers.count(page.found.rows.length));
                 const findings = page.found.findings === 1 ? qsTr("1 vulnerability") : qsTr("%1 vulnerabilities").arg(Helpers.count(page.found.findings));
-                return qsTr("Checked %1 · %2 · %3").arg(Helpers.formatDate(page.vulnerabilities.scanned_at)).arg(packages).arg(findings);
+                return qsTr("Checked %1 · %2 · %3").arg(Helpers.formatDate(page.vulnerabilities.scanned_at), packages, findings);
             }
         }
 

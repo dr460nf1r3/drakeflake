@@ -57,7 +57,7 @@ function kind(row) {
 function previewLine(part) {
     switch (part.kind) {
     case "profile":
-        return qsTr("%1: %2").arg(profileTitle(part.path)).arg(part.generations.join(", "));
+        return qsTr("%1: %2").arg(profileTitle(part.path), part.generations.join(", "));
     case "shell":
         return qsTr("Dev shell: %1").arg(part.path);
     default:
@@ -81,5 +81,5 @@ function summary(preview, size) {
     if (parts.length === 0)
         return qsTr("Nothing is old enough to go. Unused store paths free up to %1.").arg(size);
 
-    return qsTr("Removes %1 and frees up to %2.").arg(parts.join(", ")).arg(size);
+    return qsTr("Removes %1 and frees up to %2.").arg(parts.join(", "), size);
 }

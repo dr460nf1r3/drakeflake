@@ -64,7 +64,7 @@ function optionGroup(key, title, more, model, query, kind, strip) {
                 }
             }));
 
-    const heading = found.any_word ? Helpers.fill(qsTr("%1 · Some Words Match"), title) : title;
+    const heading = found.any_word ? qsTr("%1 · Some Words Match").arg(title) : title;
 
     return group(key, heading, items, found.total, more.arg(Helpers.count(found.total)), {
         kind: "search",

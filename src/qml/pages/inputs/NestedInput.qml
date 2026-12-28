@@ -68,8 +68,8 @@ ColumnLayout {
         text: {
             const rev = Helpers.shortRev(child.modelData.rev || "");
             const date = Helpers.dateWithAge(child.modelData.last_modified);
-            const where = rev.length > 0 ? qsTr("%1 at %2").arg(child.modelData.source || "").arg(rev) : (child.modelData.source || "");
-            return date.length > 0 ? qsTr("%1 · %2").arg(where).arg(date) : where;
+            const where = rev.length > 0 ? qsTr("%1 at %2").arg(child.modelData.source || "", rev) : (child.modelData.source || "");
+            return date.length > 0 ? qsTr("%1 · %2").arg(where, date) : where;
         }
     }
 
@@ -80,6 +80,6 @@ ColumnLayout {
         font: Kirigami.Theme.smallFont
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
-        text: qsTr("Your input “%1” comes from the same repository. Following it avoids a second copy: inputs.%2.inputs.%3.follows = \"%1\";").arg(child.modelData.could_follow || "").arg(child.parentName).arg(child.modelData.name)
+        text: qsTr("Your input “%1” comes from the same repository. Following it avoids a second copy: inputs.%2.inputs.%3.follows = \"%1\";").arg(child.modelData.could_follow || "", child.parentName, child.modelData.name)
     }
 }

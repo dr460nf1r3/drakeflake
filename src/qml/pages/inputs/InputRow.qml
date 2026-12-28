@@ -130,7 +130,7 @@ Controls.Control {
                     const rev = Helpers.shortRev(row.modelData.rev || "");
                     const linked = row.modelData.commit_url ? Helpers.link(row.modelData.commit_url, rev) : Helpers.escapeHtml(rev);
                     const date = Helpers.dateWithAge(row.modelData.last_modified);
-                    return date.length > 0 ? qsTr("Locked at %1 · %2").arg(linked).arg(date) : qsTr("Locked at %1").arg(linked);
+                    return date.length > 0 ? qsTr("Locked at %1 · %2").arg(linked, date) : qsTr("Locked at %1").arg(linked);
                 }
 
                 onLinkActivated: link => row.app.openExternal(link)
@@ -145,7 +145,7 @@ Controls.Control {
                 url: row.check ? row.check.compare_url || "" : ""
                 text: {
                     const rev = Helpers.escapeHtml(Helpers.shortRev(row.check ? row.check.rev || "" : ""));
-                    return url.length > 0 ? qsTr("Newest upstream: %1 · %2").arg(rev).arg(Helpers.link(url, qsTr("see all changes"))) : qsTr("Newest upstream: %1").arg(rev);
+                    return url.length > 0 ? qsTr("Newest upstream: %1 · %2").arg(rev, Helpers.link(url, qsTr("see all changes"))) : qsTr("Newest upstream: %1").arg(rev);
                 }
 
                 onLinkActivated: link => row.app.openExternal(link)

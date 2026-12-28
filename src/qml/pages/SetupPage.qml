@@ -173,10 +173,10 @@ Kirigami.ScrollablePage {
                     required property string modelData
                     required property int index
 
-                    text: qsTr("%1. %2").arg(index + 1).arg(modelData)
+                    text: qsTr("%1. %2").arg(index + 1, modelData)
                     font.bold: index === page.step
                     opacity: index === page.step ? 1 : 0.6
-                    Accessible.name: index === page.step ? qsTr("%1, current step %2 of 3").arg(modelData).arg(index + 1) : qsTr("%1, step %2 of 3").arg(modelData).arg(index + 1)
+                    Accessible.name: index === page.step ? qsTr("%1, current step %2 of 3").arg(modelData, index + 1) : qsTr("%1, step %2 of 3").arg(modelData, index + 1)
                 }
             }
 

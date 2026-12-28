@@ -18,7 +18,7 @@ PackagesNotice {
 
     function describe(attr: string): string {
         const versions = notice.found[attr];
-        return Helpers.fill(qsTr("nixpkgs has %1 %2 now. Your customisation still builds version %3."), attr, versions.nixpkgs, versions.own);
+        return qsTr("nixpkgs has %1 %2 now. Your customisation still builds version %3.").arg(attr, versions.nixpkgs, versions.own);
     }
 
     objectName: "caughtUpNotice"

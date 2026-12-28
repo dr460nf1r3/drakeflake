@@ -220,11 +220,6 @@ Item {
             compare(Helpers.typeText("attribute set of (atom or list of (atom or null))"), "attribute set of (atom or list of (atom…");
         }
 
-        function test_fillLeavesInsertedTextAlone(): void {
-            compare(Helpers.fill("%1 has %3 of %2, %1", "%2", "%1 $&", 4), "%2 has 4 of %1 $&, %2");
-            compare(Helpers.fill("%1% and %2", "a"), "a% and %2");
-        }
-
         function test_canEditTextFollowsTheField(): void {
             const field = {
                 canUndo: false,

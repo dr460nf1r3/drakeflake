@@ -1,6 +1,5 @@
 .pragma library
 .import "../pages/recipes/words.js" as Words
-.import "helpers.js" as Helpers
 .import "recipes.js" as Recipes
 
 const MOST = 3;
@@ -19,7 +18,7 @@ function title(hit) {
 
 function reason(hit) {
     const words = hit.words.join(", ");
-    return hit.label.length > 0 ? Helpers.fill(qsTr("%1 · found by %2"), hit.title, words) : Helpers.fill(qsTr("Found by %1"), words);
+    return hit.label.length > 0 ? qsTr("%1 · found by %2").arg(hit.title, words) : qsTr("Found by %1").arg(words);
 }
 
 // Whoever types a name with a dot knows it.

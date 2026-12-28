@@ -24,7 +24,7 @@ Kirigami.Dialog {
             closed: qsTr("Closed pull request %1 #%2: %3")
         };
 
-        return Helpers.fill(text[sheet.pull.state] ?? qsTr("Open pull request %1 #%2: %3"), sheet.pull.repo, sheet.pull.number, sheet.pull.title);
+        return (text[sheet.pull.state] ?? qsTr("Open pull request %1 #%2: %3")).arg(sheet.pull.repo, sheet.pull.number, sheet.pull.title);
     }
 
     objectName: "patchSheet"
@@ -69,7 +69,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             visible: sheet.pull?.foreign === true
             type: Kirigami.MessageType.Warning
-            text: Helpers.richText(Helpers.fill(qsTr("The pull request belongs to %1, and nixpkgs builds the package from another repository."), sheet.pull?.repo ?? ""))
+            text: Helpers.richText(qsTr("The pull request belongs to %1, and nixpkgs builds the package from another repository.").arg(sheet.pull?.repo ?? ""))
         }
 
         Controls.Label {

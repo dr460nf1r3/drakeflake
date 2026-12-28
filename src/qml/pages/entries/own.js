@@ -1,6 +1,5 @@
 .pragma library
 .import "../ownfiles/open.js" as OwnFiles
-.import "../../main/helpers.js" as Helpers
 
 function localFiles(locations) {
     return locations.filter(location => location.local).map(location => location.file);
@@ -51,5 +50,5 @@ function removalWarning(parentName, risk, macos) {
 }
 
 function noteOf(field) {
-    return field.refusal.length > 0 ? (field.file.length > 0 ? field.file + ": " : "") + field.refusal : Helpers.fill(qsTr("Set in %1"), field.file);
+    return field.refusal.length > 0 ? (field.file.length > 0 ? field.file + ": " : "") + field.refusal : qsTr("Set in %1").arg(field.file);
 }

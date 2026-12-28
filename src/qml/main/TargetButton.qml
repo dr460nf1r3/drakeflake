@@ -39,7 +39,7 @@ Controls.ToolButton {
     Accessible.role: Accessible.ButtonMenu
     Controls.ToolTip.visible: (button.hovered || button.visualFocus) && !targetMenu.visible
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-    Controls.ToolTip.text: Helpers.richText(qsTr("Target: %1 (%2)").arg(button.shownName).arg(Helpers.targetPickerShortcut()))
+    Controls.ToolTip.text: Helpers.richText(qsTr("Target: %1 (%2)").arg(button.shownName, Helpers.targetPickerShortcut()))
 
     onClicked: button.open()
 

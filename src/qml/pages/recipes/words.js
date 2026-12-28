@@ -1,5 +1,4 @@
 .pragma library
-.import "../../main/helpers.js" as Helpers
 
 // The scripts in `texts` hold these for the translators. crates/recipes writes them.
 function translate(text) {
@@ -50,9 +49,9 @@ function category(name) {
 function reason(missing) {
     switch (missing.kind) {
     case "option":
-        return Helpers.fill(qsTr("Your version of NixOS or Home Manager has no option %1."), missing.name);
+        return qsTr("Your version of NixOS or Home Manager has no option %1.").arg(missing.name);
     case "package":
-        return Helpers.fill(qsTr("Your version of nixpkgs has no package %1."), missing.name);
+        return qsTr("Your version of nixpkgs has no package %1.").arg(missing.name);
     case "no-battery":
         return qsTr("This computer has no battery.");
     case "no-laptop":
@@ -113,7 +112,7 @@ function blocker(info) {
 
     const unfree = info.problems.find(problem => !problem.byHand);
     if (unfree)
-        return Helpers.fill(qsTr("Allow %1 first."), unfree.attr);
+        return qsTr("Allow %1 first.").arg(unfree.attr);
     if ((info.rows ?? []).some(row => row.state === "expression"))
         return qsTr("A list has to be changed by hand first. See the result below.");
     if (info.steps.some(step => step.must && !step.ticked))
@@ -157,12 +156,12 @@ function problem(name) {
 
 function choice(question, choice, home) {
     if (question.kind === "secret" && choice.value.startsWith("sops:"))
-        return Helpers.fill(qsTr("The secret %1 of sops-nix"), choice.value.slice(5));
+        return qsTr("The secret %1 of sops-nix").arg(choice.value.slice(5));
 
     if (question.kind !== "who")
         return translate(choice.text);
 
-    return choice.value === "home" ? Helpers.fill(qsTr("Only %1, through Home Manager"), home) : qsTr("Everyone on this computer");
+    return choice.value === "home" ? qsTr("Only %1, through Home Manager").arg(home) : qsTr("Everyone on this computer");
 }
 
 function effect(name) {

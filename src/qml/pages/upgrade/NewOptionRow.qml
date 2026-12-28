@@ -61,7 +61,7 @@ ListRow {
             text: {
                 const by = row.modelData.by;
                 const reason = row.modelData.reason === "installed" ? qsTr("You have %1 installed").arg(by) : row.modelData.reason === "related" ? qsTr("Related to %1").arg(by) : qsTr("You use %1").arg(by);
-                return row.modelData.more > 0 ? qsTr("%1 · more options in this module: %2").arg(reason).arg(row.modelData.more) : reason;
+                return row.modelData.more > 0 ? qsTr("%1 · more options in this module: %2").arg(reason, row.modelData.more) : reason;
             }
         }
 

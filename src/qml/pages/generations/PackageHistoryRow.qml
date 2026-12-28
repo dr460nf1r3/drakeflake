@@ -67,7 +67,7 @@ ListRow {
                     opacity: 0.75
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
-                    text: qsTr("Generation %1 · %2").arg(step.modelData.id).arg(Helpers.formatDate(step.modelData.date))
+                    text: qsTr("Generation %1 · %2").arg(step.modelData.id, Helpers.formatDate(step.modelData.date))
                 }
 
                 Controls.Label {

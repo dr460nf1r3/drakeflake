@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
-import "../../main/helpers.js" as Helpers
 
 ColumnLayout {
     id: controls
@@ -109,7 +108,7 @@ ColumnLayout {
             Layout.maximumWidth: Math.ceil(implicitWidth)
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            text: Helpers.fill(qsTr("Only the ways to %1"), controls.dependencies.target)
+            text: qsTr("Only the ways to %1").arg(controls.dependencies.target)
         }
 
         LabelButton {

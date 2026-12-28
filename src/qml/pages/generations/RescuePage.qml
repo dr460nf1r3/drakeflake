@@ -132,7 +132,7 @@ Kirigami.ScrollablePage {
             objectName: "rescueText"
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: page.active ? qsTr("This machine started generation %1, the default is %2. The next restart starts %2 again, unless you keep %1.").arg(page.generation).arg(page.defaultGeneration) : qsTr("Generation %1 is no longer older than the default one.").arg(page.generation)
+            text: page.active ? qsTr("This machine started generation %1, the default is %2. The next restart starts %2 again, unless you keep %1.").arg(page.generation, page.defaultGeneration) : qsTr("Generation %1 is no longer older than the default one.").arg(page.generation)
         }
 
         GridLayout {

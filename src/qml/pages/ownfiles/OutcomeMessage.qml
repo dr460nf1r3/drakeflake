@@ -45,13 +45,13 @@ InlineMessage {
         case "done":
             return qsTr("The files are written, and the check found no problem.");
         case "different":
-            return Helpers.fill(qsTr("The files are written, but %1 has another value: %2"), option, detail);
+            return qsTr("The files are written, but %1 has another value: %2").arg(option, detail);
         case "remains":
-            return message.outcome.detail.length > 0 ? Helpers.fill(qsTr("The files are written, but %1 is still set by %2"), option, detail) : Helpers.fill(qsTr("The files are written, but %1 is still there. A module sets it."), option);
+            return message.outcome.detail.length > 0 ? qsTr("The files are written, but %1 is still set by %2").arg(option, detail) : qsTr("The files are written, but %1 is still there. A module sets it.").arg(option);
         case "broken":
-            return message.outcome.detail.length > 0 ? Helpers.fill(qsTr("The files are written, but %1 can no longer be evaluated: %2"), option, detail) : Helpers.fill(qsTr("The files are written, but %1 can no longer be evaluated."), option);
+            return message.outcome.detail.length > 0 ? qsTr("The files are written, but %1 can no longer be evaluated: %2").arg(option, detail) : qsTr("The files are written, but %1 can no longer be evaluated.").arg(option);
         case "unknown":
-            return Helpers.fill(qsTr("The files are written, but the new value was not checked: %1"), detail);
+            return qsTr("The files are written, but the new value was not checked: %1").arg(detail);
         case "failed":
             return qsTr("The files were not changed. See the Console for details.");
         case "undone":

@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
-import "../../main/helpers.js" as Helpers
 
 ListRow {
     id: row
@@ -105,7 +104,7 @@ ListRow {
             font: Kirigami.Theme.smallFont
             opacity: 0.75
             textFormat: Text.PlainText
-            text: Helpers.fill(qsTr("Change the packages of this shell in its file. %1"), row.modelData.refusal ?? "")
+            text: qsTr("Change the packages of this shell in its file. %1").arg(row.modelData.refusal ?? "")
         }
     }
 }

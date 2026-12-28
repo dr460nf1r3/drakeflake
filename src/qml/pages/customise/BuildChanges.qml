@@ -88,7 +88,7 @@ ColumnLayout {
                 textFormat: Text.PlainText
                 elide: Text.ElideMiddle
                 font.family: Kirigami.Theme.fixedWidthFont.family
-                text: (patchRow.modelData.lines === 1 ? qsTr("%1 (%2 line)") : qsTr("%1 (%2 lines)")).arg(patchRow.modelData.name).arg(patchRow.modelData.lines)
+                text: (patchRow.modelData.lines === 1 ? qsTr("%1 (%2 line)") : qsTr("%1 (%2 lines)")).arg(patchRow.modelData.name, patchRow.modelData.lines)
             }
 
             IconButton {

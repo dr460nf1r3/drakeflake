@@ -32,7 +32,7 @@ InlineMessage {
     objectName: "rescueMessage"
     visible: banner.found !== null && banner.rescue.active && !(banner.asks && banner.found.asked)
     type: Kirigami.MessageType.Warning
-    text: banner.found ? qsTr("This machine started generation %1, the default is %2.").arg(banner.found.generation).arg(banner.found.default_generation) : ""
+    text: banner.found ? qsTr("This machine started generation %1, the default is %2.").arg(banner.found.generation, banner.found.default_generation) : ""
 
     actions: [
         Kirigami.Action {

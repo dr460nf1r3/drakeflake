@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
-import "../../main/helpers.js" as Helpers
+
 import "exceptions.js" as Exceptions
 
 Controls.ItemDelegate {
@@ -109,15 +109,15 @@ Controls.ItemDelegate {
                             return qsTr("Remove the import from the input");
                         return row.before.length > 0 ? qsTr("Remove package from %1").arg(row.before) : qsTr("Remove package");
                     case "take":
-                        return row.note.length > 0 ? Helpers.fill(qsTr("Take package from %1: %2"), row.after, row.note) : qsTr("Take package from %1").arg(row.after);
+                        return row.note.length > 0 ? qsTr("Take package from %1: %2").arg(row.after, row.note) : qsTr("Take package from %1").arg(row.after);
                     case "update":
-                        return Helpers.fill(qsTr("Update from %1 to %2"), row.before, row.after);
+                        return qsTr("Update from %1 to %2").arg(row.before, row.after);
                     case "reset":
                         return qsTr("Remove from DrakeFlake file (was %1)").arg(row.before);
                     default:
                         if (row.adds)
-                            return row.before.length > 0 ? Helpers.fill(qsTr("Add %1 (was %2)"), row.after, row.before) : Helpers.fill(qsTr("Add %1"), row.after);
-                        return row.before.length > 0 ? Helpers.fill(qsTr("%1  →  %2"), row.before, row.after) : Helpers.fill(qsTr("Set to %1"), row.after);
+                            return row.before.length > 0 ? qsTr("Add %1 (was %2)").arg(row.after, row.before) : qsTr("Add %1").arg(row.after);
+                        return row.before.length > 0 ? qsTr("%1  →  %2").arg(row.before, row.after) : qsTr("Set to %1").arg(row.after);
                     }
                 }
             }

@@ -76,13 +76,13 @@ Kirigami.ScrollablePage {
             if (item.also) {
                 const extraError = page.app.changeModel.stage_option(item.also.option, item.also.type, item.also.input);
                 if (extraError.length > 0)
-                    errors.push(qsTr("%1: %2").arg(item.also.option).arg(extraError));
+                    errors.push(qsTr("%1: %2").arg(item.also.option, extraError));
             }
 
             const details = page.app.optionModel.details(item.option);
             const error = page.app.changeModel.stage_option(item.option, details.type, item.input);
             if (error.length > 0)
-                errors.push(qsTr("%1: %2").arg(item.option).arg(error));
+                errors.push(qsTr("%1: %2").arg(item.option, error));
 
             page.followError = errors.join("\n");
         } else if (item.search) {
@@ -264,7 +264,7 @@ Kirigami.ScrollablePage {
             FilterPicker {
                 options: page.formats.map(name => ({
                             value: name,
-                            label: page.labels[name] ? qsTr("%1 (%2)").arg(page.labels[name]).arg(name) : name
+                            label: page.labels[name] ? qsTr("%1 (%2)").arg(page.labels[name], name) : name
                         }))
                 currentValue: page.format
                 purpose: qsTr("Image format")
@@ -299,7 +299,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.canImage && page.imagesModel.failed && !page.system.running
             type: Kirigami.MessageType.Error
-            text: Helpers.richText(Helpers.fill(qsTr("The %1 image of %2 was not built. The Console says why."), page.lastFormat, page.imagesModel.host))
+            text: Helpers.richText(qsTr("The %1 image of %2 was not built. The Console says why.").arg(page.lastFormat, page.imagesModel.host))
 
             actions: [
                 Kirigami.Action {
@@ -316,7 +316,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.canImage && page.imagesModel.file.length > 0
             type: Kirigami.MessageType.Positive
-            text: Helpers.richText(Helpers.fill(qsTr("%1 image of %2 ready: %3"), page.lastFormat, page.imagesModel.host, page.imagesModel.file))
+            text: Helpers.richText(qsTr("%1 image of %2 ready: %3").arg(page.lastFormat, page.imagesModel.host, page.imagesModel.file))
 
             actions: [
                 Kirigami.Action {

@@ -67,7 +67,7 @@ ColumnLayout {
             opacity: 0.75
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            text: Helpers.fill(other.modelData.kind === "overlays" ? qsTr("Overlays (%1): %2") : qsTr("Packages for this machine (%1): %2"), Helpers.count(other.modelData.names.length), other.names)
+            text: (other.modelData.kind === "overlays" ? qsTr("Overlays (%1): %2") : qsTr("Packages for this machine (%1): %2")).arg(Helpers.count(other.modelData.names.length), other.names)
         }
     }
 

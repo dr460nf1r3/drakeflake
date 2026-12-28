@@ -59,7 +59,7 @@ InlineMessage {
             return Helpers.richText(qsTr("The module %1 is turned on for this package.").arg(module));
 
         const about = Helpers.guideText(hint.option.description ?? "").split("\n")[0];
-        return Helpers.richText(Helpers.fill(qsTr("The module %1 sets this package up and can do more than the package alone. Its description: %2"), module, about));
+        return Helpers.richText(qsTr("The module %1 sets this package up and can do more than the package alone. Its description: %2").arg(module, about));
     }
 
     actions: [

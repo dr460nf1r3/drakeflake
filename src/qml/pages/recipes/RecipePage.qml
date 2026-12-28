@@ -89,7 +89,7 @@ Kirigami.ScrollablePage {
             wrapMode: Text.Wrap
             textFormat: Text.PlainText
             color: Kirigami.Theme.neutralTextColor
-            text: page.blocker.length > 0 ? Helpers.fill(qsTr("Not ready to stage. %1"), page.blocker) : ""
+            text: page.blocker.length > 0 ? qsTr("Not ready to stage. %1").arg(page.blocker) : ""
         }
 
         ErrorMessage {

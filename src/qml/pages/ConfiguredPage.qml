@@ -62,7 +62,7 @@ Kirigami.ScrollablePage {
                     return Helpers.matchingOptions(page.configured.total);
                 if (page.configured.total === 1)
                     return qsTr("1 option set by your configuration on %1").arg(page.system.host);
-                return qsTr("%1 options set by your configuration on %2").arg(Helpers.count(page.configured.total)).arg(page.system.host);
+                return qsTr("%1 options set by your configuration on %2").arg(Helpers.count(page.configured.total), page.system.host);
             }
         }
     }

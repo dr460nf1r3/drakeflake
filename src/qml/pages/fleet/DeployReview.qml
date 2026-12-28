@@ -123,7 +123,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
-                text: qsTr("%1: %2").arg(entry.modelData.name).arg(review.resultText(entry.modelData))
+                text: qsTr("%1: %2").arg(entry.modelData.name, review.resultText(entry.modelData))
             }
 
             Controls.Label {

@@ -163,7 +163,7 @@ Kirigami.ScrollablePage {
         DebouncedSearchField {
             objectName: "fieldSearch"
             Layout.fillWidth: true
-            placeholderText: qsTr("Search all %1 options of %2").arg(page.fields.length).arg(page.title)
+            placeholderText: qsTr("Search all %1 options of %2").arg(page.fields.length, page.title)
 
             onQueryCommitted: query => page.query = query
         }

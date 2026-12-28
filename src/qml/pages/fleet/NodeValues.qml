@@ -36,7 +36,7 @@ GridLayout {
             required property var modelData
             readonly property string value: Columns.valueText(entry.modelData.id, values.modelData)
             // The tests and the self-test read a value as one text.
-            readonly property string text: qsTr("%1: %2").arg(entry.modelData.title).arg(entry.value)
+            readonly property string text: qsTr("%1: %2").arg(entry.modelData.title, entry.value)
 
             objectName: "nodeValue_" + entry.modelData.id
             visible: values.isListed(entry.modelData.id)

@@ -70,7 +70,7 @@ Controls.Control {
                     }
                 ].concat(bar.functions.namespaces.map(namespace => ({
                             value: namespace.name,
-                            label: qsTr("%1 (%2)").arg(namespace.name).arg(namespace.count)
+                            label: qsTr("%1 (%2)").arg(namespace.name, namespace.count)
                         })))
                 currentValue: bar.functions.namespace
                 purpose: qsTr("Namespace")

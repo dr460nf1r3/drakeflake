@@ -8,7 +8,7 @@ function place(location) {
     if (location.line === 0)
         return location.display;
 
-    return Helpers.fill(qsTr("%1, line %2"), location.display, location.line);
+    return qsTr("%1, line %2").arg(location.display, location.line);
 }
 
 function listed(places) {
@@ -25,15 +25,15 @@ function standsIn(explained) {
 
 function refused(explained) {
     if (explained.detail.length > 0)
-        return Helpers.fill(qsTr("nixpkgs refuses to build %1, because its license is not free (%2)."), explained.name, explained.detail);
-    return Helpers.fill(qsTr("nixpkgs refuses to build %1, because it has known security problems: %2"), explained.name, explained.lines.join(", "));
+        return qsTr("nixpkgs refuses to build %1, because its license is not free (%2).").arg(explained.name, explained.detail);
+    return qsTr("nixpkgs refuses to build %1, because it has known security problems: %2").arg(explained.name, explained.lines.join(", "));
 }
 
 function network(explained) {
     if (explained.status === 403 || explained.status === 429)
-        return Helpers.fill(qsTr("%1 refused the download (HTTP %2)."), explained.name, explained.status);
+        return qsTr("%1 refused the download (HTTP %2).").arg(explained.name, explained.status);
     if (explained.status !== null)
-        return Helpers.fill(qsTr("%1 answered the download with the error HTTP %2."), explained.name, explained.status);
+        return qsTr("%1 answered the download with the error HTTP %2.").arg(explained.name, explained.status);
     return qsTr("Nothing could be downloaded from %1.").arg(explained.name);
 }
 
@@ -49,7 +49,7 @@ function describe(explained) {
     case "unknown-option":
         return [qsTr("No module has the option %1.").arg(explained.name)].concat(definedIn(explained), qsTr("It was renamed or removed, it is misspelled, or its module is not imported."));
     case "wrong-type":
-        return [Helpers.fill(qsTr("The value of %1 has the wrong type. Expected: %2"), explained.name, explained.detail)].concat(definedIn(explained));
+        return [qsTr("The value of %1 has the wrong type. Expected: %2").arg(explained.name, explained.detail)].concat(definedIn(explained));
     case "conflict":
         return [qsTr("%1 has two values with the same priority.").arg(explained.name)].concat(definedIn(explained), qsTr("Remove one of them, or give one a higher priority."));
     case "no-value":
@@ -67,7 +67,7 @@ function describe(explained) {
     case "builder-failed":
         return [qsTr("%1 could not be built. Its last lines were:").arg(explained.name)];
     case "collision":
-        return [Helpers.fill(qsTr("%1 and %2 contain the same file, so they cannot be installed together."), explained.names[0], explained.names[1])];
+        return [qsTr("%1 and %2 contain the same file, so they cannot be installed together.").arg(explained.names[0], explained.names[1])];
     case "disk-full":
         return [qsTr("The disk is full.")].concat(explained.freeBytes === null ? [] : qsTr("Free on the disk of the Nix store: %1").arg(Helpers.size(explained.freeBytes)));
     case "network":

@@ -149,12 +149,12 @@ Kirigami.ScrollablePage {
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             text: {
-                const all = qsTr("%1 store paths, %2").arg(Helpers.count(page.installed.count)).arg(Helpers.size(page.installed.total_size));
+                const all = qsTr("%1 store paths, %2").arg(Helpers.count(page.installed.count), Helpers.size(page.installed.total_size));
 
                 if (page.found.matches > page.found.rows.length)
-                    return qsTr("%1 · %2 matches, the first %3 are listed").arg(all).arg(Helpers.count(page.found.matches)).arg(page.found.rows.length);
+                    return qsTr("%1 · %2 matches, the first %3 are listed").arg(all, Helpers.count(page.found.matches), page.found.rows.length);
 
-                return qsTr("%1 · %2").arg(all).arg(Helpers.matches(page.found.matches));
+                return qsTr("%1 · %2").arg(all, Helpers.matches(page.found.matches));
             }
         }
     }

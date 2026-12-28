@@ -82,7 +82,7 @@ Kirigami.Dialog {
             Layout.preferredWidth: Kirigami.Units.gridUnit * 34
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            text: sheet.pastes ? qsTr("This folder has a flake.nix already. Choose what the shell needs and paste the lines below into its outputs.") : Helpers.fill(qsTr("This writes a flake.nix with one shell to %1. The file is yours from then on."), sheet.view.folder)
+            text: sheet.pastes ? qsTr("This folder has a flake.nix already. Choose what the shell needs and paste the lines below into its outputs.") : qsTr("This writes a flake.nix with one shell to %1. The file is yours from then on.").arg(sheet.view.folder)
         }
 
         FieldLabel {

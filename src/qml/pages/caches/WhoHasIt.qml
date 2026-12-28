@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
-import "../../main/helpers.js" as Helpers
 
 // Which binary caches have the packages this machine builds.
 ColumnLayout {
@@ -96,7 +95,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
-                text: Helpers.fill(qsTr("In %1: %2"), holder.modelData.name, holder.modelData.packages.join(", "))
+                text: qsTr("In %1: %2").arg(holder.modelData.name, holder.modelData.packages.join(", "))
             }
 
             LabelButton {
@@ -131,10 +130,10 @@ ColumnLayout {
                 parts.push(qsTr("Only the first %1 packages were asked for.").arg(view.holders.packages));
 
             if (view.holders.silent.length > 0)
-                parts.push(Helpers.fill(qsTr("No full answer from %1."), view.holders.silent.join(", ")));
+                parts.push(qsTr("No full answer from %1.").arg(view.holders.silent.join(", ")));
 
             if (view.holders.unasked.length > 0)
-                parts.push(Helpers.fill(qsTr("Only caches with an https:// address can be asked, so %1 was left out."), view.holders.unasked.join(", ")));
+                parts.push(qsTr("Only caches with an https:// address can be asked, so %1 was left out.").arg(view.holders.unasked.join(", ")));
 
             if (view.found.some(cache => cache.configured))
                 parts.push(qsTr("A cache you already have can get a package after this machine built it."));

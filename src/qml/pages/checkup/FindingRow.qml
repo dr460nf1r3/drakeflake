@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
-import "../../main/helpers.js" as Helpers
 
 ListRow {
     id: row
@@ -23,11 +22,11 @@ ListRow {
 
         switch (other.reason) {
         case "twice":
-            return Helpers.fill(qsTr("%1 is the same without this setting, because of %2."), row.modelData.text, other.files);
+            return qsTr("%1 is the same without this setting, because of %2.").arg(row.modelData.text, other.files);
         case "overridden":
-            return Helpers.fill(qsTr("%1 is overridden by %2."), row.modelData.text, other.files);
+            return qsTr("%1 is overridden by %2.").arg(row.modelData.text, other.files);
         default:
-            return Helpers.fill(qsTr("%1 has this value by default."), row.modelData.text);
+            return qsTr("%1 has this value by default.").arg(row.modelData.text);
         }
     }
 
@@ -74,7 +73,7 @@ ListRow {
                     case "copy":
                         return qsTr("%1 is another copy of an input you have.").arg(row.modelData.text);
                     case "package":
-                        return Helpers.fill(qsTr("%1 is already listed in %2, line %3."), row.modelData.text, row.modelData.other.file, row.modelData.other.line);
+                        return qsTr("%1 is already listed in %2, line %3.").arg(row.modelData.text, row.modelData.other.file, row.modelData.other.line);
                     case "useless":
                         return row.uselessText();
                     default:
@@ -122,7 +121,7 @@ ListRow {
 
             LabelButton {
                 objectName: "findingPlace"
-                text: Helpers.fill(qsTr("%1, line %2"), row.modelData.file, row.modelData.line)
+                text: qsTr("%1, line %2").arg(row.modelData.file, row.modelData.line)
                 icon.name: "document-edit"
 
                 onClicked: row.placeRequested()

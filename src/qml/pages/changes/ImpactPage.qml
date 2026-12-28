@@ -121,7 +121,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.impact.state === "failed" || page.impact.state === "no-room"
             type: Kirigami.MessageType.Error
-            text: page.impact.state === "no-room" ? qsTr("Nothing was built. The downloads need %1, and /nix has %2 free.").arg(Helpers.size(page.impact.report.need)).arg(Helpers.size(page.impact.report.free)) : qsTr("The check failed. See the Console for details.")
+            text: page.impact.state === "no-room" ? qsTr("Nothing was built. The downloads need %1, and /nix has %2 free.").arg(Helpers.size(page.impact.report.need), Helpers.size(page.impact.report.free)) : qsTr("The check failed. See the Console for details.")
 
             actions: [
                 Kirigami.Action {

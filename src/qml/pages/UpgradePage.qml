@@ -152,7 +152,7 @@ Kirigami.ScrollablePage {
             text: {
                 const blocking = page.upgrade.rows.filter(row => row.blocks).length;
                 const other = page.upgrade.rows.length - blocking;
-                return qsTr("Must change: %1 · should change: %2 · new options: %3").arg(blocking).arg(other).arg(page.newCount);
+                return qsTr("Must change: %1 · should change: %2 · new options: %3").arg(blocking, other, page.newCount);
             }
         }
 

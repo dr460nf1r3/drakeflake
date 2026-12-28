@@ -194,7 +194,7 @@ ColumnLayout {
         objectName: "customiseError"
         Layout.fillWidth: true
         visible: view.info !== null && problem.length > 0
-        problem: view.customise.culprit.length > 0 ? Helpers.fill(qsTr("%1: %2"), view.customise.culprit, view.customise.error) : view.customise.error
+        problem: view.customise.culprit.length > 0 ? qsTr("%1: %2").arg(view.customise.culprit, view.customise.error) : view.customise.error
 
         actions: [
             Kirigami.Action {
@@ -222,7 +222,7 @@ ColumnLayout {
         text: {
             const checked = qsTr("Nix accepts this. Only a build shows whether it works, and Test Build does that before you stage. It is built on this machine, because no cache has it.");
             const rebuilds = view.customise.rebuilds;
-            return rebuilds ? checked + " " + Helpers.fill(qsTr("The overlay changes %1 of %2 installed packages."), rebuilds.rebuilt, rebuilds.packages) : checked;
+            return rebuilds ? checked + " " + qsTr("The overlay changes %1 of %2 installed packages.").arg(rebuilds.rebuilt, rebuilds.packages) : checked;
         }
     }
 

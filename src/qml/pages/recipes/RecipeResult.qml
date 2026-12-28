@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
-import "../../main/helpers.js" as Helpers
 
 // What a setting is now and what it will be.
 Card {
@@ -72,7 +71,7 @@ Card {
             textFormat: Text.PlainText
             text: {
                 const now = card.setting.now.length > 0 ? card.setting.now : qsTr("not set");
-                return card.setting.state === "set" ? Helpers.fill(qsTr("%1  →  %2"), now, card.setting.then) : Helpers.fill(qsTr("Stays %1"), now);
+                return card.setting.state === "set" ? qsTr("%1  →  %2").arg(now, card.setting.then) : qsTr("Stays %1").arg(now);
             }
         }
 
@@ -84,14 +83,14 @@ Card {
             textFormat: Text.PlainText
             font: Kirigami.Theme.smallFont
             opacity: 0.75
-            text: Helpers.fill(qsTr("Set in %1"), card.setting.files.join(", "))
+            text: qsTr("Set in %1").arg(card.setting.files.join(", "))
         }
 
         Controls.Label {
             Layout.fillWidth: true
             visible: card.setting.state === "expression"
             wrapMode: Text.Wrap
-            text: Helpers.fill(qsTr("This list is an expression in the generated file. Add %1 to it on the page of the option."), card.setting.then)
+            text: qsTr("This list is an expression in the generated file. Add %1 to it on the page of the option.").arg(card.setting.then)
             textFormat: Text.PlainText
         }
 

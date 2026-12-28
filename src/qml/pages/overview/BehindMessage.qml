@@ -13,7 +13,7 @@ InlineMessage {
     objectName: "behindMessage"
     visible: message.behind > 0
     type: Kirigami.MessageType.Information
-    text: message.behind === 1 ? qsTr("%1 has 1 commit that is not in your flake yet.").arg(message.upstream) : Helpers.fill(qsTr("%1 has %2 commits that are not in your flake yet."), message.upstream, message.behind)
+    text: message.behind === 1 ? qsTr("%1 has 1 commit that is not in your flake yet.").arg(message.upstream) : qsTr("%1 has %2 commits that are not in your flake yet.").arg(message.upstream, message.behind)
 
     actions: Kirigami.Action {
         text: qsTr("Show Commits")

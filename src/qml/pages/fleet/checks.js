@@ -14,15 +14,15 @@ function line(tone, text) {
 function findingLine(finding) {
     switch (finding.kind) {
     case "store_full":
-        return line("negative", qsTr("The new system does not fit: it needs %1, and /nix has %2 free.").arg(Helpers.size(finding.need)).arg(Helpers.size(finding.free)));
+        return line("negative", qsTr("The new system does not fit: it needs %1, and /nix has %2 free.").arg(Helpers.size(finding.need), Helpers.size(finding.free)));
     case "store_tight":
-        return line("neutral", qsTr("The new system leaves little space: it needs %1, and /nix has %2 free.").arg(Helpers.size(finding.need)).arg(Helpers.size(finding.free)));
+        return line("neutral", qsTr("The new system leaves little space: it needs %1, and /nix has %2 free.").arg(Helpers.size(finding.need), Helpers.size(finding.free)));
     case "boot_full":
-        return line("negative", qsTr("The new kernel does not fit: it needs %1, and /boot has %2 free.").arg(Helpers.size(finding.need)).arg(Helpers.size(finding.free)));
+        return line("negative", qsTr("The new kernel does not fit: it needs %1, and /boot has %2 free.").arg(Helpers.size(finding.need), Helpers.size(finding.free)));
     case "reboot":
         return line("", qsTr("The new kernel runs only after a reboot."));
     case "missing_source":
-        return line("negative", qsTr("The container %1 mounts %2, which does not exist on the node.").arg(finding.container).arg(finding.path));
+        return line("negative", qsTr("The container %1 mounts %2, which does not exist on the node.").arg(finding.container, finding.path));
     default:
         return line("", finding.kind);
     }

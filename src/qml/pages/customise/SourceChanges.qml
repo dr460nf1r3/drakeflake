@@ -28,7 +28,7 @@ ColumnLayout {
     function refusalText(): string {
         switch (part.upstream.refusal?.kind) {
         case "second-hash":
-            return Helpers.fill(qsTr("The version cannot be changed here. The package has a second hash (%1) for what it downloads during the build, and only a build tells the new one."), part.upstream.refusal.attribute);
+            return qsTr("The version cannot be changed here. The package has a second hash (%1) for what it downloads during the build, and only a build tells the new one.").arg(part.upstream.refusal.attribute);
         case "not-github":
             return qsTr("The version cannot be changed here. The source does not come from GitHub.");
         case "special":
@@ -75,7 +75,7 @@ ColumnLayout {
         visible: !!part.upstream.repo
         textFormat: Text.PlainText
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-        text: Helpers.fill(qsTr("nixpkgs builds %1 from %2, tag or commit %3."), part.customise.info?.version ?? "", "github.com/" + part.upstream.repo, part.upstream.at ?? "")
+        text: qsTr("nixpkgs builds %1 from %2, tag or commit %3.").arg(part.customise.info?.version ?? "", "github.com/" + part.upstream.repo, part.upstream.at ?? "")
     }
 
     InlineMessage {
@@ -160,7 +160,7 @@ ColumnLayout {
                     return "";
 
                 const size = part.chosen.bytes === null ? "" : "\n" + qsTr("Size: %1").arg(Helpers.size(part.chosen.bytes));
-                return Helpers.fill(qsTr("Version: %1"), part.chosen.version) + "\n" + Helpers.fill(qsTr("Source: %1"), part.chosen.address) + size + "\n" + Helpers.fill(qsTr("Hash: %1"), part.chosen.hash);
+                return qsTr("Version: %1").arg(part.chosen.version) + "\n" + qsTr("Source: %1").arg(part.chosen.address) + size + "\n" + qsTr("Hash: %1").arg(part.chosen.hash);
             }
         }
 

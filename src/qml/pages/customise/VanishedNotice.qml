@@ -15,7 +15,7 @@ PackagesNotice {
         if (!lost)
             return qsTr("The customised package %1 is no longer in nixpkgs, so the next rebuild fails.").arg(attr);
 
-        return Helpers.fill(qsTr("%1 no longer has the arguments your customisation sets, so the next rebuild fails: %2."), attr, lost.join(", "));
+        return qsTr("%1 no longer has the arguments your customisation sets, so the next rebuild fails: %2.").arg(attr, lost.join(", "));
     }
 
     names: Object.keys(notice.vanished)

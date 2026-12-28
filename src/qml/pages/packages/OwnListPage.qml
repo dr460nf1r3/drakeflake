@@ -48,7 +48,7 @@ Kirigami.ScrollablePage {
             visible: page.lists.places.length > 0
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            text: Helpers.fill(page.adding ? qsTr("These files belong to the configuration of %1. The package goes into the one you choose. The change is shown first.") : qsTr("These files install the package in the configuration of %1. The change is shown first."), page.app.systemModel.host)
+            text: (page.adding ? qsTr("These files belong to the configuration of %1. The package goes into the one you choose. The change is shown first.") : qsTr("These files install the package in the configuration of %1. The change is shown first.")).arg(page.app.systemModel.host)
         }
 
         LoadingMessage {
@@ -102,7 +102,7 @@ Kirigami.ScrollablePage {
                     Layout.fillWidth: true
                     Layout.maximumWidth: Math.ceil(implicitWidth)
                     enabled: place.modelData.refusal.length === 0
-                    text: place.modelData.fresh ? Helpers.fill(qsTr("New List in %1"), place.modelData.file) : place.modelData.file
+                    text: place.modelData.fresh ? qsTr("New List in %1").arg(place.modelData.file) : place.modelData.file
                     icon.name: "document-open"
 
                     onClicked: {
@@ -134,7 +134,7 @@ Kirigami.ScrollablePage {
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 opacity: 0.75
-                text: Helpers.fill(qsTr("Listed in %1 by %2"), modelData.option, modelData.file)
+                text: qsTr("Listed in %1 by %2").arg(modelData.option, modelData.file)
             }
         }
     }

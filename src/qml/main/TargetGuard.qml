@@ -25,7 +25,7 @@ Item {
             return qsTr("The changes cannot be saved, since a value does not match its option type.");
         return guard.changes.checks_pending > 0 ? qsTr("The changes can be saved once their option types are checked.") : "";
     }
-    readonly property string question: guard.unsaved === 1 ? qsTr("%1 has 1 change that is not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "") : qsTr("%1 has %2 changes that are not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "").arg(guard.unsaved)
+    readonly property string question: guard.unsaved === 1 ? qsTr("%1 has 1 change that is not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "") : qsTr("%1 has %2 changes that are not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "", guard.unsaved)
     readonly property bool overridden: guard.app.targetsModel?.targets.some(target => target.active && !Helpers.isLoadedTarget(target, guard.system)) === true
     property bool switched: false
     property bool settling: false

@@ -45,7 +45,7 @@ Controls.Button {
     }
 
     text: picker.displayText
-    Accessible.name: picker.purpose.length > 0 ? qsTr("%1: %2").arg(picker.purpose.replace(/:$/, "")).arg(picker.displayText) : picker.displayText
+    Accessible.name: picker.purpose.length > 0 ? qsTr("%1: %2").arg(picker.purpose.replace(/:$/, ""), picker.displayText) : picker.displayText
     LayoutMirroring.enabled: true
     LayoutMirroring.childrenInherit: false
 

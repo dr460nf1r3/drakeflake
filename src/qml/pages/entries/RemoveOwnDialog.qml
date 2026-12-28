@@ -30,7 +30,7 @@ Kirigami.PromptDialog {
     }
 
     objectName: "removeOwnDialog"
-    title: Helpers.fill(qsTr("Remove %1?"), dialog.entry.slice(dialog.parentName.length + 1))
+    title: qsTr("Remove %1?").arg(dialog.entry.slice(dialog.parentName.length + 1))
     preferredWidth: Kirigami.Units.gridUnit * 24
     standardButtons: Kirigami.Dialog.Cancel
 

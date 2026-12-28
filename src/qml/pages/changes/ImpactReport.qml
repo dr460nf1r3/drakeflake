@@ -88,7 +88,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: report.differs
         wrapMode: Text.Wrap
-        text: report.differs ? qsTr("The system takes %1 (%2).").arg(Helpers.size(report.impact.new_size)).arg(Impact.growth(report.impact.old_size, report.impact.new_size)) : ""
+        text: report.differs ? qsTr("The system takes %1 (%2).").arg(Helpers.size(report.impact.new_size), Impact.growth(report.impact.old_size, report.impact.new_size)) : ""
     }
 
     Repeater {

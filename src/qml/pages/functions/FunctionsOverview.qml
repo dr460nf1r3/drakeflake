@@ -53,7 +53,7 @@ ColumnLayout {
 
                     Controls.Label {
                         Layout.fillWidth: true
-                        text: card.note.length > 0 ? qsTr("%1 · %2 functions").arg(card.note).arg(Helpers.count(card.modelData.count)) : qsTr("%1 functions").arg(Helpers.count(card.modelData.count))
+                        text: card.note.length > 0 ? qsTr("%1 · %2 functions").arg(card.note, Helpers.count(card.modelData.count)) : qsTr("%1 functions").arg(Helpers.count(card.modelData.count))
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         opacity: 0.75
@@ -70,7 +70,7 @@ ColumnLayout {
         Layout.topMargin: Kirigami.Units.largeSpacing
         visible: overview.source.rev.length > 0
         url: overview.source.url
-        text: qsTr("%1 functions from nixpkgs %2 (%3) and %4. Built with this app, searched offline.").arg(Helpers.count(overview.functions.size)).arg(Helpers.link(overview.source.url, Helpers.shortRev(overview.source.rev))).arg(Helpers.formatDate(overview.source.date)).arg(Helpers.escapeHtml(overview.source.nix))
+        text: qsTr("%1 functions from nixpkgs %2 (%3) and %4. Built with this app, searched offline.").arg(Helpers.count(overview.functions.size), Helpers.link(overview.source.url, Helpers.shortRev(overview.source.rev)), Helpers.formatDate(overview.source.date), Helpers.escapeHtml(overview.source.nix))
         wrapMode: Text.Wrap
         font: Kirigami.Theme.smallFont
         opacity: 0.75

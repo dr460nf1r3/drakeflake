@@ -139,7 +139,7 @@ ListRow {
                         objectName: "upgradePlace"
                         enabled: place.modelData.local
                         // Line 1 stands for a definition that was not found in the file.
-                        text: place.modelData.local && place.modelData.line > 1 ? qsTr("%1, line %2").arg(place.modelData.display).arg(place.modelData.line) : place.modelData.display
+                        text: place.modelData.local && place.modelData.line > 1 ? qsTr("%1, line %2").arg(place.modelData.display, place.modelData.line) : place.modelData.display
                         icon.name: "document-edit"
 
                         onClicked: row.placeRequested(place.modelData.file, place.modelData.line)

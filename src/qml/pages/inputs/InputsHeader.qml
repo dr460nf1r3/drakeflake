@@ -159,7 +159,7 @@ ListHeader {
                 return qsTr("%1 · checking for updates…").arg(count);
 
             if (header.updatableCount > 0)
-                return qsTr("%1 · %2 can be updated").arg(count).arg(header.updatableCount);
+                return qsTr("%1 · %2 can be updated").arg(count, header.updatableCount);
 
             return count;
         }

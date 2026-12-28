@@ -19,7 +19,7 @@ LoadingMessage {
         const set = placeholder.packages.package_set;
 
         if (set.length > 0)
-            return (placeholder.onlyInstalled ? qsTr("No installed package in %1 has a program named %2") : qsTr("No package in %1 has a program named %2")).arg(set).arg(placeholder.query);
+            return (placeholder.onlyInstalled ? qsTr("No installed package in %1 has a program named %2") : qsTr("No package in %1 has a program named %2")).arg(set, placeholder.query);
 
         return (placeholder.onlyInstalled ? qsTr("No installed package has a program named %1") : qsTr("No package has a program named %1")).arg(placeholder.query);
     }

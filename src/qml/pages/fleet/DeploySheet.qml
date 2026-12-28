@@ -209,7 +209,7 @@ Kirigami.Dialog {
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 opacity: 0.75
-                text: qsTr("Left out: %1 (%2)").arg(modelData.name).arg(sheet.reason(modelData.reason))
+                text: qsTr("Left out: %1 (%2)").arg(modelData.name, sheet.reason(modelData.reason))
             }
         }
 

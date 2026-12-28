@@ -5,8 +5,6 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-import "../../main/helpers.js" as Helpers
-
 Kirigami.Dialog {
     id: sheet
 
@@ -35,7 +33,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            text: Helpers.fill(qsTr("It is added to the shell %1."), sheet.shell)
+            text: qsTr("It is added to the shell %1.").arg(sheet.shell)
         }
 
         ShellPackageSearch {

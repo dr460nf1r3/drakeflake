@@ -145,7 +145,7 @@ Kirigami.ScrollablePage {
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             wrapMode: Text.Wrap
-            text: qsTr("Newly set: %1 · changed: %2 · no longer set: %3").arg(page.countOf("set")).arg(page.countOf("changed")).arg(page.countOf("unset"))
+            text: qsTr("Newly set: %1 · changed: %2 · no longer set: %3").arg(page.countOf("set"), page.countOf("changed"), page.countOf("unset"))
         }
 
         InlineMessage {

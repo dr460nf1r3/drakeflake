@@ -231,7 +231,7 @@ function bootstrapResult(bootstrap) {
         return qsTr("Installing NixOS on %1. The Console shows the output of nixos-anywhere.").arg(node);
     case "succeeded":
         if ((bootstrap.hardware || "").length > 0)
-            return qsTr("NixOS is installed on %1. nixos-anywhere wrote %2, and the flake is read again.").arg(node).arg(bootstrap.hardware);
+            return qsTr("NixOS is installed on %1. nixos-anywhere wrote %2, and the flake is read again.").arg(node, bootstrap.hardware);
         return qsTr("NixOS is installed on %1.").arg(node);
     case "failed":
         return qsTr("The install on %1 failed. The Console shows the output of nixos-anywhere.").arg(node);
@@ -241,7 +241,7 @@ function bootstrapResult(bootstrap) {
         return qsTr("The install on %1 was cancelled before its disks were formatted.").arg(node);
     default:
         if ((bootstrap.detail || "").length > 0)
-            return qsTr("nixos-anywhere did not start for %1. %2").arg(node).arg(bootstrap.detail);
+            return qsTr("nixos-anywhere did not start for %1. %2").arg(node, bootstrap.detail);
         return qsTr("nixos-anywhere did not start for %1. The Console says why.").arg(node);
     }
 }

@@ -21,7 +21,7 @@ ColumnLayout {
         if (hidden === 0)
             return text;
 
-        return hidden === 1 ? qsTr("%1, 1 entry not listed").arg(text) : qsTr("%1, %2 entries not listed").arg(text).arg(hidden);
+        return hidden === 1 ? qsTr("%1, 1 entry not listed").arg(text) : qsTr("%1, %2 entries not listed").arg(text, hidden);
     }
 
     spacing: Kirigami.Units.smallSpacing
@@ -49,7 +49,7 @@ ColumnLayout {
             const where = list.model.compared ? qsTr("%1, compared with the blank snapshot").arg(fileSystem) : fileSystem;
             const size = Qt.locale().formattedDataSize(list.total.size);
 
-            const all = list.total.files === 1 ? qsTr("%1 in 1 file (%2)").arg(size).arg(where) : qsTr("%1 in %2 files (%3)").arg(size).arg(list.total.files.toLocaleString(Qt.locale(), "f", 0)).arg(where);
+            const all = list.total.files === 1 ? qsTr("%1 in 1 file (%2)").arg(size, where) : qsTr("%1 in %2 files (%3)").arg(size, list.total.files.toLocaleString(Qt.locale(), "f", 0), where);
 
             return list.withHidden(all, list.total.hidden);
         }
@@ -120,7 +120,7 @@ ColumnLayout {
                         if (row.modelData.kind !== "dir")
                             return size;
 
-                        const files = row.modelData.files === 1 ? qsTr("%1, 1 file").arg(size) : qsTr("%1, %2 files").arg(size).arg(row.modelData.files);
+                        const files = row.modelData.files === 1 ? qsTr("%1, 1 file").arg(size) : qsTr("%1, %2 files").arg(size, row.modelData.files);
 
                         return list.withHidden(files, row.modelData.hidden);
                     }

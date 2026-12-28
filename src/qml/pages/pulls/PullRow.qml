@@ -141,7 +141,7 @@ ListRow {
 
             objectName: "pullMenu"
             Layout.alignment: Qt.AlignVCenter
-            text: qsTr("Actions for %1 #%2").arg(row.pull.name).arg(row.pull.number)
+            text: qsTr("Actions for %1 #%2").arg(row.pull.name, row.pull.number)
             icon.name: "overflow-menu"
 
             onClicked: menu.popup(menuButton, 0, menuButton.height)

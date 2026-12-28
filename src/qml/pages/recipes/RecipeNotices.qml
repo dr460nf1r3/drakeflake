@@ -60,7 +60,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: true
             type: Kirigami.MessageType.Warning
-            text: Helpers.richText(Helpers.fill(qsTr("The recipe needs the flake %1 with its module %2. Add it to your inputs, apply that, and come back."), input.modelData.flake, input.modelData.module))
+            text: Helpers.richText(qsTr("The recipe needs the flake %1 with its module %2. Add it to your inputs, apply that, and come back.").arg(input.modelData.flake, input.modelData.module))
 
             actions: [
                 Kirigami.Action {
@@ -93,12 +93,12 @@ ColumnLayout {
                 const option = conflict.modelData.option;
 
                 if (conflict.modelData.off)
-                    return Helpers.richText(Helpers.fill(qsTr("%1 will be turned off."), option));
+                    return Helpers.richText(qsTr("%1 will be turned off.").arg(option));
 
                 if (conflict.modelData.title.length === 0)
-                    return Helpers.richText(Helpers.fill(qsTr("%1 is on. It does not work together with this recipe."), option));
+                    return Helpers.richText(qsTr("%1 is on. It does not work together with this recipe.").arg(option));
 
-                return Helpers.richText(Helpers.fill(qsTr("%1 is on. Only one of its kind can run (%2)."), option, Words.translate(conflict.modelData.title)));
+                return Helpers.richText(qsTr("%1 is on. Only one of its kind can run (%2).").arg(option, Words.translate(conflict.modelData.title)));
             }
 
             actions: [
@@ -125,7 +125,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: true
             type: Kirigami.MessageType.Warning
-            text: Helpers.richText(Helpers.fill(qsTr("The recipe needs %1, which is unfree. Your configuration does not allow it, so the build would fail."), problem.modelData.attr))
+            text: Helpers.richText(qsTr("The recipe needs %1, which is unfree. Your configuration does not allow it, so the build would fail.").arg(problem.modelData.attr))
 
             actions: [
                 Kirigami.Action {
@@ -147,7 +147,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         text: {
             const rooted = (notices.info?.groups ?? []).filter(group => group.root).map(group => group.name);
-            return rooted.length > 0 ? Helpers.fill(qsTr("Members of the group %1 can become root without a password."), rooted.join(", ")) : "";
+            return rooted.length > 0 ? qsTr("Members of the group %1 can become root without a password.").arg(rooted.join(", ")) : "";
         }
     }
 
