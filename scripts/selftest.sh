@@ -34,6 +34,9 @@ binary=${SELFTEST_BINARY:-$repo/target/${SELFTEST_PROFILE:-debug}/drakeflake}
 }
 
 export XDG_CONFIG_HOME="$dir/config" XDG_CACHE_HOME="$dir/cache" XDG_STATE_HOME="$dir/state"
+# The lock of a real tray would show in the settings, and the socket of a real window would take the requests.
+mkdir -m 700 "$dir/runtime"
+export XDG_RUNTIME_DIR="$dir/runtime"
 export DRAKEFLAKE_FLAKE="$dir/flake" DRAKEFLAKE_HOST="$host"
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1
 
