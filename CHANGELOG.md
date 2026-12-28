@@ -4,6 +4,86 @@
 
 All notable changes to DrakeFlake.
 
+## [1.3.0] - 2026-12-28
+
+### Bug fixes
+
+- _(actions)_ A system starts in a VM again, and the Console no longer says it was turned off
+- _(actions)_ Images start without the disks of the host, and a VM that fails at once says why
+- _(apply)_ A stopped, undone or pending apply says so on every page
+- _(fleet)_ A deploy that went back keeps the earlier roll back record
+- _(packages)_ The empty Apps list leads to All Packages, and the tabs of the details stay in place
+- _(options)_ The tree has a count, descriptions and its entries, and stays in Home Manager
+- _(caches)_ The way back leads to the page that opened them
+- _(secrets)_ A host without sops-nix can add it from the page
+- _(actions)_ Nh as a package counts as installed
+- _(cleanup)_ The running and the booted generation stay
+- _(setup)_ The import line stays visible after the import was found
+- _(search)_ Lists sort without regard to case, and well-known packages come first
+- _(functions)_ A definition stands behind its term
+- _(console)_ Harmless lines are not red, rows have one height, and unreadable defaults are not counted
+- _(explain)_ A conflict names the line in nixpkgs files too
+- _(history)_ Compare on an entry starts the comparison
+- _(ui)_ The question bar keeps the current sidebar entry in view, and only that one is marked
+- _(ui)_ Lists have the view colour, searches start empty and focused, and pages do not jump
+- _(generations)_ Booting an older generation makes no copy of it
+- _(fleet)_ An install through a forwarded port ends, and a new node is not shown offline
+- _(secrets)_ The automatic commit holds a new secret file
+- _(console)_ The Console follows a new run, and a download is one line
+- _(customise)_ Arguments are explained and shown with their value
+- _(ui)_ Labels, check boxes and message icons line up with their text
+- _(ui)_ Texts name the user, the type and the system that is loading
+- _(actions)_ Only image formats that start are offered, and a failed build is shown on the page
+- _(ui)_ Labels stand on the first line of fields with several lines
+- _(fleet)_ A deploy that fails before the activation keeps the earlier roll back record
+- _(secrets)_ A file added to git is part of the next commit also after a restart
+- _(images)_ An image format of the user keeps its own boot loader and encrypted disks
+- _(cleanup)_ An old copy of the running generation no longer keeps all others
+- _(customise)_ A package name with a version has the replacements of the plain one
+- _(fleet)_ A failed key upload and an early cancel keep the earlier roll back record
+- _(apply)_ Keep always reaches the safety timer, and a stopped run keeps its state and its reason
+- _(ui)_ Messages, focus and searches that the reviews found wrong
+- _(console)_ The view follows again after an explained error
+- _(console)_ Errors of the app are red, and the progress line says what is built
+- _(generations)_ A refused action no longer shows the result of the run before
+- _(changes)_ A newer generation is offered only when there is one
+- _(fleet)_ A roll back clears the failed deploy of its node
+- _(inputs)_ An input without a date has no age
+- _(images)_ The Actions page says when an image did not start
+- _(ui)_ The first sidebar entry is not hidden under the fade
+- _(secrets)_ A secret without an owner is shown as one of root
+- _(helper)_ The way back is reported once
+- _(package)_ The Rust toolchain is no runtime dependency
+- _(ui)_ The selected host is not called this system
+- _(ui)_ No gap under the running generation, and History breaks between words
+- _(ui)_ Nothing moves when a value arrives, also with other fonts
+- _(apply)_ A refused password is no failed run
+- _(services)_ A refused password blames no service
+- _(apply)_ A rebuild commits what an earlier apply saved
+- _(checkup)_ A reload or a new system repeats the check
+- _(checkup)_ A lint about several places is one entry
+- _(checkup)_ A package twice in a file keeps its fix
+- _(vulnerabilities)_ A scan goes on when another target loads
+- _(upgrade)_ The result shows only for the inputs it was made with
+- _(apply)_ Ask Again and Switch To show the password dialog of the app
+- _(apply)_ The Console does not call a system for the next boot activated
+- _(changes)_ A refused try is offered again the way it was chosen
+- _(ui)_ The status bar says that the password is awaited
+- _(settings)_ The button shows that the tray runs
+- _(ui)_ A rebuild until the reboot is not said to create a generation
+- _(ui)_ Option names break after a dot, not inside a word
+- _(changes)_ A staged removal is not offered a second time
+
+### Documentation
+
+- _(checkup)_ Statix does not report == true
+- The check box of the tray has its name from the app
+- _(apply)_ The questions before this machine becomes another host
+
+### Features
+
+- _(apply)_ The app asks before this machine becomes another host
+
 ## [1.2.0] - 2026-12-27
 
 ### Bug fixes
