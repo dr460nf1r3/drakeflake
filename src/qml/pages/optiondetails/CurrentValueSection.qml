@@ -66,7 +66,8 @@ ColumnLayout {
         Layout.fillWidth: true
         themeName: section.app.highlightTheme
         visible: section.info.valueState === Kinds.valueReady
-        text: section.info.valueDisplay || ""
+        // With some fonts an empty text is lower than one line.
+        text: section.info.valueDisplay || " "
     }
 
     InlineMessage {
