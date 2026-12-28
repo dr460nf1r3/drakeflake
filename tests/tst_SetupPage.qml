@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/pages"
 import "../src/qml/pages/setup/steps.js" as Steps
@@ -188,6 +189,17 @@ Item {
             page.chooseFolder("/flakes/alpha/parts");
             page.useSystem();
             compare(fakeSystem.asked[2], "/flakes/alpha/parts/");
+        }
+
+        function test_theContentIsCenteredAndAsWideAsTheOverview(): void {
+            root.width = 2000;
+            const page = openAt(Steps.requirements);
+            const content = findChild(page, "setupContent");
+            waitForRendering(page);
+            const left = content.mapToItem(page, 0, 0).x;
+            compare(content.width, Kirigami.Units.gridUnit * 46);
+            verify(Math.abs(left - (page.width - left - content.width)) <= Kirigami.Units.gridUnit * 2, "not centered at " + left);
+            root.width = 1000;
         }
 
         function test_theFirstStartOffersTheFoundFlake(): void {

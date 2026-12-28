@@ -153,93 +153,108 @@ Kirigami.ScrollablePage {
     Component.onCompleted: page.setupModel.scan_flakes()
 
     ColumnLayout {
-        spacing: Kirigami.Units.largeSpacing
+        ColumnLayout {
+            id: content
 
-        Kirigami.Heading {
+            objectName: "setupContent"
+            Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
             Layout.fillWidth: true
-            level: 1
-            wrapMode: Text.Wrap
-            text: page.title
-        }
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 46
+            Layout.topMargin: Math.max(0, Math.min(Kirigami.Units.gridUnit * 4, page.availableHeight - content.implicitHeight - Kirigami.Units.gridUnit))
+            spacing: Kirigami.Units.gridUnit
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.largeSpacing
+            Logo {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: Kirigami.Units.iconSizes.huge
+                Layout.preferredHeight: Kirigami.Units.iconSizes.huge
+            }
 
-            Repeater {
-                model: [qsTr("Requirements"), qsTr("System"), qsTr("Import")]
+            Kirigami.Heading {
+                Layout.fillWidth: true
+                level: 1
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: page.title
+            }
 
-                delegate: Controls.Label {
-                    required property string modelData
-                    required property int index
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: Kirigami.Units.gridUnit
 
-                    text: qsTr("%1. %2").arg(index + 1, modelData)
-                    font.bold: index === page.step
-                    opacity: index === page.step ? 1 : 0.6
-                    Accessible.name: index === page.step ? qsTr("%1, current step %2 of 3").arg(modelData, index + 1) : qsTr("%1, step %2 of 3").arg(modelData, index + 1)
+                Repeater {
+                    model: [qsTr("Requirements"), qsTr("System"), qsTr("Import")]
+
+                    delegate: Controls.Label {
+                        required property string modelData
+                        required property int index
+
+                        text: qsTr("%1. %2").arg(index + 1, modelData)
+                        font.bold: index === page.step
+                        opacity: index === page.step ? 1 : 0.6
+                        Accessible.name: index === page.step ? qsTr("%1, current step %2 of 3").arg(modelData, index + 1) : qsTr("%1, step %2 of 3").arg(modelData, index + 1)
+                    }
                 }
             }
 
-            Item {
+            Card {
                 Layout.fillWidth: true
-            }
-        }
+                padding: Kirigami.Units.gridUnit
 
-        Kirigami.Separator {
-            Layout.fillWidth: true
-        }
+                contentItem: ColumnLayout {
+                    RequirementsStep {
+                        Layout.fillWidth: true
+                        visible: page.step === Steps.requirements
+                        scanning: page.scanning
+                        foundFlake: page.candidates.length > 0 || page.flakeRoot.length > 0
+                        darwin: page.system.capabilities.platform === "darwin"
+                    }
 
-        StackLayout {
-            Layout.fillWidth: true
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 45
-            currentIndex: page.step
+                    SystemStep {
+                        Layout.fillWidth: true
+                        visible: page.step === Steps.system
+                        scanning: page.scanning
+                        candidates: page.candidates
+                        flakePath: page.flakePath
+                        flakeRoot: page.flakeRoot
+                        flakeLoaded: page.flakeCurrent
+                        loading: page.loading
+                        targetReady: page.system.target_ready
+                        targetError: page.system.target_error
+                        hostList: page.hostList
+                        defaultFlake: page.defaultFlake
+                        host: page.system.host
+                        hostKind: page.system.kind
+                        folder: page.folder
+                        folderExists: page.folderExists
+                        folderInFlake: page.folderInFlake
+                        folderIsFlakeRoot: page.effectiveFolder === page.flakeRoot
+                        keptFile: !page.folderChosen && page.savedOutput.endsWith(".nix") ? page.savedFile : ""
+                        folderError: page.folderError
+                        layoutMode: page.layoutMode
+                        autoCommit: page.autoCommit
+                        watchFlake: page.watchFlake
 
-            RequirementsStep {
-                scanning: page.scanning
-                foundFlake: page.candidates.length > 0 || page.flakeRoot.length > 0
-                darwin: page.system.capabilities.platform === "darwin"
-            }
+                        onFlakePathChosen: path => page.flakePath = path
+                        onBrowseFlake: flakePicker.open()
+                        onHostChosen: host => page.folderError = page.system.retarget(page.flakeRoot, host.name, page.savedOutput, host.kind)
+                        onFolderEdited: text => page.chooseFolder(text)
+                        onBrowseFolder: folderPicker.open()
+                        onCreateFolder: page.createFolder()
+                        onLayoutChosen: mode => page.layoutMode = mode
+                        onAutoCommitChosen: checked => page.autoCommit = checked
+                        onWatchFlakeChosen: checked => page.watchFlake = checked
+                    }
 
-            SystemStep {
-                scanning: page.scanning
-                candidates: page.candidates
-                flakePath: page.flakePath
-                flakeRoot: page.flakeRoot
-                flakeLoaded: page.flakeCurrent
-                loading: page.loading
-                targetReady: page.system.target_ready
-                targetError: page.system.target_error
-                hostList: page.hostList
-                defaultFlake: page.defaultFlake
-                host: page.system.host
-                hostKind: page.system.kind
-                folder: page.folder
-                folderExists: page.folderExists
-                folderInFlake: page.folderInFlake
-                folderIsFlakeRoot: page.effectiveFolder === page.flakeRoot
-                keptFile: !page.folderChosen && page.savedOutput.endsWith(".nix") ? page.savedFile : ""
-                folderError: page.folderError
-                layoutMode: page.layoutMode
-                autoCommit: page.autoCommit
-                watchFlake: page.watchFlake
-
-                onFlakePathChosen: path => page.flakePath = path
-                onBrowseFlake: flakePicker.open()
-                onHostChosen: host => page.folderError = page.system.retarget(page.flakeRoot, host.name, page.savedOutput, host.kind)
-                onFolderEdited: text => page.chooseFolder(text)
-                onBrowseFolder: folderPicker.open()
-                onCreateFolder: page.createFolder()
-                onLayoutChosen: mode => page.layoutMode = mode
-                onAutoCommitChosen: checked => page.autoCommit = checked
-                onWatchFlakeChosen: checked => page.watchFlake = checked
-            }
-
-            ImportStep {
-                setupModel: page.setupModel
-                host: page.system.host
-                wholeSystem: page.system.capabilities.whole_system !== false
-                targetReady: page.system.target_ready
-                highlightTheme: page.app.highlightTheme
+                    ImportStep {
+                        Layout.fillWidth: true
+                        visible: page.step === Steps.importing
+                        setupModel: page.setupModel
+                        host: page.system.host
+                        wholeSystem: page.system.capabilities.whole_system !== false
+                        targetReady: page.system.target_ready
+                        highlightTheme: page.app.highlightTheme
+                    }
+                }
             }
         }
     }

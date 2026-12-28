@@ -22,6 +22,7 @@ Controls.ToolBar {
 
     // The buttons that take each other's place are equally wide, so none moves under the pointer.
     readonly property real stepWidth: Math.max(useFlakeButton.implicitWidth, nextButton.implicitWidth, finishButton.implicitWidth)
+    readonly property real sideSpace: Math.max(Kirigami.Units.largeSpacing, (footer.width - Kirigami.Units.gridUnit * 46) / 2)
 
     signal back
     signal useFlake
@@ -39,6 +40,10 @@ Controls.ToolBar {
 
         return false;
     }
+
+    // The buttons end where the card above ends.
+    leftPadding: footer.sideSpace
+    rightPadding: footer.sideSpace
 
     contentItem: RowLayout {
         spacing: Kirigami.Units.smallSpacing
