@@ -78,18 +78,10 @@ fn each_report_switch_changes_only_its_own_field() {
         let mut expected = Tray::default();
         change(&mut expected);
         assert_eq!(switched, expected, "{name}");
-    }
-
-    assert_eq!(cases.map(|(name, _, _)| name), Report::ALL.map(Report::key));
-
-    for report in Report::ALL {
-        assert_eq!(report.key().parse::<Report>(), Ok(report));
         assert_eq!(
-            enabled(Tray::default(), report),
-            !matches!(
-                report,
-                Report::Vulnerabilities | Report::Upgrade | Report::WatchFlake | Report::Remote
-            )
+            enabled(Tray::default(), name.parse().unwrap()),
+            !value,
+            "{name}"
         );
     }
 

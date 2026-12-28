@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
+use drakeflake_functions::dedent;
 use serde::Serialize;
 
 const FENCES: [&str; 2] = ["```", "~~~"];
@@ -380,21 +381,4 @@ fn without_paragraph_tags(line: &str) -> String {
     } else {
         line.to_owned()
     }
-}
-
-fn dedent(lines: &[&str]) -> String {
-    let indent = lines
-        .iter()
-        .filter(|line| !line.trim().is_empty())
-        .map(|line| line.len() - line.trim_start().len())
-        .min()
-        .unwrap_or(0);
-
-    lines
-        .iter()
-        .map(|line| line.get(indent..).unwrap_or("").trim_end())
-        .collect::<Vec<_>>()
-        .join("\n")
-        .trim_matches('\n')
-        .to_owned()
 }

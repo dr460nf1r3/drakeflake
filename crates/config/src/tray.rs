@@ -1,13 +1,16 @@
-use core::fmt;
 use core::str::FromStr;
 use std::path::{Path, PathBuf};
 
 use drakeflake_fs::DirsError;
+use serde::de::IntoDeserializer as _;
+use serde::de::value::Error as ValueError;
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 use crate::switches::{Enabled, Interval, OutOfRange};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Report {
     Updates,
     Restart,
@@ -23,62 +26,19 @@ pub enum Report {
     Remote,
 }
 
-impl Report {
-    const ALL: [Self; 12] = [
-        Self::Updates,
-        Self::Restart,
-        Self::FailedServices,
-        Self::LowSpace,
-        Self::Staged,
-        Self::NewGeneration,
-        Self::OlderStart,
-        Self::OldGenerations,
-        Self::Vulnerabilities,
-        Self::Upgrade,
-        Self::WatchFlake,
-        Self::Remote,
-    ];
-
-    #[must_use = "only names the report"]
-    const fn key(self) -> &'static str {
-        match self {
-            Self::Updates => "updates",
-            Self::Restart => "restart",
-            Self::FailedServices => "failed_services",
-            Self::LowSpace => "low_space",
-            Self::Staged => "staged",
-            Self::NewGeneration => "new_generation",
-            Self::OlderStart => "older_start",
-            Self::OldGenerations => "old_generations",
-            Self::Vulnerabilities => "vulnerabilities",
-            Self::Upgrade => "upgrade",
-            Self::WatchFlake => "watch_flake",
-            Self::Remote => "remote",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("unknown tray report")]
 pub struct UnknownReport;
 
 impl FromStr for Report {
     type Err = UnknownReport;
 
     fn from_str(key: &str) -> Result<Self, Self::Err> {
-        Self::ALL
-            .into_iter()
-            .find(|report| report.key() == key)
-            .ok_or(UnknownReport)
+        let read: Result<_, ValueError> = Self::deserialize(key.into_deserializer());
+
+        read.or(Err(UnknownReport))
     }
 }
-
-impl fmt::Display for UnknownReport {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("unknown tray report")
-    }
-}
-
-impl core::error::Error for UnknownReport {}
 
 #[expect(
     clippy::struct_excessive_bools,

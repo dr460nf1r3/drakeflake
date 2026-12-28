@@ -2,10 +2,10 @@ use core::fmt;
 use std::path::Path;
 
 use drakeflake_hardware::{Cpu, Facts, Firmware, GraphicsVendor};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Something in this computer without which an answer makes no sense.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Need {
     Battery,
@@ -75,24 +75,7 @@ impl Need {
 /// As in the data files.
 impl fmt::Display for Need {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Battery => "battery",
-            Self::Laptop => "laptop",
-            Self::Lid => "lid",
-            Self::Bluetooth => "bluetooth",
-            Self::Wifi => "wifi",
-            Self::Uefi => "uefi",
-            Self::Intel => "intel",
-            Self::Amd => "amd",
-            Self::Kvm => "kvm",
-            Self::IntelGraphics => "intel-graphics",
-            Self::AmdGraphics => "amd-graphics",
-            Self::NvidiaGraphics => "nvidia-graphics",
-            Self::HybridGraphics => "hybrid-graphics",
-            Self::Btrfs => "btrfs",
-            Self::Zfs => "zfs",
-            Self::Snapshots => "snapshots",
-        })
+        self.serialize(f)
     }
 }
 

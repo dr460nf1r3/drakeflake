@@ -165,7 +165,8 @@ pub fn common_indent<'a>(lines: impl IntoIterator<Item = &'a str>) -> usize {
         .unwrap_or(0)
 }
 
-fn dedent(lines: &[&str]) -> String {
+#[must_use = "only builds the text"]
+pub fn dedent(lines: &[&str]) -> String {
     let indent = common_indent(lines.iter().copied());
 
     lines

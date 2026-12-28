@@ -69,14 +69,8 @@ pub struct NodeDeploy {
 
 impl NodeDeploy {
     #[must_use = "only reads the options"]
-    pub const fn is_empty(&self) -> bool {
-        self.goal.is_none()
-            && self.build_on_target.is_none()
-            && self.upload_keys.is_none()
-            && self.reboot.is_none()
-            && self.substitute.is_none()
-            && self.gzip.is_none()
-            && self.force_replace_unknown_profiles.is_none()
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
     }
 }
 
