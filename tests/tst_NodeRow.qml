@@ -101,9 +101,9 @@ Item {
 
             compare(findChild(row, "nodeName").text, "alpha");
             compare(findChild(row, "nodeTarget").text, "root@192.0.2.11");
-            compare(findChild(row, "nodeFacts").text, "x86_64-linux");
-            compare(findChild(row, "nodeKeys").text, "Keys: web.env");
-            compare(findChild(row, "nodeDisks").text, "Disks: /dev/vda");
+            compare(findChild(row, "nodeValue_system").text, "System: x86_64-linux");
+            compare(findChild(row, "nodeValue_keys").text, "Keys: web.env");
+            compare(findChild(row, "nodeValue_disks").text, "Disks: /dev/vda");
             verify(!findChild(row, "thisMachine").visible);
         }
 
@@ -118,9 +118,9 @@ Item {
             }), true);
 
             compare(findChild(row, "nodeTarget").text, "local only");
-            compare(findChild(row, "nodeFacts").text, "x86_64-linux · builds on the node");
+            compare(findChild(row, "nodeValue_system").text, "System: x86_64-linux · builds on the node");
             verify(findChild(row, "thisMachine").visible);
-            verify(!findChild(row, "nodeKeys").visible);
+            verify(!findChild(row, "nodeValue_keys").visible);
         }
 
         function test_brokenNodeKeepsItsLineWithTheError(): void {
@@ -160,7 +160,6 @@ Item {
             const name = findChild(row, "nodeName");
             compare(name.textFormat, Text.PlainText);
             compare(name.text, "<b>x</b> <nixpkgs>");
-            compare(findChild(row, "nodeFacts").textFormat, Text.PlainText);
             verify(!!findChild(row, "nodeTag_<u>t</u>"));
         }
 
@@ -193,8 +192,12 @@ Item {
             compare(findChild(row, "nodeCommit").text, "not recorded");
             compare(findChild(row, "nodeNixpkgs").text, "matches");
             compare(findChild(row, "nodeDeployed").text, "");
-            compare(findChild(row, "nodeFailedUnits").text, "Failed units: <b>a</b>.service, b.service");
-            compare(findChild(row, "nodeFailedUnits").textFormat, Text.PlainText);
+            verify(findChild(row, "nodeFailedUnits").visible);
+            const unit = findChild(row, "nodeFailedUnit_<b>a</b>.service");
+            compare(unit.text, "<b>a</b>.service");
+            compare(unit.textFormat, Text.PlainText);
+            const log = findChild(row, "nodeShowLog_<b>a</b>.service");
+            compare(log.parent, unit.parent, "the button is not on the line of its unit");
             compare(findChild(row, "nodeValue_uptime").text, "Uptime: up 1 day");
             verify(findChild(row, "nodeValue_disk").text.startsWith("Disk: / "), findChild(row, "nodeValue_disk").text);
             compare(findChild(row, "nodeValue_commit").text, "Commit: not recorded");
@@ -211,7 +214,7 @@ Item {
             waitForRendering(row);
 
             verify(values.columns > 1, "columns " + values.columns);
-            compare(findChild(row, "nodeValue_node").y, findChild(row, "nodeValue_target").y);
+            compare(findChild(row, "nodeValue_system").y, findChild(row, "nodeValue_keys").y);
             verify(values.height < 16 * findChild(row, "nodeValue_kernel").height, "height " + values.height);
         }
 
@@ -219,8 +222,29 @@ Item {
             const row = rowWith(online(), true);
             compare(row.shown.length, Columns.columns().length);
 
-            for (const column of Columns.columns())
-                verify(findChild(row, "nodeValue_" + column.id).visible, column.id + " is missing");
+            for (const name of ["target", "state", "failed", "test_live", "reboot", "commit", "kernel", "uptime", "nixpkgs", "disk", "tags"])
+                verify(findChild(row, "nodeValue_" + name).visible, name + " is missing");
+        }
+
+        function test_aValueThatIsNotKnownHasNoLine(): void {
+            const row = rowWith(online({
+                in_sync: "unknown",
+                tags: []
+            }), true);
+            const listed = name => findChild(row, "nodeValue_" + name).visible;
+
+            verify(!listed("sync"));
+            verify(!listed("tags"));
+            row.modelData = online({
+                in_sync: "yes"
+            });
+            verify(listed("sync"));
+            row.modelData = online({
+                reach: "offline"
+            });
+            verify(!listed("kernel"));
+            verify(listed("target"));
+            verify(!findChild(row, "nodeFailedUnits").visible);
         }
 
         // "no" is a tag, a value the node did not report is a dimmed dash.

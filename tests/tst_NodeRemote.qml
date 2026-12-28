@@ -18,9 +18,17 @@ Item {
                     name: "alpha",
                     target: "root@192.0.2.11",
                     this_machine: false,
-                    reach: "online",
-                    failed_units: ["nginx.service"]
+                    reach: "online"
                 })
+        }
+    }
+
+    Component {
+        id: failedComponent
+
+        NodeFailedUnits {
+            width: 400
+            units: ["nginx.service"]
         }
     }
 
@@ -36,15 +44,17 @@ Item {
         }
 
         function test_eachFailedUnitAsksForItsLog(): void {
-            const remote = createTemporaryObject(remoteComponent, root);
-            logSpy.target = remote;
+            const failed = createTemporaryObject(failedComponent, root);
+            logSpy.target = failed;
 
-            const button = findChild(remote, "nodeShowLog_nginx.service");
+            const button = findChild(failed, "nodeShowLog_nginx.service");
             verify(button.visible);
             compare(button.icon.name, "text-x-log");
             mouseClick(button);
             compare(logSpy.count, 1);
             compare(logSpy.signalArguments[0][0], "nginx.service");
+            failed.reading = true;
+            verify(!button.enabled);
         }
 
         function test_theLogIsPlainTextOfItsOwnNode(): void {
@@ -106,7 +116,6 @@ Item {
             });
 
             verify(!findChild(remote, "nodeLogReload").enabled);
-            verify(!findChild(remote, "nodeShowLog_nginx.service").enabled);
         }
 
         function test_aJournalWithoutAccessSaysSo(): void {
@@ -135,20 +144,6 @@ Item {
 
             verify(refusal.visible);
             compare(refusal.textFormat, Text.PlainText);
-        }
-
-        function test_offlineNodesOfferNoUnitLogs(): void {
-            const remote = createTemporaryObject(remoteComponent, root, {
-                modelData: {
-                    name: "alpha",
-                    target: "root@192.0.2.11",
-                    this_machine: false,
-                    reach: "offline",
-                    failed_units: ["nginx.service"]
-                }
-            });
-
-            compare(findChild(remote, "nodeShowLog_nginx.service"), null);
         }
 
         name: "NodeRemote"

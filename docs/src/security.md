@@ -385,7 +385,7 @@ often as **Settings → Integrations** says.
   name with a comma, `@`, a wildcard or a space is refused.
 - Everything a node prints is shown as plain text, so a node cannot add links
   or formatting to the page.
-- **Show Log of** runs only `journalctl` for one unit, as the SSH login user.
+- **Show Log** on the Fleet page runs only `journalctl` for one unit, as the SSH login user.
   The unit name must consist of the characters systemd allows, and every word
   of the command is quoted. The app never retries with `sudo`.
 - **Open terminal** builds its `ssh` command from the target host, user and

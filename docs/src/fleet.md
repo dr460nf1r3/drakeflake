@@ -133,27 +133,26 @@ The details show:
   [Compare with the flake](#compare-with-the-flake)
 - the reasons of the health check and the note when the app has no
   [roll back record](#roll-back-record)
-- the names of the failed units
 - the last `ssh` message of an offline node
-- the system, for example `x86_64-linux`, and "builds on the node" when
-  `deployment.buildOnTarget` is set
-- the names in `deployment.keys` and the disks in `disko.devices.disk`
 - the store path a roll back returns to, as text. The **Roll Back…** button
   itself is only in the last column of the row.
-- how many commits the node is behind the flake and the newest of them, see
-  [Node status](#node-status)
-- the value of every column of the table with its title, for example
+- the system, for example `x86_64-linux`, and "builds on the node" when
+  `deployment.buildOnTarget` is set, the names in `deployment.keys` and the disks
+  in `disko.devices.disk`
+- every known value of the columns of the table with its title, for example
   "Kernel: 6.12.8". The values flow into as many columns as the width of the
   window holds. Commit and nixpkgs say in words what the cell only colours,
   for example "Commit: 0a1b2c3d4e5f, differs from the flake". A click on a tag
   there shows only the nodes with that tag.
-- **Show Log of** for each failed unit, see below
+- how many commits the node is behind the flake and the newest of them, see
+  [Node status](#node-status)
+- the names of the failed units, each with **Show Log**, see below
 - why the last terminal or log did not start
 
 ### Unit logs
 
-The details of an online node with failed units have one **Show Log of
-_unit_** button per unit. It runs this command on the node through
+The details of an online node with failed units have one **Show Log** button per
+unit. It runs this command on the node through
 `colmena exec`:
 
 ```sh

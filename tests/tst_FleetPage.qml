@@ -173,7 +173,7 @@ Item {
             compare(text(page, "alpha", "nodeTarget"), "root@192.0.2.11");
             compare(text(page, "beta", "nodeTarget"), "deploy@192.0.2.12:2222");
             compare(text(page, "gamma", "nodeTarget"), "local only");
-            verify(text(page, "beta", "nodeFacts").indexOf("builds on the node") >= 0, "beta facts " + text(page, "beta", "nodeFacts"));
+            verify(text(page, "beta", "nodeValue_system").indexOf("builds on the node") >= 0, "beta facts " + text(page, "beta", "nodeValue_system"));
         }
 
         function action(page: var, name: string): var {

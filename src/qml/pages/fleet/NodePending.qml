@@ -18,6 +18,12 @@ ColumnLayout {
     spacing: Kirigami.Units.smallSpacing
 
     Controls.Label {
+        Layout.fillWidth: true
+        text: qsTr("Commits")
+        font.bold: true
+    }
+
+    Controls.Label {
         id: headline
 
         objectName: "nodePending"

@@ -63,7 +63,7 @@ function statusChecks(test) {
     test.check(text(test, "alpha", "nodeState") === "degraded", "alpha state " + text(test, "alpha", "nodeState"));
     test.check(text(test, "alpha", "nodeTestLive") === "live", "alpha test live " + text(test, "alpha", "nodeTestLive"));
     test.check(text(test, "alpha", "nodeReboot") === "needed", "alpha reboot " + text(test, "alpha", "nodeReboot"));
-    test.check(text(test, "alpha", "nodeFailedUnits") === "Failed units: nginx.service", "alpha failed units " + text(test, "alpha", "nodeFailedUnits"));
+    test.check(text(test, "alpha", "nodeFailedUnit_nginx.service") === "nginx.service", "alpha failed units " + text(test, "alpha", "nodeFailedUnit_nginx.service"));
     test.check(text(test, "alpha", "nodeValue_uptime") === "Uptime: up 1 day", "alpha uptime " + text(test, "alpha", "nodeValue_uptime"));
     test.check(text(test, "alpha", "nodeValue_commit").endsWith(", differs from the flake"), "alpha commit " + text(test, "alpha", "nodeValue_commit"));
     test.check(text(test, "alpha", "nodeValue_nixpkgs") === "nixpkgs: matches the lock", "alpha nixpkgs " + text(test, "alpha", "nodeValue_nixpkgs"));
@@ -149,8 +149,8 @@ function steps(test) {
                 test.check(text(test, "gamma", "nodeTarget") === "local only", "gamma target " + text(test, "gamma", "nodeTarget"));
                 test.check(test.findChild(row(test, "delta"), "nodeBroken").visible, "delta is not marked as broken");
                 test.check(text(test, "delta", "nodeError") === "delta has no address yet", "delta error " + text(test, "delta", "nodeError"));
-                test.check(text(test, "alpha", "nodeFacts") === "x86_64-linux" && text(test, "alpha", "nodeKeys").startsWith("Keys: "), "alpha facts " + text(test, "alpha", "nodeFacts"));
-                test.check(text(test, "beta", "nodeFacts").indexOf("builds on the node") >= 0, "beta facts " + text(test, "beta", "nodeFacts"));
+                test.check(text(test, "alpha", "nodeValue_system") === "System: x86_64-linux" && text(test, "alpha", "nodeValue_keys").startsWith("Keys: "), "alpha facts " + text(test, "alpha", "nodeValue_system"));
+                test.check(text(test, "beta", "nodeValue_system").indexOf("builds on the node") >= 0, "beta facts " + text(test, "beta", "nodeValue_system"));
                 test.check(test.shownAsPlainText(test.findChild(row(test, "alpha"), "nodeName")), "node name is not plain text");
                 test.check(!!test.findChild(row(test, "alpha"), "nodeTag_edge"), "alpha has no edge tag");
                 test.check(test.findText(page(test), "fleetSummary", "4 nodes · colmena 0.6.0") !== null, "no node summary");

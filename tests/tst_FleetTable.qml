@@ -240,7 +240,7 @@ Item {
             const terminal = findChild(alpha, "nodeRowTerminal");
             compare(table.width - terminal.mapToItem(table, terminal.width, 0).x, Kirigami.Units.largeSpacing, "gap at the right edge at " + width);
             for (const column of Columns.columns())
-                verify(findChild(alpha, "nodeValue_" + column.id) !== null, column.id + " has no value in the details");
+                verify(Columns.alwaysShown(column.id) || findChild(alpha, "nodeValue_" + column.id) !== null, column.id + " has no value in the details");
             compare(findChild(alpha, "nodeValue_kernel").text.indexOf("Kernel: "), 0);
             root.width = 2200;
         }
@@ -401,6 +401,7 @@ Item {
             root.width = 700;
             const page = opened();
             mouseClick(findChild(rowOf(page, "alpha"), "nodeName"));
+            waitForRendering(page);
             mouseClick(findChild(rowOf(page, "alpha"), "nodeValueTag_web"));
 
             compare(page.tag, "web");

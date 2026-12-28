@@ -7,7 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 
-// Unit names and log lines come from the node, so they stay plain text.
+// Log lines come from the node, so they stay plain text.
 ColumnLayout {
     id: remote
 
@@ -16,8 +16,6 @@ ColumnLayout {
     property var log: ({})
     // Why the last log or terminal of this node did not start.
     property string refusal: ""
-    readonly property bool online: remote.modelData.reach === "online"
-    readonly property var failedUnits: remote.online ? (remote.modelData.failed_units || []) : []
     readonly property bool ownLog: remote.log.node === remote.modelData.name
 
     signal logRequested(string unit)
@@ -36,33 +34,8 @@ ColumnLayout {
         }
     }
 
+    visible: remote.ownLog || remote.refusal.length > 0
     spacing: Kirigami.Units.smallSpacing
-
-    Flow {
-        Layout.fillWidth: true
-        visible: remote.failedUnits.length > 0
-        spacing: Kirigami.Units.smallSpacing
-
-        Repeater {
-            model: remote.failedUnits
-
-            // A Breeze button that is a delegate itself logs a TypeError when the list changes.
-            delegate: Row {
-                id: failedUnit
-
-                required property string modelData
-
-                Controls.Button {
-                    objectName: "nodeShowLog_" + failedUnit.modelData
-                    text: qsTr("Show Log of %1").arg(failedUnit.modelData)
-                    icon.name: "text-x-log"
-                    enabled: !(remote.ownLog && remote.log.running === true)
-
-                    onClicked: remote.logRequested(failedUnit.modelData)
-                }
-            }
-        }
-    }
 
     Controls.Label {
         objectName: "nodeRemoteRefusal"

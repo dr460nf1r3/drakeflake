@@ -12,6 +12,8 @@ GridLayout {
     id: values
 
     required property var modelData
+    // What the hive says about the node besides the columns, as `id`, `title` and `value`.
+    property var facts: []
     readonly property real cellWidth: Kirigami.Units.gridUnit * 16
 
     signal tagChosen(string tag)
@@ -21,17 +23,18 @@ GridLayout {
     rowSpacing: Kirigami.Units.smallSpacing
 
     Repeater {
-        model: Columns.columns().filter(column => column.id !== "tags")
+        model: values.facts.concat(Columns.columns().filter(column => column.id !== "tags" && !Columns.alwaysShown(column.id)))
 
         delegate: RowLayout {
             id: entry
 
             required property var modelData
-            readonly property string value: Columns.valueText(entry.modelData.id, values.modelData)
+            readonly property string value: entry.modelData.value ?? Columns.valueText(entry.modelData.id, values.modelData)
             // The tests and the self-test read a value as one text.
             readonly property string text: qsTr("%1: %2").arg(entry.modelData.title, entry.value)
 
             objectName: "nodeValue_" + entry.modelData.id
+            visible: entry.value.length > 0 && entry.value !== Columns.unknown().text
             Layout.preferredWidth: values.cellWidth
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
@@ -55,6 +58,7 @@ GridLayout {
 
     Flow {
         objectName: "nodeValue_tags"
+        visible: (values.modelData.tags || []).length > 0
         Layout.preferredWidth: values.cellWidth
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
@@ -63,12 +67,6 @@ GridLayout {
         Controls.Label {
             text: qsTr("Tags:")
             opacity: 0.75
-        }
-
-        Controls.Label {
-            visible: (values.modelData.tags || []).length === 0
-            text: Columns.unknown().text
-            Accessible.name: qsTr("none")
         }
 
         Repeater {

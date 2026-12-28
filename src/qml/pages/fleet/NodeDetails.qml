@@ -19,13 +19,27 @@ Item {
     readonly property bool online: details.modelData.reach === "online"
     readonly property var keys: details.modelData.keys || []
     readonly property var disks: details.modelData.disks || []
-    readonly property var failedUnits: details.modelData.failed_units || []
-    readonly property string facts: {
-        const parts = [details.modelData.system];
-        if (details.modelData.build_on_target)
-            parts.push(qsTr("builds on the node"));
-        return parts.filter(part => part.length > 0).join(" · ");
-    }
+    readonly property var failedUnits: details.online ? details.modelData.failed_units || [] : []
+    readonly property bool hasFailed: details.failedUnits.length > 0
+    readonly property bool hasPending: Status.pendingText(details.modelData.pending).length > 0
+    readonly property bool wide: content.width >= Kirigami.Units.gridUnit * 40
+    readonly property var facts: [
+        {
+            id: "system",
+            title: qsTr("System"),
+            value: [details.modelData.system, details.modelData.build_on_target ? qsTr("builds on the node") : ""].filter(part => part.length > 0).join(" · ")
+        },
+        {
+            id: "keys",
+            title: qsTr("Keys"),
+            value: details.keys.join(", ")
+        },
+        {
+            id: "disks",
+            title: qsTr("Disks"),
+            value: details.disks.join(", ")
+        }
+    ]
 
     signal helpRequested(string anchor)
     signal logRequested(string unit)
@@ -104,30 +118,6 @@ Item {
             wrapMode: Text.Wrap
         }
 
-        NodePending {
-            Layout.fillWidth: true
-            pending: details.modelData.pending
-        }
-
-        Controls.Label {
-            objectName: "nodeFailedUnits"
-            Layout.fillWidth: true
-            visible: details.online && details.failedUnits.length > 0
-            textFormat: Text.PlainText
-            text: qsTr("Failed units: %1").arg(details.failedUnits.join(", "))
-            color: Kirigami.Theme.negativeTextColor
-            wrapMode: Text.Wrap
-        }
-
-        NodeRemote {
-            Layout.fillWidth: true
-            modelData: details.modelData
-            log: details.log
-            refusal: details.refusal
-
-            onLogRequested: unit => details.logRequested(unit)
-        }
-
         Controls.Label {
             objectName: "nodeDetail"
             Layout.fillWidth: true
@@ -157,31 +147,13 @@ Item {
             onClicked: details.helpRequested("nodes-with-another-user")
         }
 
-        Controls.Label {
-            objectName: "nodeFacts"
+        NodeValues {
+            objectName: "nodeValues"
             Layout.fillWidth: true
-            visible: details.facts.length > 0
-            textFormat: Text.PlainText
-            text: details.facts
-            wrapMode: Text.Wrap
-        }
+            modelData: details.modelData
+            facts: details.facts
 
-        Controls.Label {
-            objectName: "nodeKeys"
-            Layout.fillWidth: true
-            visible: details.keys.length > 0
-            textFormat: Text.PlainText
-            text: qsTr("Keys: %1").arg(details.keys.join(", "))
-            wrapMode: Text.Wrap
-        }
-
-        Controls.Label {
-            objectName: "nodeDisks"
-            Layout.fillWidth: true
-            visible: details.disks.length > 0
-            textFormat: Text.PlainText
-            text: qsTr("Disks: %1").arg(details.disks.join(", "))
-            wrapMode: Text.Wrap
+            onTagChosen: tag => details.tagChosen(tag)
         }
 
         Controls.Label {
@@ -198,14 +170,44 @@ Item {
 
         Kirigami.Separator {
             Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
+            visible: details.hasPending || details.hasFailed
         }
 
-        NodeValues {
-            objectName: "nodeValues"
+        GridLayout {
+            Layout.fillWidth: true
+            visible: details.hasPending || details.hasFailed
+            columns: details.wide ? 2 : 1
+            columnSpacing: Kirigami.Units.gridUnit
+            rowSpacing: Kirigami.Units.largeSpacing
+            uniformCellWidths: details.wide && details.hasPending && details.hasFailed
+
+            NodePending {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
+                pending: details.modelData.pending
+            }
+
+            NodeFailedUnits {
+                objectName: "nodeFailedUnits"
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
+                visible: details.hasFailed
+                units: details.failedUnits
+                reading: details.log.node === details.modelData.name && details.log.running === true
+
+                onLogRequested: unit => details.logRequested(unit)
+            }
+        }
+
+        NodeRemote {
             Layout.fillWidth: true
             modelData: details.modelData
+            log: details.log
+            refusal: details.refusal
 
-            onTagChosen: tag => details.tagChosen(tag)
+            onLogRequested: unit => details.logRequested(unit)
         }
     }
 }

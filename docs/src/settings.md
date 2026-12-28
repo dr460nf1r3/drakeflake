@@ -247,7 +247,7 @@ deploy defaults.
 - **Wait after a deploy:** how long the health check after a deploy keeps
   checking a node that is offline, cannot be read or is still starting, in
   seconds (10 to 1800, default 120). See [Health check](fleet.md#health-check).
-- **Unit log:** how many journal lines **Show Log of** reads from a node (10 to
+- **Unit log:** how many journal lines **Show Log** reads from a node (10 to
   1000, default 50). See [Unit logs](fleet.md#unit-logs).
 - **colmena:** which colmena the page runs:
   - **The colmena in PATH** (default)
