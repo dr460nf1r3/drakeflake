@@ -1,4 +1,3 @@
-use core::cell::RefCell;
 use std::path::Path;
 
 use drakeflake_config::Nix;
@@ -142,28 +141,21 @@ fn a_one_off_check_leaves_the_news_to_the_tray() {
 
 #[test]
 fn several_arrivals_share_one_notification() {
-    let sent = RefCell::new(Vec::new());
-    let notify = |summary: &str, body: &str| {
-        sent.borrow_mut()
-            .push((summary.to_owned(), body.to_owned()));
-    };
-
-    report_pulls(&[], notify);
-    report_pulls(&[arrival(1)], notify);
-    report_pulls(&(1..=8).map(arrival).collect::<Vec<_>>(), notify);
-
-    let sent = sent.into_inner();
+    assert_eq!(notification(&[]), None);
 
     assert_eq!(
-        sent[0],
-        (
+        notification(&[arrival(1)]),
+        Some((
             "nixpkgs #1 reached nixos-unstable".to_owned(),
             "Your next update of nixpkgs brings it.".to_owned()
-        )
+        ))
     );
-    assert_eq!(sent[1].0, "8 pull requests are ready");
-    assert!(sent[1].1.ends_with("\nand 2 more pull requests"));
-    assert_eq!(sent.len(), 2);
+
+    let several: Vec<_> = (1..=8).map(arrival).collect();
+    let (title, text) = notification(&several).unwrap();
+
+    assert_eq!(title, "8 pull requests are ready");
+    assert!(text.ends_with("\nand 2 more pull requests"));
 }
 
 #[test]

@@ -23,12 +23,13 @@ pub struct Checked<S> {
     pub tried: bool,
 }
 
+/// A job without an answer leaves the shown state as it is.
 pub struct Daily<S> {
     nix: Nix,
     name: &'static str,
     every: fn(&Config) -> Duration,
-    job: fn(&Nix, &Config, Ask) -> Checked<S>,
-    running: Option<Worker<Checked<S>>>,
+    job: fn(&Nix, &Config, Ask) -> Option<Checked<S>>,
+    running: Option<Worker<Option<Checked<S>>>>,
     last: Option<SystemTime>,
     tried: Option<SystemTime>,
 }
@@ -38,7 +39,7 @@ impl<S: Default + PartialEq + Send + 'static> Daily<S> {
         nix: &Nix,
         name: &'static str,
         every: fn(&Config) -> Duration,
-        job: fn(&Nix, &Config, Ask) -> Checked<S>,
+        job: fn(&Nix, &Config, Ask) -> Option<Checked<S>>,
     ) -> Self {
         Self {
             nix: nix.clone(),
@@ -94,7 +95,11 @@ impl<S: Default + PartialEq + Send + 'static> Daily<S> {
 
         let Checked { state, news, tried } = match self.running.as_ref().map(Worker::poll) {
             None | Some(Poll::Running) => return false,
-            Some(Poll::Done(checked)) => checked,
+            Some(Poll::Done(Some(checked))) => checked,
+            Some(Poll::Done(None)) => {
+                self.running = None;
+                return false;
+            }
             Some(Poll::Lost) => {
                 self.running = None;
                 self.tried = Some(now);

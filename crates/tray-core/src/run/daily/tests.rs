@@ -3,12 +3,13 @@ use std::time::Instant;
 
 use super::*;
 
-fn asked(_: &Nix, _: &Config, ask: Ask) -> Checked<u8> {
-    Checked {
+#[expect(clippy::unnecessary_wraps, reason = "a check may also have no answer")]
+fn asked(_: &Nix, _: &Config, ask: Ask) -> Option<Checked<u8>> {
+    Some(Checked {
         state: 3,
         news: (ask == Ask::WhenDue).then(|| ("News".to_owned(), "3 of them".to_owned())),
         tried: ask == Ask::WhenDue,
-    }
+    })
 }
 
 fn finish(rounds: &mut Daily<u8>, next: Option<SystemTime>, shown: &mut u8) -> Vec<String> {
@@ -54,4 +55,16 @@ fn turning_it_off_clears_the_result() {
 
     assert!(rounds.step(&Config::default(), None, &mut shown, &|_, _| {}));
     assert_eq!(shown, 0);
+}
+
+#[test]
+fn a_check_without_an_answer_keeps_what_is_shown() {
+    let mut rounds: Daily<u8> = Daily::new(&Nix::system(), "test-check", |_| DAY, |_, _, _| None);
+    let mut shown = 3;
+
+    assert_eq!(
+        finish(&mut rounds, Some(SystemTime::now()), &mut shown),
+        Vec::<String>::new()
+    );
+    assert_eq!(shown, 3);
 }

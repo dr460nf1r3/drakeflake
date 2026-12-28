@@ -2,12 +2,12 @@
 
 use std::time::SystemTime;
 
-use drakeflake_config::Config;
+use drakeflake_config::{Config, PullCheck};
 use drakeflake_flake::Nix;
 
 use super::daily::{DAY, Daily};
 use super::fleet::FleetRounds;
-use super::pulls::PullRounds;
+use crate::pulls::{PullsState, check_pulls};
 use crate::remote::{Remote, check_remote};
 use crate::state::State;
 use crate::upgrade::{Upgrade, check_upgrade};
@@ -15,7 +15,7 @@ use crate::vulnerabilities::{Vulnerabilities, check_vulnerabilities};
 
 pub struct Rounds {
     fleet: FleetRounds,
-    pulls: PullRounds,
+    pulls: Daily<PullsState>,
     vulnerabilities: Daily<Vulnerabilities>,
     upgrade: Daily<Upgrade>,
     remote: Daily<Remote>,
@@ -34,14 +34,29 @@ impl Rounds {
     pub fn new(nix: &Nix) -> Self {
         Self {
             fleet: FleetRounds::new(nix),
-            pulls: PullRounds::new(nix),
-            vulnerabilities: Daily::new(nix, "vulnerability-check", |_| DAY, check_vulnerabilities),
-            upgrade: Daily::new(nix, "upgrade-check", |_| DAY, check_upgrade),
+            pulls: Daily::new(
+                nix,
+                "pulls-check",
+                |config| config.pull_requests.every(),
+                check_pulls,
+            ),
+            vulnerabilities: Daily::new(
+                nix,
+                "vulnerability-check",
+                |_| DAY,
+                |nix, config, ask| Some(check_vulnerabilities(nix, config, ask)),
+            ),
+            upgrade: Daily::new(
+                nix,
+                "upgrade-check",
+                |_| DAY,
+                |nix, config, ask| Some(check_upgrade(nix, config, ask)),
+            ),
             remote: Daily::new(
                 nix,
                 "remote-check",
                 |config| config.tray.check_every(),
-                check_remote,
+                |nix, config, ask| Some(check_remote(nix, config, ask)),
             ),
         }
     }
@@ -57,7 +72,11 @@ impl Rounds {
     pub fn next(&self, started: SystemTime, config: &Config, now: SystemTime) -> Next {
         Next {
             fleet: self.fleet.next(started, &config.fleet, now),
-            pulls: self.pulls.next(started, &config.pull_requests, now),
+            pulls: self.pulls.next(
+                config.pull_requests.check == PullCheck::AppTray,
+                started,
+                now,
+            ),
             vulnerabilities: self
                 .vulnerabilities
                 .next(config.tray.vulnerabilities, started, now),
@@ -69,7 +88,7 @@ impl Rounds {
     /// `true` when `current` changed.
     pub fn step(
         &mut self,
-        config: Config,
+        config: &Config,
         next: Next,
         current: &mut State,
         notify: &impl Fn(&str, &str),
@@ -79,7 +98,7 @@ impl Rounds {
             .step(config.fleet.clone(), next.fleet, &mut current.fleet, notify);
 
         let vulnerabilities = self.vulnerabilities.step(
-            &config,
+            config,
             next.vulnerabilities,
             &mut current.vulnerabilities,
             notify,
@@ -87,11 +106,11 @@ impl Rounds {
 
         let upgrade = self
             .upgrade
-            .step(&config, next.upgrade, &mut current.upgrade, notify);
+            .step(config, next.upgrade, &mut current.upgrade, notify);
 
         let remote = self
             .remote
-            .step(&config, next.remote, &mut current.remote, notify);
+            .step(config, next.remote, &mut current.remote, notify);
 
         let pulls = self
             .pulls

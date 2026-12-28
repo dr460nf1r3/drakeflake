@@ -1,6 +1,5 @@
 pub mod daily;
 mod fleet;
-mod pulls;
 mod rounds;
 
 use core::time::Duration;
@@ -151,7 +150,7 @@ pub fn run(
             }
         }
 
-        if rounds.step(config, next_rounds, &mut current, &notify) {
+        if rounds.step(&config, next_rounds, &mut current, &notify) {
             show(&current);
         }
 

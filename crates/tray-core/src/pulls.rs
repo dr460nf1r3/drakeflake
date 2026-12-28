@@ -4,7 +4,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use drakeflake_config::{Config, PullRequests, SavedTarget, TargetName};
 use drakeflake_exec::Context;
+use drakeflake_flake::Nix;
 use drakeflake_pulls::{Arrival, Board, Closed, Github, Login, PullsError, Store};
+
+use crate::run::daily::Checked;
 
 /// A notification names this many pull requests, and the menu as many.
 const SHOWN: usize = 6;
@@ -80,17 +83,39 @@ impl PullsState {
 }
 
 /// One notification for all of `news`.
-pub fn report_pulls(news: &[Arrival], notify: impl Fn(&str, &str)) {
+pub fn check_pulls(nix: &Nix, config: &Config, ask: Ask) -> Option<Checked<PullsState>> {
+    let news = News::Take;
+
+    match check_round(nix.context(), config, Task { ask, news }) {
+        Ok(round) => {
+            if let Some(failure) = round.failure {
+                drakeflake_log::warn!("pull requests not checked: {failure}");
+            }
+
+            Some(Checked {
+                state: round.state,
+                news: notification(&round.news),
+                tried: round.asked,
+            })
+        }
+        Err(error) => {
+            drakeflake_log::warn!("pull requests not read: {error}");
+            None
+        }
+    }
+}
+
+fn notification(news: &[Arrival]) -> Option<(String, String)> {
     match news {
-        [] => {}
-        [only] => notify(
-            &format!("{} reached {}", only.pull, only.branch),
-            &format!("Your next update of {} brings it.", only.input),
-        ),
-        several => notify(
-            &format!("{} pull requests are ready", several.len()),
-            &shown(several, |it| format!("{} reached {}", it.pull, it.branch)).join("\n"),
-        ),
+        [] => None,
+        [only] => Some((
+            format!("{} reached {}", only.pull, only.branch),
+            format!("Your next update of {} brings it.", only.input),
+        )),
+        several => Some((
+            format!("{} pull requests are ready", several.len()),
+            shown(several, |it| format!("{} reached {}", it.pull, it.branch)).join("\n"),
+        )),
     }
 }
 
