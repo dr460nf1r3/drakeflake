@@ -368,12 +368,13 @@ impl SettingsModel {
     }
 
     #[qslot]
-    pub fn start_tray(&self) {
-        if drakeflake_config::tray_running() {
-            self.hub.log("The tray icon is already running.");
-            return;
-        }
+    #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
+    pub fn tray_running(&self) -> bool {
+        drakeflake_config::tray_running()
+    }
 
+    #[qslot]
+    pub fn start_tray(&self) {
         if let Err(error) = tray::start() {
             self.hub.log_error(error.to_string());
         }

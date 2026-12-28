@@ -177,7 +177,7 @@ the app creates a new one. See
 
 - **Tray icon:** (on a Mac **Menu bar icon:**): turn on **Start at login** to
   start `drakeflake-tray` (on a Mac `drakeflake-tray-macos`) with your session.
-  **Start It Now** starts it right away. With **Start at login** on, opening
+  **Start It Now** starts it right away and reads **Running** while it runs. With **Start at login** on, opening
   DrakeFlake also starts the tray when it is not running.
 - **Updates:** **Check the flake inputs at this interval:** turns the update
   check on or off. The field next to it sets the interval in hours (1 to 168,
@@ -205,9 +205,9 @@ inputs and this machine, and notifies you when something needs doing. On a Mac
 the kernel and failed-service boxes are shown but report nothing, because macOS
 has no equivalent (see [nix-darwin systems](darwin.md)).
 
-When **Start It Now** works, the icon appears in the panel or menu bar. If it
-already runs, the Console says "The tray icon is already running." If it cannot
-start, the Console says "Could not start the tray: …".
+When **Start It Now** works, the icon appears in the panel or menu bar and the
+button changes to **Running**. If it cannot start, the Console says "Could not
+start the tray: …".
 
 > **Note:** **Start at login** writes a file that starts the tray with your
 > session. Turning the box off deletes that file again.

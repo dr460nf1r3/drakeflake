@@ -46,6 +46,8 @@ function steps(test) {
             name: "tray intervals show their unit",
             run: () => {
                 const hours = test.findChild(test.app.sectionPages.settings, "trayHours");
+                const start = test.findChild(test.app.sectionPages.settings, "trayStart");
+                test.check(start.enabled === !test.app.settingsModel.tray_running(), "the button says " + start.text);
                 test.check(hours !== null && hours.displayText === hours.value + (hours.value === 1 ? " hour" : " hours"), "the hours field shows " + (hours ? hours.displayText : "nothing"));
                 test.check(hours.valueFromText("12 hours", hours.locale) === 12, "typed text with a unit lost its number");
                 const minutes = test.findChild(test.app.sectionPages.settings, "trayMinutes");

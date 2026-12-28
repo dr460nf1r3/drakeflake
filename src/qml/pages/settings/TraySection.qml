@@ -16,9 +16,20 @@ SettingsSection {
     readonly property var tray: section.settingsModel.tray_settings
     readonly property real labelWidth: Math.max(trayLabel.implicitWidth, updatesLabel.implicitWidth, remoteLabel.implicitWidth, watchLabel.implicitWidth, reportsLabel.implicitWidth)
     property string intervalError: ""
+    property bool trayRuns: false
 
     function setInterval(name: string, value: int): void {
         section.intervalError = section.settingsModel.set_tray_interval(name, value);
+    }
+
+    // The tray is a program of its own and tells nobody when it starts or quits.
+    Timer {
+        interval: 1000
+        repeat: true
+        running: section.visible
+        triggeredOnStart: true
+
+        onTriggered: section.trayRuns = section.settingsModel.tray_running()
     }
 
     SectionHeading {
@@ -56,8 +67,10 @@ SettingsSection {
         }
 
         LabelButton {
-            text: qsTr("Start It Now")
-            icon.name: "media-playback-start"
+            objectName: "trayStart"
+            enabled: !section.trayRuns
+            text: section.trayRuns ? qsTr("Running") : qsTr("Start It Now")
+            icon.name: section.trayRuns ? "dialog-ok-apply" : "media-playback-start"
 
             onClicked: section.settingsModel.start_tray()
         }

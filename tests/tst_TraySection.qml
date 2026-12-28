@@ -21,6 +21,8 @@ Item {
         })
         property string lastInterval: ""
         property string lastReport: ""
+        property bool trayLock: false
+        property int starts: 0
 
         function set_tray_autostart(on: bool): void {
         }
@@ -30,6 +32,11 @@ Item {
         }
 
         function start_tray(): void {
+            fakeSettings.starts++;
+        }
+
+        function tray_running(): bool {
+            return fakeSettings.trayLock;
         }
 
         function set_tray_interval(name: string, value: int): string {
@@ -38,7 +45,7 @@ Item {
         }
 
         of: "SettingsModel"
-        helpers: ["lastInterval", "lastReport"]
+        helpers: ["lastInterval", "lastReport", "trayLock", "starts"]
     }
 
     Component {
@@ -84,6 +91,20 @@ Item {
             hours.value = 12;
             hours.valueModified();
             verify(!error.visible);
+        }
+
+        function test_aStartedTrayIsShownAsRunning(): void {
+            const section = createTemporaryObject(sectionComponent, root);
+            const button = findChild(section, "trayStart");
+            const offer = button.text;
+            verify(button.enabled);
+            button.clicked();
+            compare(fakeSettings.starts, 1);
+
+            fakeSettings.trayLock = true;
+            tryVerify(() => !button.enabled && button.text !== offer);
+            fakeSettings.trayLock = false;
+            tryCompare(button, "text", offer);
         }
 
         function test_theRemoteIsOnlyCheckedWhenAsked(): void {

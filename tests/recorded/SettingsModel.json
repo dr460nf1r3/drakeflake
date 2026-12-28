@@ -149,6 +149,10 @@
     "start_tray": {
       "returns": "void",
       "takes": []
+    },
+    "tray_running": {
+      "returns": "bool",
+      "takes": []
     }
   }
 }
