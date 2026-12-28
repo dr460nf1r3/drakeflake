@@ -4,6 +4,28 @@
 
 All notable changes to DrakeFlake.
 
+## [1.4.0] - 2026-12-28
+
+### Bug fixes
+
+- _(overview)_ The note of the Upgrade Assistant tile fits on one line
+- _(inputs)_ The spinner of an input is level with its buttons
+- _(docs)_ A clicked chapter is filled like an entry of the sidebar
+- _(fleet)_ The details of a node list every value again
+- _(tour)_ The bar is centered under the pages
+- _(checkup)_ Fix is on the right of a finding
+- _(ui)_ A button has the same space on both sides of its label
+
+### Documentation
+
+- New screenshots
+
+### Features
+
+- _(overview)_ Twelve tiles, the sections with data first
+- _(fleet)_ Commits and failed units of a node stand side by side
+- _(setup)_ The assistant is centered and as wide as the overview
+
 ## [1.3.0] - 2026-12-28
 
 ### Bug fixes

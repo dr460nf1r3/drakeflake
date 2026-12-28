@@ -619,7 +619,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "drakeflake-app"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "alacritty_terminal",
  "cc",
@@ -677,7 +677,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-caches"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-request",
@@ -689,7 +689,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-catalog"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-fs",
@@ -707,7 +707,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-checkup"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-edit",
  "drakeflake-exec",
@@ -725,7 +725,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-closure"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-explain",
@@ -741,7 +741,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-config"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-fs",
  "drakeflake-render",
@@ -754,7 +754,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-customise"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-file",
@@ -775,7 +775,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-devshell"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-edit",
  "drakeflake-render",
@@ -783,7 +783,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-edit"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-render",
  "drakeflake-validate",
@@ -794,7 +794,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-evaluate"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-config",
  "drakeflake-exec",
@@ -814,7 +814,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-exec"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "log",
@@ -824,14 +824,14 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-explain"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-render",
 ]
 
 [[package]]
 name = "drakeflake-file"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-config",
  "drakeflake-exec",
@@ -850,7 +850,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-flake"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-config",
  "drakeflake-devshell",
@@ -871,7 +871,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-fleet"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-render",
@@ -885,7 +885,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-fleet-check"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-config",
  "drakeflake-evaluate",
@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-fs"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "rustix",
  "tempfile",
@@ -907,7 +907,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-functions"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "anyhow",
  "drakeflake-store",
@@ -922,7 +922,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-git"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "log",
@@ -932,7 +932,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-hardware"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -941,7 +941,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-helper"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-plan",
  "drakeflake-scan",
@@ -952,7 +952,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-impact"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-closure",
  "drakeflake-exec",
@@ -966,7 +966,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-intent"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-store",
  "serde",
@@ -975,7 +975,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-krunner"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-config",
  "drakeflake-evaluate",
@@ -993,7 +993,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-lint"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "anyhow",
  "ast-grep-config",
@@ -1010,7 +1010,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-log"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-fs",
  "log",
@@ -1019,7 +1019,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-open"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-fs",
  "log",
@@ -1031,7 +1031,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-pins"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-flake",
@@ -1048,7 +1048,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-plan"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "log",
  "rustix",
@@ -1059,7 +1059,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-pulls"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-flake",
@@ -1075,7 +1075,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-recipes"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-config",
  "drakeflake-file",
@@ -1095,7 +1095,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-render"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "serde",
  "thiserror 2.0.24",
@@ -1103,7 +1103,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-request"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "log",
@@ -1112,7 +1112,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-scan"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "rustix",
  "serde",
@@ -1121,7 +1121,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-sops"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "saphyr",
  "serde",
@@ -1130,7 +1130,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-state"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-plan",
  "drakeflake-render",
@@ -1141,7 +1141,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-store"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-render",
  "log",
@@ -1152,7 +1152,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-tray"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-fs",
@@ -1166,7 +1166,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-tray-core"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-closure",
  "drakeflake-config",
@@ -1191,7 +1191,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-tray-macos"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "dispatch2",
  "drakeflake-log",
@@ -1206,7 +1206,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-units"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "log",
@@ -1217,7 +1217,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-validate"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-render",
  "rnix",
@@ -1228,7 +1228,7 @@ dependencies = [
 
 [[package]]
 name = "drakeflake-vulnix"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-fs",
