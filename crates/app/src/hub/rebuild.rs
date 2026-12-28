@@ -5,6 +5,7 @@ use std::sync::Arc;
 use drakeflake_flake::{NIX_FEATURES, Target};
 
 use super::argv::{arg, echo};
+use super::commit::commit_saved;
 use super::console::Console;
 use super::operations::{Exclusive, Operation, Outcome};
 use super::pty::Visibility;
@@ -185,6 +186,10 @@ pub fn start(hub: &Arc<Hub>, mode: Mode) -> Result<(), HubError> {
         let outcome = run.rebuild(&target, mode);
 
         if outcome.is_success() {
+            if mode.needs_root() {
+                commit_saved(run, &target);
+            }
+
             record::activated(run, &target, mode);
         }
 

@@ -1,6 +1,7 @@
 mod message;
 mod pending;
 mod repo;
+mod saved;
 #[cfg(test)]
 mod tests;
 
@@ -17,6 +18,7 @@ use repo::{
     GitError, Repository, commit_staged, head_lock, head_text, is_tracked, stage_all, worktree_lock,
 };
 pub use repo::{ensure_repository, identity, stage_files};
+pub use saved::commit_saved;
 
 use super::operations::{Exclusive, Logged};
 use super::rescue::record;

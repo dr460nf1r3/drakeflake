@@ -318,3 +318,33 @@ fn a_commit_may_take_as_long_as_a_build() {
     let commit = calls.iter().find(|call| call.has_arg("commit")).unwrap();
     assert_eq!(commit.timeout, LONG_TIMEOUT);
 }
+
+/// The password for the rebuild was refused, and a later rebuild without new changes worked.
+#[test]
+fn files_saved_before_a_failed_rebuild_are_committed_by_the_next_one() {
+    let dir = repository();
+    let path = dir.path();
+    let entry = path.join("drakeflake.nix");
+    std::fs::create_dir_all(path.join("drakeflake")).unwrap();
+    std::fs::write(path.join("drakeflake/new.nix"), "{ }\n").unwrap();
+    std::fs::write(path.join("mine.nix"), "{ }\n").unwrap();
+    let saved = |packages: &str, parts: &str| {
+        let state = format!("# drakeflake-state: {{\"options\":{{}},\"packages\":[{packages}]}}");
+        generated(parts).replace("{ }\n", &format!("{state}\n{{ }}\n"))
+    };
+
+    std::fs::write(&entry, saved("", "[]")).unwrap();
+    git(path, &["commit", "-qam", "empty"]);
+    std::fs::write(&entry, saved("\"jq\"", "[\"drakeflake/new.nix\"]")).unwrap();
+    git(path, &["add", "--intent-to-add", "drakeflake/new.nix"]);
+
+    let run = Exclusive::detached(&hub_with(None));
+    saved::commit_entry(&run, path, &entry);
+    assert_eq!(git(path, &["status", "--porcelain"]), "?? mine.nix\n");
+    let message = git(path, &["show", "-s", "--format=%B"]);
+    assert!(message.contains("ackages added"), "{message}");
+
+    let commits = git(path, &["rev-list", "--count", "HEAD"]);
+    saved::commit_entry(&run, path, &entry);
+    assert_eq!(git(path, &["rev-list", "--count", "HEAD"]), commits);
+}
