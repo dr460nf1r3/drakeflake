@@ -952,10 +952,6 @@
       "returns": "void",
       "takes": []
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "drop_input_plan": {
       "returns": "void",
       "takes": []

@@ -11,7 +11,7 @@ use rows::FunctionRow;
 use serde_json::{Value, json};
 
 use crate::hub::{FunctionsMsg, Hub, functions};
-use crate::models::vec_model::{count_arg, handle_all, match_rows, vec_list_model};
+use crate::models::vec_model::{count_arg, hub_model, match_rows, vec_list_model};
 use crate::models::{PAGE_SIZE, TopResult, count_i32, replace_rows};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -36,6 +36,9 @@ pub struct FunctionModel {
     revision: i32,
 }
 
+hub_model!(FunctionModel);
+hub_model!(FunctionModel, functions, refresh);
+
 vec_list_model!(
     FunctionModel,
     FunctionRow,
@@ -45,13 +48,6 @@ vec_list_model!(
 );
 
 impl FunctionModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
-
     fn handle(&mut self, message: FunctionsMsg) {
         match message {
             FunctionsMsg::Loaded(index) => {
@@ -198,15 +194,6 @@ impl FunctionModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().functions.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.refresh();
-        }
-    }
 
     #[qslot]
     pub fn load(&mut self) {

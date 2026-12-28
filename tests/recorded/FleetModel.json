@@ -708,10 +708,6 @@
       "returns": "void",
       "takes": []
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "maintain": {
       "returns": "string",
       "takes": [

@@ -335,10 +335,6 @@
       "returns": "void",
       "takes": []
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "log_text": {
       "returns": "string",
       "takes": []

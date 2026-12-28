@@ -12,7 +12,7 @@ use useless::UselessSearch;
 use crate::hub::checkup::{Checkup, CheckupMsg, FixPlan};
 use crate::hub::{Hub, Outcome, Request, checkup};
 use crate::models::file_changes::change_rows;
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Default)]
 pub struct CheckupModel {
@@ -24,14 +24,10 @@ pub struct CheckupModel {
     useless: UselessSearch,
 }
 
-impl CheckupModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(CheckupModel);
+hub_model!(CheckupModel, checkup, state_changed);
 
+impl CheckupModel {
     fn handle(&mut self, message: CheckupMsg) {
         match message {
             CheckupMsg::Reset => {
@@ -153,15 +149,6 @@ impl CheckupModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().checkup.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     /// Checks when there is no result for the selected flake yet.
     #[qslot]

@@ -11,7 +11,7 @@ use crate::hub::{Hub, Request, Upstream, lock};
 use crate::models::file_changes::change_rows;
 use crate::models::impact::impact_json;
 use crate::models::relay::{Relay, SystemNote};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Default)]
 pub struct RescueModel {
@@ -30,6 +30,8 @@ pub struct RescueModel {
     problem: String,
     undone: bool,
 }
+
+hub_model!(RescueModel, rescue, state_changed);
 
 impl RescueModel {
     pub fn new(hub: Arc<Hub>, relay: Arc<Relay>) -> Self {
@@ -148,15 +150,6 @@ impl RescueModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().rescue.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     #[qslot]
     pub fn load(&mut self) {

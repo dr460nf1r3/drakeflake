@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use crate::hub::package_policy::Problem;
 use crate::hub::{EvalError, Hub, commands, package_sets, try_package};
 use crate::models::count_i32;
-use crate::models::vec_model::{count_arg, handle_all, vec_list_model};
+use crate::models::vec_model::{count_arg, handle_all, hub_model, vec_list_model};
 
 #[derive(Default)]
 pub struct PackageModel {
@@ -43,6 +43,8 @@ pub struct PackageModel {
     revision: i32,
 }
 
+hub_model!(PackageModel);
+
 vec_list_model!(
     PackageModel,
     PackageRow,
@@ -50,16 +52,6 @@ vec_list_model!(
     notify = state_changed,
     page = page
 );
-
-impl PackageModel {
-    #[must_use = "the model is only built"]
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
-}
 
 #[qobject(Base = QListModel)]
 impl PackageModel {

@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 use crate::hub::units::{self, Definitions, UnitKey, UnitsMsg};
 use crate::hub::{Hub, Request};
-use crate::models::vec_model::{handle_all, vec_list_model};
+use crate::models::vec_model::{hub_model, vec_list_model};
 
 #[derive(Default)]
 pub struct UnitsModel {
@@ -41,16 +41,12 @@ pub struct UnitsModel {
     tracing: Request,
 }
 
+hub_model!(UnitsModel);
+hub_model!(UnitsModel, units, publish);
+
 vec_list_model!(UnitsModel, UnitRow, rows, notify = state_changed);
 
 impl UnitsModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
-
     fn handle(&mut self, message: UnitsMsg) {
         match message {
             UnitsMsg::Reset => {
@@ -231,15 +227,6 @@ impl UnitsModel {
 
     #[qsignal]
     fn log_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().units.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.publish();
-        }
-    }
 
     #[qslot]
     pub fn load(&mut self) {

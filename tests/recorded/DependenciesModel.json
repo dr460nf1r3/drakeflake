@@ -57,10 +57,6 @@
       "returns": "void",
       "takes": []
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "find_evidence": {
       "returns": "void",
       "takes": [

@@ -28,10 +28,6 @@
     }
   },
   "slots": {
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "open_hit": {
       "returns": "void",
       "takes": [

@@ -67,6 +67,34 @@ macro_rules! vec_list_model {
 
 pub(super) use vec_list_model;
 
+/// The parts that are the same in most models: `new` from the hub alone, and `drain`, which hands the
+/// queued messages to `handle` and calls `$then` when there were any.
+macro_rules! hub_model {
+    ($model:ident) => {
+        impl $model {
+            pub fn new(hub: ::std::sync::Arc<$crate::hub::Hub>) -> Self {
+                Self {
+                    hub,
+                    ..Self::default()
+                }
+            }
+        }
+    };
+    ($model:ident, $mailbox:ident, $then:ident) => {
+        impl $model {
+            pub fn drain(&mut self) {
+                let messages = self.hub.mail().$mailbox.take();
+
+                if $crate::models::vec_model::handle_all(self, messages, Self::handle) {
+                    self.$then();
+                }
+            }
+        }
+    };
+}
+
+pub(super) use hub_model;
+
 /// `false` when nothing was queued, so there is nothing to notify.
 pub fn handle_all<M, T>(
     model: &mut M,

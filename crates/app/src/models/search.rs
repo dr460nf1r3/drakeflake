@@ -4,7 +4,7 @@ use qtbridge::qobject;
 use serde_json::{Value, json};
 
 use crate::hub::{FlakeHit, Hub, Request, SearchMsg, flake_search};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Default)]
 pub struct SearchModel {
@@ -15,14 +15,10 @@ pub struct SearchModel {
     hits: Vec<FlakeHit>,
 }
 
-impl SearchModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(SearchModel);
+hub_model!(SearchModel, search, state_changed);
 
+impl SearchModel {
     fn handle(&mut self, message: SearchMsg) {
         match message {
             SearchMsg::Reset => {
@@ -57,15 +53,6 @@ impl SearchModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().search.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     #[qslot]
     pub fn search_flake(&mut self, query: String) {

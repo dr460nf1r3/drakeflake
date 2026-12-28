@@ -796,10 +796,6 @@
       "returns": "void",
       "takes": []
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "keep": {
       "returns": "void",
       "takes": [

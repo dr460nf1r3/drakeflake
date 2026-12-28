@@ -46,10 +46,6 @@
         "path: string"
       ]
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "effective_folder": {
       "returns": "string",
       "takes": [

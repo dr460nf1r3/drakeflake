@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::hub::editor::Location;
 use crate::hub::{Basis, Hub, NewOptions, Request, UpgradeMsg, UpgradeReport, upgrade};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Default)]
 pub struct UpgradeModel {
@@ -17,14 +17,10 @@ pub struct UpgradeModel {
     request: Request,
 }
 
-impl UpgradeModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(UpgradeModel);
+hub_model!(UpgradeModel, upgrade, state_changed);
 
+impl UpgradeModel {
     fn handle(&mut self, message: UpgradeMsg) {
         match message {
             UpgradeMsg::Reset => {
@@ -125,15 +121,6 @@ impl UpgradeModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().upgrade.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     #[qslot]
     pub fn load(&self) {

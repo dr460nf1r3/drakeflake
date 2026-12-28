@@ -59,10 +59,6 @@
         "basis: string"
       ]
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "load": {
       "returns": "void",
       "takes": []

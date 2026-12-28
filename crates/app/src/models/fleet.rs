@@ -38,7 +38,7 @@ use crate::hub::fleet::{FlakeRevisions, NodeRecords, NodeStates, Systems, UnitLi
 use crate::hub::{Hub, Request};
 use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Default)]
 pub struct FleetModel {
@@ -80,6 +80,8 @@ pub struct FleetModel {
     bootstrap: LastBootstrap,
     upkeep: LastUpkeep,
 }
+
+hub_model!(FleetModel, fleet, state_changed);
 
 #[qobject]
 impl FleetModel {
@@ -207,15 +209,6 @@ impl FleetModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().fleet.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     #[qslot]
     pub fn reload(&mut self) {

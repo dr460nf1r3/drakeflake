@@ -111,10 +111,6 @@
       "returns": "void",
       "takes": []
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "filter": {
       "returns": "void",
       "takes": [

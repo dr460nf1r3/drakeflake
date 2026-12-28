@@ -12,7 +12,7 @@ use tree::Branch;
 
 use crate::hub::{DependenciesMsg, Hub, Request, dependencies};
 use crate::models::count_i32;
-use crate::models::vec_model::{count_arg, handle_all, vec_list_model};
+use crate::models::vec_model::{count_arg, hub_model, vec_list_model};
 
 /// The package that holds a reference, and the one it refers to.
 type Pair = (String, String);
@@ -50,6 +50,9 @@ pub struct DependenciesModel {
     revision: i32,
 }
 
+hub_model!(DependenciesModel);
+hub_model!(DependenciesModel, dependencies, refresh);
+
 vec_list_model!(
     DependenciesModel,
     DependencyRow,
@@ -58,13 +61,6 @@ vec_list_model!(
 );
 
 impl DependenciesModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
-
     const fn closure(&self) -> Option<&Arc<Closure>> {
         if self.of_staged {
             self.staged.as_ref()
@@ -183,15 +179,6 @@ impl DependenciesModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().dependencies.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.refresh();
-        }
-    }
 
     /// Shows what needs a store path of the running system.
     #[qslot]

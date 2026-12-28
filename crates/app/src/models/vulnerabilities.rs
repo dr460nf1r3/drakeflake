@@ -9,7 +9,7 @@ use qtbridge::qobject;
 use serde_json::Value;
 
 use crate::hub::{Hub, Request, VulnerabilitiesMsg, vulnerabilities};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Default)]
 pub struct VulnerabilityModel {
@@ -20,14 +20,10 @@ pub struct VulnerabilityModel {
     request: Request,
 }
 
-impl VulnerabilityModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(VulnerabilityModel);
+hub_model!(VulnerabilityModel, vulnerabilities, state_changed);
 
+impl VulnerabilityModel {
     fn handle(&mut self, message: VulnerabilitiesMsg) {
         match message {
             VulnerabilitiesMsg::Shown { report, system } => {
@@ -79,15 +75,6 @@ impl VulnerabilityModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().vulnerabilities.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     #[qslot]
     pub fn load(&self) {

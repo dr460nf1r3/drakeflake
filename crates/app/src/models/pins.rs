@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::hub::pins::{Checked, Found, Hardware, Pinned, PinsMsg, Update};
 use crate::hub::{ChangesMsg, Hub, Request, Ticket, pins};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Job {
@@ -47,14 +47,10 @@ pub struct PinsModel {
     modules: Option<(Pin, Vec<Module>)>,
 }
 
-impl PinsModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(PinsModel);
+hub_model!(PinsModel, pins, state_changed);
 
+impl PinsModel {
     fn start(&mut self, job: Job, ask: impl FnOnce(&Arc<Hub>) -> Ticket) {
         if !self.request.is_running() {
             self.current.clear();
@@ -182,15 +178,6 @@ impl PinsModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().pins.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     /// `source` is `pull:<number>`, `channel:<name>` or `revision:<commit>`.
     #[qslot]

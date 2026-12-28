@@ -13,7 +13,7 @@ use qtbridge::qobject;
 use serde_json::{Value, json};
 
 use crate::hub::{Hub, InstalledMsg, Request, Unanswered, installed};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::{handle_all, hub_model};
 
 #[derive(Default)]
 pub struct InstalledModel {
@@ -28,14 +28,9 @@ pub struct InstalledModel {
     request: Request,
 }
 
-impl InstalledModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(InstalledModel);
 
+impl InstalledModel {
     fn handle(&mut self, message: InstalledMsg) {
         match message {
             InstalledMsg::ByHand(found) => self.by_hand = found,

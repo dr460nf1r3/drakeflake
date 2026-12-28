@@ -20,7 +20,7 @@ use crate::hub::ownfiles::{
     Request as Change,
 };
 use crate::hub::{Hub, Outcome, Request, ownfiles};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 enum Stage {
@@ -53,14 +53,10 @@ pub struct OwnFilesModel {
     lists: Lists,
 }
 
-impl OwnFilesModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(OwnFilesModel);
+hub_model!(OwnFilesModel, own_files, state_changed);
 
+impl OwnFilesModel {
     fn reset(&mut self) {
         *self = Self {
             hub: Arc::clone(&self.hub),
@@ -178,15 +174,6 @@ impl OwnFilesModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().own_files.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     /// Asks what can be done with the setting of the option in each file.
     #[qslot]

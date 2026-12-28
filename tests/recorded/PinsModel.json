@@ -58,10 +58,6 @@
       "returns": "void",
       "takes": []
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "find_modules": {
       "returns": "void",
       "takes": []

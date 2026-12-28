@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::hub::portal::{Choice, Pick, PickRequest, Picked};
 use crate::hub::setup::ImportCheck;
 use crate::hub::{Hub, SetupMsg, portal, setup};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 use crate::startup::Launch;
 
 #[derive(Default)]
@@ -61,6 +61,8 @@ pub struct SetupModel {
     picked: Value,
     picked_serial: u64,
 }
+
+hub_model!(SetupModel, setup, state_changed);
 
 impl SetupModel {
     pub fn new(hub: Arc<Hub>, launch: Launch) -> Self {
@@ -150,15 +152,6 @@ impl SetupModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().setup.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     #[qslot]
     pub fn scan_flakes(&mut self) {

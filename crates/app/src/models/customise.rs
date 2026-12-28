@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use crate::hub::customise::{Loaded, PatchOrigin, Standings};
 use crate::hub::{Hub, Request, Ticket, customise};
 use crate::models::count_i32;
-use crate::models::vec_model::{handle_all, vec_list_model};
+use crate::models::vec_model::{hub_model, vec_list_model};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Job {
@@ -61,6 +61,9 @@ pub struct CustomiseModel {
     revision: i32,
 }
 
+hub_model!(CustomiseModel);
+hub_model!(CustomiseModel, customise, refresh);
+
 impl fmt::Display for Job {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
@@ -77,13 +80,6 @@ impl fmt::Display for Job {
 vec_list_model!(CustomiseModel, ArgumentRow, rows, notify = state_changed);
 
 impl CustomiseModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
-
     fn start(&mut self, job: Job, ask: impl FnOnce(&Arc<Hub>) -> Ticket) {
         if !self.request.is_running() {
             self.clear_error();
@@ -185,15 +181,6 @@ impl CustomiseModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().customise.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.refresh();
-        }
-    }
 
     /// `everywhere` is the scope of a package that is not customised yet. `kept` is what `unstaged` gave.
     #[qslot]

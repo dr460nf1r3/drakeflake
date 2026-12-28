@@ -17,7 +17,7 @@ use serde_json::Value;
 use crate::hub::fleet::Reload;
 use crate::hub::recipes::{self, RecipesMsg, Seen, Wanted};
 use crate::hub::{ChangesMsg, Hub, Request};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 struct Open {
     recipe: &'static Recipe,
@@ -43,14 +43,10 @@ pub struct RecipesModel {
     current: Value,
 }
 
-impl RecipesModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(RecipesModel);
+hub_model!(RecipesModel, recipes, refresh);
 
+impl RecipesModel {
     fn handle(&mut self, message: RecipesMsg) {
         match message {
             RecipesMsg::Reset(reload) => {
@@ -268,15 +264,6 @@ impl RecipesModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().recipes.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.refresh();
-        }
-    }
 
     /// Opens a recipe with the answers of the last time.
     #[qslot]

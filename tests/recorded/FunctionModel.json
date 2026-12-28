@@ -131,10 +131,6 @@
         "path: string"
       ]
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "kinds": {
       "returns": "json",
       "takes": []

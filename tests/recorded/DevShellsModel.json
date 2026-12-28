@@ -220,10 +220,6 @@
       "returns": "void",
       "takes": []
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "drop_plan": {
       "returns": "void",
       "takes": []

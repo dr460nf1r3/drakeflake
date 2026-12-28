@@ -18,7 +18,7 @@ use crate::hub::caches::Wanted;
 use crate::hub::guided::GuidedMsg;
 use crate::hub::{self, Hub, HubError, InputsMsg, LockReadError, Mode, Request, Upstream, lock};
 use crate::models::relay::{Relay, SystemNote};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Serialize)]
 struct InputRow<'a> {
@@ -45,6 +45,8 @@ pub struct InputsModel {
     adding: Adding,
     caches: CacheList,
 }
+
+hub_model!(InputsModel, inputs, state_changed);
 
 impl InputsModel {
     pub fn new(hub: Arc<Hub>, relay: Arc<Relay>, flake: String) -> Self {
@@ -221,15 +223,6 @@ impl InputsModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().inputs.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     #[qslot]
     pub fn load(&mut self, check: bool) {

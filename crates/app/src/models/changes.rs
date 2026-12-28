@@ -33,7 +33,7 @@ use state::ManagedRead;
 
 use crate::hub::Hub;
 use crate::models::count_i32;
-use crate::models::vec_model::{handle_all, vec_list_model};
+use crate::models::vec_model::{handle_all, hub_model, vec_list_model};
 
 #[derive(Default)]
 pub struct ChangeModel {
@@ -55,16 +55,9 @@ pub struct ChangeModel {
     impact: impact::Check,
 }
 
-vec_list_model!(ChangeModel, ChangeRow, rows, notify = changed);
+hub_model!(ChangeModel);
 
-impl ChangeModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
-}
+vec_list_model!(ChangeModel, ChangeRow, rows, notify = changed);
 
 #[qobject(Base = QListModel)]
 impl ChangeModel {

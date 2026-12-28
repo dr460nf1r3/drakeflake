@@ -107,10 +107,6 @@
     }
   },
   "slots": {
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "keep": {
       "returns": "json",
       "takes": [

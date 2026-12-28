@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::hub::hardware::HardwareMsg;
 use crate::hub::{Hub, Request, hardware};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Default)]
 pub struct HardwareModel {
@@ -20,14 +20,10 @@ pub struct HardwareModel {
     configured: Option<Configured>,
 }
 
-impl HardwareModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(HardwareModel);
+hub_model!(HardwareModel, hardware, state_changed);
 
+impl HardwareModel {
     fn handle(&mut self, message: HardwareMsg) {
         match message {
             HardwareMsg::Reset => {
@@ -87,15 +83,6 @@ impl HardwareModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().hardware.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     #[qslot]
     pub fn load(&mut self) {

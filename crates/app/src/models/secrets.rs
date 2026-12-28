@@ -18,7 +18,7 @@ pub use usage::takes_secret;
 use crate::hub::{
     ChangesMsg, Declared, Hub, PlacedSecret, SecretFile, SecretsMsg, SopsAction, secrets,
 };
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Default)]
 pub struct SecretsModel {
@@ -30,14 +30,10 @@ pub struct SecretsModel {
     error: String,
 }
 
-impl SecretsModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(SecretsModel);
+hub_model!(SecretsModel, secrets, state_changed);
 
+impl SecretsModel {
     fn handle(&mut self, message: SecretsMsg) {
         match message {
             SecretsMsg::Reset => {
@@ -153,15 +149,6 @@ impl SecretsModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().secrets.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     #[qslot]
     pub fn load(&mut self) {

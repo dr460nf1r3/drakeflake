@@ -8,7 +8,7 @@ use qtbridge::qobject;
 use serde_json::{Value, json};
 
 use crate::hub::{Hub, ImagesMsg, Request, images};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 use crate::models::{OpenFolderError, open_folder};
 
 struct LastImage {
@@ -34,14 +34,10 @@ pub struct ImagesModel {
     not_started: bool,
 }
 
-impl ImagesModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
+hub_model!(ImagesModel);
+hub_model!(ImagesModel, images, state_changed);
 
+impl ImagesModel {
     fn handle(&mut self, message: ImagesMsg) {
         match message {
             ImagesMsg::Reset => {
@@ -151,15 +147,6 @@ impl ImagesModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().images.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     #[qslot]
     pub fn load_formats(&mut self, host: String) {

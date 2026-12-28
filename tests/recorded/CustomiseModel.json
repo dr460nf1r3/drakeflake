@@ -353,10 +353,6 @@
         "url: string"
       ]
     },
-    "drain": {
-      "returns": "void",
-      "takes": []
-    },
     "drop_patch": {
       "returns": "void",
       "takes": []

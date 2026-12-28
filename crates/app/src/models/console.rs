@@ -20,7 +20,7 @@ use serde_json::Value;
 pub use self::item::LogLine;
 use crate::hub::{Answer, ConsoleSession, Hub, explain, system};
 use crate::models::count_i32;
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 const MAX_LOG_LINES: usize = 5000;
 
@@ -57,6 +57,9 @@ pub struct ConsoleModel {
     conflicts: Conflicts,
     explanations: Explanations,
 }
+
+hub_model!(ConsoleModel);
+hub_model!(ConsoleModel, console, state_changed);
 
 impl QListModel for ConsoleModel {
     type Item = LogLine;
@@ -97,16 +100,6 @@ impl QListModel for ConsoleModel {
 
     fn reset_unnotified(&mut self) {
         self.log.clear();
-    }
-}
-
-impl ConsoleModel {
-    #[must_use = "the model is only built"]
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
     }
 }
 
@@ -168,15 +161,6 @@ impl ConsoleModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().console.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     /// Answer the running program's password prompt (the text is never logged).
     #[qslot]

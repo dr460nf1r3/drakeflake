@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use crate::hub::catalog::{CatalogMsg, Loaded};
 use crate::hub::qml_path::file_url;
 use crate::hub::{Hub, catalog};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::{handle_all, hub_model};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 enum State {
@@ -42,6 +42,8 @@ pub struct CatalogModel {
     revision: i32,
 }
 
+hub_model!(CatalogModel);
+
 impl State {
     const fn as_str(self) -> &'static str {
         match self {
@@ -55,13 +57,6 @@ impl State {
 }
 
 impl CatalogModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
-
     fn handle(&mut self, message: CatalogMsg) {
         match message {
             CatalogMsg::Loaded(Ok(Loaded::Absent)) => self.state = State::Absent,

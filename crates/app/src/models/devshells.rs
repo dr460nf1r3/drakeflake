@@ -15,7 +15,7 @@ use crate::hub::devshells::{
     self, Contents, DevShellsMsg, Folder, PackageChange, ShellPlan, Shells,
 };
 use crate::hub::{Hub, HubError, Outcome, Request, Ticket};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 enum Stage {
@@ -48,6 +48,8 @@ pub struct DevShellsModel {
     written: Option<ShellPlan>,
     direnv_error: String,
 }
+
+hub_model!(DevShellsModel, dev_shells, state_changed);
 
 impl DevShellsModel {
     pub fn new(hub: Arc<Hub>, config: Rc<SavedConfig>) -> Self {
@@ -245,15 +247,6 @@ impl DevShellsModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().dev_shells.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.state_changed();
-        }
-    }
 
     /// Shows the loaded flake first. Another folder is only read when the user picks it.
     #[qslot]

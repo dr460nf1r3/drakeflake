@@ -14,11 +14,12 @@ use drakeflake_flake::{NewPlace, PersistedRow, Persistence};
 use drakeflake_state::ManagedState;
 use qtbridge::qobject;
 use serde_json::{Value, json};
+use thiserror::Error;
 use tree::EphemeralRow;
 
 use crate::hub::persistence::{PersistenceMsg, Scan};
 use crate::hub::{Hub, Request, persistence};
-use crate::models::vec_model::handle_all;
+use crate::models::vec_model::hub_model;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 enum Shown {
@@ -49,14 +50,11 @@ pub struct PersistenceModel {
     snapshot_offered: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct UnknownScope(String);
+hub_model!(PersistenceModel, persistence, rebuild);
 
-impl fmt::Display for UnknownScope {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "unknown persistence scope \"{}\"", self.0)
-    }
-}
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("unknown persistence scope \"{0}\"")]
+struct UnknownScope(String);
 
 impl FromStr for Shown {
     type Err = UnknownScope;
@@ -203,15 +201,6 @@ impl PersistenceModel {
 
     #[qsignal]
     fn state_changed(&mut self);
-
-    #[qslot]
-    pub fn drain(&mut self) {
-        let messages = self.hub.mail().persistence.take();
-
-        if handle_all(self, messages, Self::handle) {
-            self.rebuild();
-        }
-    }
 
     #[qslot]
     pub fn load(&mut self) {
