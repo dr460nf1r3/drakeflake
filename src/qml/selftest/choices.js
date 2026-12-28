@@ -202,10 +202,6 @@ function steps(test) {
                 test.app.showSection("options");
             },
             delay: 500
-        },
-        {
-            name: "theme back to automatic",
-            run: () => test.app.settingsModel.set_highlight_theme("")
         }
     ];
 }

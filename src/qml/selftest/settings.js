@@ -170,6 +170,10 @@ function steps(test) {
             delay: 1000
         },
         {
+            name: "theme back to automatic",
+            run: () => test.app.settingsModel.set_highlight_theme("")
+        },
+        {
             name: "about page",
             run: () => test.app.showSection("about"),
             delay: 500
