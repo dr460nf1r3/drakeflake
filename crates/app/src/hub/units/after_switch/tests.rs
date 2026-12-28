@@ -11,6 +11,15 @@ fn state(unit: &str, active: &str) -> String {
 
 /// The failures that the page is told of, when the activation makes `after` of `before`.
 fn told(system: SystemKind, mode: Mode, before: &str, after: &'static str) -> Vec<Vec<String>> {
+    told_after(Outcome::Failed, (system, mode), before, after)
+}
+
+fn told_after(
+    ended: Outcome,
+    (system, mode): (SystemKind, Mode),
+    before: &str,
+    after: &'static str,
+) -> Vec<Vec<String>> {
     let answer = Arc::new(Mutex::new(before.to_owned()));
     let given = Arc::clone(&answer);
 
@@ -25,10 +34,10 @@ fn told(system: SystemKind, mode: Mode, before: &str, after: &'static str) -> Ve
 
     let outcome = run.watching_units_of(system, mode, || {
         state("b.service", after).clone_into(&mut answer.lock().unwrap());
-        Outcome::Failed
+        ended
     });
 
-    assert_eq!(outcome, Outcome::Failed);
+    assert_eq!(outcome, ended);
 
     hub.mail()
         .units
@@ -62,6 +71,22 @@ fn a_unit_that_failed_before_is_not_blamed_on_the_switch() {
         told(SystemKind::NixOs, Mode::Test, &before, "failed"),
         [Vec::<String>::new(), vec![]]
     );
+}
+
+#[test]
+fn a_refused_password_switches_nothing() {
+    let before = state("b.service", "active");
+    let refused = |mode| {
+        told_after(
+            Outcome::Cancelled,
+            (SystemKind::NixOs, mode),
+            &before,
+            "failed",
+        )
+    };
+
+    assert_eq!(refused(Mode::Test), [Vec::<String>::new()]);
+    assert_eq!(refused(Mode::Guard), [vec![], vec!["b.service".to_owned()]]);
 }
 
 #[test]

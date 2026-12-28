@@ -81,6 +81,12 @@ impl Exclusive {
 
         let before = Moment::read(self.nix().context());
         let outcome = activate();
+
+        // Nobody gave the rights. The safety timer also ends like this, after a switch.
+        if outcome == Outcome::Cancelled && !self.is_cancelled() && mode != Mode::Guard {
+            return outcome;
+        }
+
         let end = Moment::read(self.nix().context());
         let failed = end.new_failures(&before, &end);
         let has_switched = outcome.is_success() || !failed.is_empty();
