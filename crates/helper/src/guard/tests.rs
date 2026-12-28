@@ -87,7 +87,7 @@ fn a_failed_unit_does_not_hide_that_the_previous_system_runs() {
 #[test]
 fn only_the_code_of_the_way_back_says_that_the_user_did_not_keep_it() {
     let ended = |code: &str| {
-        crate::exec::run("sh", ["-c", &format!("exit {code}")])
+        crate::exec::run("/bin/sh", ["-c", &format!("exit {code}")])
             .map_err(as_went_back)
             .unwrap_err()
             .exit_code()
