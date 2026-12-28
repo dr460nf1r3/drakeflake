@@ -158,24 +158,14 @@ Kirigami.ScrollablePage {
                 text: qsTr("The running system is not one of these generations, so the next boot starts the default one instead. This happens after “Test”, and when a switch stops with an error before it saves the generation. Switch again to keep the running system.")
             }
         }
-        delegate: Controls.Control {
+        delegate: ListRow {
             id: row
 
             required property var modelData
             readonly property bool wide: row.width > Kirigami.Units.gridUnit * 50
 
             width: ListView.view.width
-            padding: Kirigami.Units.largeSpacing
 
-            background: Item {
-                Kirigami.Separator {
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        bottom: parent.bottom
-                    }
-                }
-            }
             contentItem: GridLayout {
                 columns: row.wide ? 2 : 1
                 columnSpacing: Kirigami.Units.largeSpacing

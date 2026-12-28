@@ -10,7 +10,7 @@ import "../../main/helpers.js" as Helpers
 import "keepers.js" as Keepers
 
 // Folder and package names come from the disk, so every label is plain text.
-Controls.Control {
+ListRow {
     id: row
 
     required property var modelData
@@ -24,15 +24,6 @@ Controls.Control {
     leftPadding: 0
     rightPadding: 0
 
-    background: Item {
-        Kirigami.Separator {
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-            }
-        }
-    }
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
 

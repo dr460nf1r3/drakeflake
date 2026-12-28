@@ -7,7 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 
-Controls.Control {
+ListRow {
     id: row
 
     required property string name
@@ -26,17 +26,7 @@ Controls.Control {
     signal editRequested
 
     width: ListView.view ? ListView.view.width : implicitWidth
-    padding: Kirigami.Units.largeSpacing
 
-    background: Item {
-        Kirigami.Separator {
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-            }
-        }
-    }
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
 

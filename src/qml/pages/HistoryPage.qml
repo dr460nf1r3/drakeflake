@@ -104,23 +104,13 @@ Kirigami.ScrollablePage {
                 system: page.system
             }
         }
-        delegate: Controls.Control {
+        delegate: ListRow {
             id: row
 
             required property var modelData
 
             width: ListView.view.width
-            padding: Kirigami.Units.largeSpacing
 
-            background: Item {
-                Kirigami.Separator {
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        bottom: parent.bottom
-                    }
-                }
-            }
             contentItem: RowLayout {
                 spacing: Kirigami.Units.largeSpacing
 

@@ -9,7 +9,7 @@ import "../../components"
 import "../../main/helpers.js" as Helpers
 import "sources.js" as Sources
 
-Controls.Control {
+ListRow {
     id: row
 
     required property var source
@@ -22,17 +22,6 @@ Controls.Control {
     signal removeRequested
     signal linkOpened(string link)
 
-    padding: Kirigami.Units.largeSpacing
-
-    background: Item {
-        Kirigami.Separator {
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-            }
-        }
-    }
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
 

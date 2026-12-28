@@ -8,7 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 
-Controls.Control {
+ListRow {
     id: row
 
     required property var modelData
@@ -20,18 +20,8 @@ Controls.Control {
     signal removeRequested(string attr)
 
     objectName: "shellRow"
-    leftPadding: 0
-    rightPadding: 0
+    padding: 0
 
-    background: Item {
-        Kirigami.Separator {
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-            }
-        }
-    }
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
 

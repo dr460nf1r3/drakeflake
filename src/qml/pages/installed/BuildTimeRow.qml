@@ -9,7 +9,7 @@ import "../../components"
 import "../../main/helpers.js" as Helpers
 import "origins.js" as Origins
 
-Controls.Control {
+ListRow {
     id: row
 
     required property var modelData
@@ -20,17 +20,7 @@ Controls.Control {
     signal logRequested
 
     width: ListView.view ? ListView.view.width : implicitWidth
-    padding: Kirigami.Units.largeSpacing
 
-    background: Item {
-        Kirigami.Separator {
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-            }
-        }
-    }
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
 

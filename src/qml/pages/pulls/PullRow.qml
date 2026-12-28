@@ -10,7 +10,7 @@ import "../../main/helpers.js" as Helpers
 import "status.js" as Status
 
 // The title comes from a stranger, so every label is plain text.
-Controls.Control {
+ListRow {
     id: row
 
     required property var pull
@@ -30,17 +30,6 @@ Controls.Control {
     signal takeRequested
     signal switchRequested
 
-    padding: Kirigami.Units.largeSpacing
-
-    background: Item {
-        Kirigami.Separator {
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-            }
-        }
-    }
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
 
