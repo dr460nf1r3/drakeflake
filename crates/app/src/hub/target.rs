@@ -211,7 +211,7 @@ fn announce(
     });
 
     let here = impact::is_here(nix, target);
-    let unapplied = unapplied::attempt(services, target);
+    let unapplied = unapplied::read(services, target);
     let generations = generations_of(
         Capabilities::selected(services.session),
         unapplied::is_here(nix, target),

@@ -49,6 +49,13 @@ impl Attempt {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Unapplied {
+    pub attempt: Attempt,
+    /// What the last try was asked to do, while nothing came of it.
+    pub tried: Option<Mode>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Entry {
     flake: String,
@@ -60,6 +67,8 @@ struct Entry {
     /// Files of the user changed as well, which no later save of the settings takes back.
     own: bool,
     attempt: Attempt,
+    #[serde(default)]
+    tried: Option<Mode>,
     /// Set once a rebuild worked. The system then decides, not the attempt.
     #[serde(default)]
     built: Option<Built>,
@@ -104,6 +113,7 @@ impl Entry {
             applied,
             own,
             attempt: Attempt::None,
+            tried: None,
             built: None,
             replaced: built,
         })
@@ -164,17 +174,20 @@ pub(super) fn is_here(nix: &Nix, target: &Target) -> bool {
 }
 
 #[must_use = "only reads what is remembered"]
-pub(super) fn attempt(services: Services<'_>, target: &Target) -> Option<Attempt> {
+pub(super) fn read(services: Services<'_>, target: &Target) -> Option<Unapplied> {
     UnappliedFile::for_hub(services.caches)
         .and_then(|file| file.state(target))
-        .map(|(_, attempt)| attempt)
+        .map(|(entry, attempt)| Unapplied {
+            attempt,
+            tried: entry.tried.filter(|_| entry.built.is_none()),
+        })
 }
 
 fn post(services: Services<'_>, target: &Target) {
     services
         .mail
         .system
-        .post(SystemMsg::Unapplied(attempt(services, target)));
+        .post(SystemMsg::Unapplied(read(services, target)));
 }
 
 /// After a change of the running generation.
@@ -221,6 +234,7 @@ pub(super) fn ended(run: &Exclusive, target: &Target, mode: Mode, outcome: Outco
         let tried = |attempt| {
             last.map(|entry| Entry {
                 attempt,
+                tried: Some(mode),
                 running: running(target.kind),
                 ..entry
             })
@@ -259,6 +273,7 @@ fn applied(run: &Exclusive, target: &Target, mode: Mode) -> Option<Entry> {
         running: running(target.kind),
         own: false,
         attempt: Attempt::None,
+        tried: None,
         built: Some(built),
         replaced: None,
     })

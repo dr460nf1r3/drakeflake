@@ -10,6 +10,8 @@ Kirigami.PlaceholderMessage {
     required property var app
     readonly property var system: placeholder.app.systemModel
     readonly property bool canRebuild: placeholder.system.capabilities.rebuild.includes("switch")
+    // Asking for the next boot and getting a button that switches at once would be another choice.
+    readonly property string mode: placeholder.system.capabilities.rebuild.includes(placeholder.system.tried_mode) ? placeholder.system.tried_mode : "switch"
     readonly property bool unapplied: placeholder.system.unapplied.length > 0
 
     signal refused(string error)
@@ -40,11 +42,22 @@ Kirigami.PlaceholderMessage {
 
     helpfulAction: Kirigami.Action {
         enabled: placeholder.canRebuild && !placeholder.system.running
-        text: qsTr("Rebuild and Switch")
+        text: {
+            switch (placeholder.mode) {
+            case "guard":
+                return qsTr("Rebuild with a Safety Timer");
+            case "test":
+                return qsTr("Rebuild and Run Until Reboot");
+            case "boot":
+                return qsTr("Rebuild for the Next Boot");
+            default:
+                return qsTr("Rebuild and Switch");
+            }
+        }
         icon.name: "run-build-install"
 
         onTriggered: {
-            const error = placeholder.system.rebuild("switch");
+            const error = placeholder.system.rebuild(placeholder.mode);
             placeholder.refused(error);
 
             if (error.length === 0)

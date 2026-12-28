@@ -1,4 +1,7 @@
+use std::sync::Arc;
+
 use super::*;
+use crate::hub::Hub;
 use crate::hub::test_support::{bool_state, local_target};
 
 fn entry(target: &Target, attempt: Attempt, running: Option<PathBuf>) -> Entry {
@@ -9,6 +12,7 @@ fn entry(target: &Target, attempt: Attempt, running: Option<PathBuf>) -> Entry {
         applied: bool_state(&[("a.enable", "true")]),
         own: false,
         attempt,
+        tried: None,
         built: None,
         replaced: None,
     }
@@ -93,4 +97,31 @@ fn a_damaged_file_holds_nothing() {
     std::fs::write(&file.0, "{").unwrap();
 
     assert_eq!(file.read(), []);
+}
+
+#[test]
+fn a_refused_try_is_offered_again_the_way_it_was_chosen() {
+    let dir = tempfile::tempdir().unwrap();
+    let hub = Arc::new(Hub::default());
+    let target = local_target(dir.path());
+    let file = UnappliedFile::for_hub(hub.services().caches).unwrap();
+    file.set(
+        &target,
+        Some(entry(&target, Attempt::None, running(target.kind))),
+    );
+
+    ended(
+        &Exclusive::detached(&hub),
+        &target,
+        Mode::Boot,
+        Outcome::Cancelled,
+    );
+
+    assert_eq!(
+        read(hub.services(), &target),
+        Some(Unapplied {
+            attempt: Attempt::Cancelled,
+            tried: Some(Mode::Boot),
+        })
+    );
 }

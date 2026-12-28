@@ -269,7 +269,8 @@ instead. A failed activation shows what it wrote.
   generated file can be put back, it adds "You can restore the previous file."
   and the console shows **Restore Previous File**.
 - When you cancelled it, the banner says **Cancelled.** and offers the same
-  restore.
+  restore. The button on the **Changes** page tries again the way you chose, for
+  example **Rebuild for the Next Boot**.
 - When you answer **No**, when the password is cancelled, wrong or too late, and
   when the safety timer goes back, the banner says so. The run then counts as
   cancelled, not as failed.

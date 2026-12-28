@@ -87,6 +87,7 @@
     "running": "bool",
     "target_error": "string",
     "target_ready": "bool",
+    "tried_mode": "string",
     "unapplied": "string",
     "warnings": "json"
   },

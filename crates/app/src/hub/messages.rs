@@ -15,7 +15,7 @@ use drakeflake_render::{HostName, OptionName, PackageAttr, UserName};
 use drakeflake_state::{Customisation, ManagedOption, ManagedState};
 use drakeflake_store::{OptionIndex, OptionTree, PackageIndex, ValueSnapshot};
 pub use errors::{CommandLookupError, EvalError, LockReadError, ManagedError, UnknownMode};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::ask::Reply;
@@ -199,7 +199,7 @@ pub enum SystemMsg {
     },
     Warnings(Vec<Warning>),
     /// `None` when no saved setting waits to be applied.
-    Unapplied(Option<super::Attempt>),
+    Unapplied(Option<super::Unapplied>),
     /// The new system runs until then, in seconds since the epoch, unless the user keeps it.
     GuardWaits(i64),
     /// Why a run ended that did not fail.
@@ -339,7 +339,8 @@ pub enum SetupMsg {
     Reset,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum Mode {
     Save,
     Build,

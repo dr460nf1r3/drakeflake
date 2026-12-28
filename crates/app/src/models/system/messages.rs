@@ -62,7 +62,7 @@ impl SystemModel {
 
                 self.warnings = list;
             }
-            SystemMsg::Unapplied(attempt) => self.unapplied = attempt,
+            SystemMsg::Unapplied(unapplied) => self.unapplied = unapplied,
             SystemMsg::HomeUsers {
                 users,
                 selected,

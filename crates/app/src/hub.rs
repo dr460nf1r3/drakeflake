@@ -135,7 +135,7 @@ pub use secrets::{Declared, PlacedScope, PlacedSecret, SecretFile, SecretsMsg, S
 use services::Services;
 use session::Session;
 pub use system::HomeConflict;
-pub use unapplied::Attempt;
+pub use unapplied::Unapplied;
 pub use upgrade::{Basis, NewOptions, UpgradeMsg, UpgradeReport};
 pub use vulnerabilities::VulnerabilitiesMsg;
 
