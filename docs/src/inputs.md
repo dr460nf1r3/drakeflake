@@ -485,19 +485,19 @@ notification for what is new and leaves the icon alone:
 
 Open **Settings** → **Notifications** to decide what the tray does:
 
-| Setting                                                                                | What it controls                                                                   |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **Updates:** **Check the flake inputs at this interval:**                              | Whether the tray checks for updates, and how often in hours (1 to 168, default 6). |
-| **Also report:** **A restart is needed for a new kernel**                              | The restart report.                                                                |
-| **Also report:** **System services that failed**                                       | The failed services report.                                                        |
-| **Also report:** **Little disk space left for Nix**                                    | The disk space report.                                                             |
-| **Also report:** **Changes staged here and not applied**                               | The staged changes report.                                                         |
-| **Also report:** **An older generation than the default one was started**              | The report about an older generation.                                              |
-| **Also report:** **The system was changed outside DrakeFlake**                         | The report about a new system.                                                     |
-| **Also report:** **Many old generations to clean up**                                  | The old generations report.                                                        |
-| **Also report:** **New vulnerabilities, from one check a day**                         | The vulnerability scan (off by default).                                           |
-| **Also report:** **Settings the newest inputs rename or remove, from one check a day** | The upgrade check (off by default).                                                |
-| **Check this machine at this interval:**                                               | How often the tray checks this machine, in minutes (1 to 60, default 1).           |
+| Setting                                                                   | What it controls                                                                   |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Updates:** **Check the flake inputs at this interval:**                 | Whether the tray checks for updates, and how often in hours (1 to 168, default 6). |
+| **Also report:** **A restart is needed for a new kernel**                 | The restart report.                                                                |
+| **Also report:** **System services that failed**                          | The failed services report.                                                        |
+| **Also report:** **Little disk space left for Nix**                       | The disk space report.                                                             |
+| **Also report:** **Changes staged here and not applied**                  | The staged changes report.                                                         |
+| **Also report:** **An older generation than the default one was started** | The report about an older generation.                                              |
+| **Also report:** **The system was changed outside DrakeFlake**            | The report about a new system.                                                     |
+| **Also report:** **Many old generations to clean up**                     | The old generations report.                                                        |
+| **Also report:** **New vulnerabilities, from one check a day**            | The vulnerability scan (off by default).                                           |
+| **Also report:** **Renamed or removed options, from one check a day**     | The upgrade check (off by default).                                                |
+| **Check this machine at this interval:**                                  | How often the tray checks this machine, in minutes (1 to 60, default 1).           |
 
 The tray picks up changes within a minute. They are stored in the same settings
 file as the rest, under `[tray]`:

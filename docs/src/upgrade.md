@@ -93,7 +93,7 @@ the release first, fix what is listed as removed, then update.
 
 ## Checks from the tray
 
-Turn on **Settings the newest inputs rename or remove, from one check a day**
+Turn on **Renamed or removed options, from one check a day**
 under **Settings** → **Notifications**. Once a day the tray checks every
 [target](targets.md) with **Tray checks** on, as **Newest inputs** does here, but
 without the new options. The menu shows the number of settings to change, and a
