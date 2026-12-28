@@ -214,8 +214,16 @@ Item {
         function test_a_place_opens_in_the_editor(): void {
             const place = findChild(testCase.page, "findingPlace");
             compare(place.text, "flake.nix, line 3");
-            place.clicked();
+            mouseClick(place, 5, place.height / 2);
             compare(root.places, ["/flake/flake.nix", 3]);
+        }
+
+        function test_theFixIsRightOfTheFinding(): void {
+            const fix = findChild(testCase.page, "findingFix");
+            const place = findChild(testCase.page, "findingPlace");
+            const text = findChild(testCase.page, "findingText");
+            verify(fix.mapToItem(root, 0, 0).x >= place.mapToItem(root, place.width, 0).x);
+            verify(fix.mapToItem(root, 0, 0).y < text.mapToItem(root, 0, text.height).y);
         }
 
         function test_anotherTargetLoadsAgain(): void {
