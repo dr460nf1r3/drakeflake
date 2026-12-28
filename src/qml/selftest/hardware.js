@@ -34,11 +34,10 @@ function steps(test) {
         {
             name: "a setting for the hardware is proposed once",
             timeout: 120000,
-            until: () => proposal("microcode") !== null && proposal("power") !== null && proposal("nvidia") !== null,
+            until: () => proposal("microcode") !== null && proposal("power") !== null && proposal("nvidia") !== null && test.findChild(page(test), "hardwareFine").text.includes("weekly trim"),
             then: () => {
                 const keys = page(test).recommendations.map(item => item.key);
                 test.check(!keys.includes("microcode") && !keys.includes("firmware"), "a hint shows twice: " + keys.join());
-                test.check(test.findChild(page(test), "hardwareFine").text.includes("weekly trim"), "trim is on by default, but not shown as set up");
                 flickTo(test, "hardwareIntro");
             },
             delay: 800
@@ -48,8 +47,14 @@ function steps(test) {
             run: () => test.shot("09n-hardware-check")
         },
         {
-            name: "a proposal is staged for this host only",
-            run: () => test.findChild(proposal("microcode"), "followProposal").clicked(),
+            // A reload in the background reads the values again and hides the proposal until then.
+            name: "a proposal is staged",
+            timeout: 120000,
+            until: () => proposal("microcode") !== null,
+            then: () => test.findChild(proposal("microcode"), "followProposal").clicked()
+        },
+        {
+            name: "the setting is for this host only",
             until: () => test.app.changeModel.option_state(MICROCODE) === "set",
             then: () => {
                 const setting = test.app.changeModel.setting(MICROCODE, "");
