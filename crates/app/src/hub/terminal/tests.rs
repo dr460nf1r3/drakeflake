@@ -1,10 +1,12 @@
+use drakeflake_render::shell_quote;
+
 use super::*;
 use crate::hub::argv::arg;
 
 #[test]
 fn quoting() {
-    assert_eq!(quote("a b"), "'a b'");
-    assert_eq!(quote("it's"), r"'it'\''s'");
+    assert_eq!(shell_quote("a b"), "'a b'");
+    assert_eq!(shell_quote("it's"), r"'it'\''s'");
     assert_eq!(
         command_line(&[arg("nh"), arg("os"), arg("a b")]),
         "'nh' 'os' 'a b'"
@@ -47,7 +49,7 @@ fn no_backslash_is_left_inside_the_quotes_of_the_login_shell() {
 
 #[test]
 fn empty_words_stay_separate_arguments() {
-    assert_eq!(quote(""), "''");
+    assert_eq!(shell_quote(""), "''");
     assert_eq!(
         command_line(&[arg("echo"), arg(""), arg("$HOME")]),
         "'echo' '' '$HOME'"

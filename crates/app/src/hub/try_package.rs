@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_flake::{Nix, Target};
+use drakeflake_render::shell_quote;
 use error::TryError;
 pub use error::{BuildError, ToolError};
 
@@ -292,12 +293,12 @@ fn shell_script(attr: &str, bins: &[PathBuf]) -> String {
         .map(|bin| bin.to_string_lossy().into_owned())
         .collect();
 
-    let listed: Vec<String> = path.iter().map(|bin| terminal::quote(bin)).collect();
+    let listed: Vec<String> = path.iter().map(|bin| shell_quote(bin)).collect();
 
     format!(
         "export PATH={}:\"$PATH\"; echo {}; ls {}; echo; {EXEC_SHELL}",
-        terminal::quote(&path.join(":")),
-        terminal::quote(&format!(
+        shell_quote(&path.join(":")),
+        shell_quote(&format!(
             "{attr} is available in this shell, not installed. Its programs:"
         )),
         listed.join(" ")

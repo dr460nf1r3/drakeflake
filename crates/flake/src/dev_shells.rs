@@ -1,12 +1,11 @@
 //! The development shells of a folder with a flake. They are read without building anything, and
 //! every call runs in the folder, so its path never becomes part of a flake reference.
 
-use core::fmt::Write as _;
 use core::time::Duration;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use drakeflake_render::render_string;
+use drakeflake_render::{percent_encode, render_string};
 use serde::{Deserialize, Serialize};
 
 use crate::command::{failure, parse_json, run_nix, run_nix_raw};
@@ -101,15 +100,7 @@ pub fn shell_installable(name: &str) -> Option<String> {
     }
 
     // Nix decodes the part behind `#`, and reads `^` as the start of the outputs.
-    let mut encoded = String::new();
-
-    for byte in name.bytes() {
-        if byte.is_ascii_alphanumeric() || b"-_.".contains(&byte) {
-            encoded.push(char::from(byte));
-        } else {
-            _ = write!(encoded, "%{byte:02X}");
-        }
-    }
+    let encoded = percent_encode(name.as_bytes(), b"-_.");
 
     Some(format!(".#{OUTPUT}.{}.\"{encoded}\"", platform()))
 }

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_config::{DEFAULT_DARWIN_FLAKE_PATH, DEFAULT_FLAKE_PATH};
 use drakeflake_plan::find_flake_root;
-use drakeflake_render::HostName;
+use drakeflake_render::{HostName, percent_encode};
 
 use crate::error::{FlakeError, FlakeProblem, HostProblem};
 use crate::lock::{percent_decode, query_param};
@@ -131,7 +131,7 @@ fn expand_home(flake: &str) -> Cow<'_, str> {
         let home = if scheme.is_empty() {
             reference_text(&home)
         } else {
-            percent_encode(&home)
+            encoded(&home)
         };
 
         Some(format!("{scheme}{home}/{rest}"))
@@ -160,14 +160,14 @@ fn git_ref(dir: &Path) -> Option<String> {
     let mut query = Vec::new();
 
     if !inside.as_os_str().is_empty() {
-        query.push(format!("dir={}", percent_encode(inside)));
+        query.push(format!("dir={}", encoded(inside)));
     }
 
     if root.join(".git/shallow").exists() {
         query.push("shallow=1".to_owned());
     }
 
-    let root = percent_encode(root);
+    let root = encoded(root);
 
     Some(if query.is_empty() {
         format!("git+file://{root}")
@@ -203,16 +203,8 @@ pub fn source_file(dir: &Path, relative: &Path) -> PathBuf {
     git_root(&dir).unwrap_or(&dir).join(relative)
 }
 
-fn percent_encode(path: &Path) -> String {
-    path.as_os_str()
-        .as_encoded_bytes()
-        .iter()
-        .map(|&byte| match byte {
-            b'/' | b'-' | b'.' | b'_' | b'~' => char::from(byte).to_string(),
-            _ if byte.is_ascii_alphanumeric() => char::from(byte).to_string(),
-            _ => format!("%{byte:02X}"),
-        })
-        .collect()
+fn encoded(path: &Path) -> String {
+    percent_encode(path.as_os_str().as_encoded_bytes(), b"/-._~")
 }
 
 fn reference_text(dir: &Path) -> String {

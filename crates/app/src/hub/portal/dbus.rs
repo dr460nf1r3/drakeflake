@@ -2,9 +2,11 @@ mod error;
 
 use core::sync::atomic::{AtomicU64, Ordering};
 use std::collections::HashMap;
-use std::os::unix::ffi::OsStrExt as _;
+use std::ffi::OsString;
+use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::path::{Path, PathBuf};
 
+use drakeflake_render::percent_decode;
 pub use error::PortalError;
 use futures_util::StreamExt as _;
 use zbus::proxy::SignalStream;
@@ -137,32 +139,7 @@ fn nul_terminated(path: &Path) -> Vec<u8> {
 
 fn file_uri_path(uri: &str) -> Option<PathBuf> {
     let encoded = uri.strip_prefix("file://")?;
-    let mut bytes = Vec::with_capacity(encoded.len());
-    let mut rest = encoded.as_bytes();
-
-    while let Some((&first, tail)) = rest.split_first() {
-        let decoded = match (first, tail) {
-            (b'%', [high, low, ..]) => hex_value(*high)
-                .zip(hex_value(*low))
-                .map(|(high, low)| ((high << 4_u32) | low, 2_usize)),
-            _ => None,
-        };
-
-        if let Some((byte, used)) = decoded {
-            bytes.push(byte);
-            rest = tail.get(used..).unwrap_or_default();
-        } else {
-            bytes.push(first);
-            rest = tail;
-        }
-    }
-
-    Some(PathBuf::from(std::ffi::OsStr::from_bytes(&bytes)))
-}
-
-fn hex_value(digit: u8) -> Option<u8> {
-    let value = char::from(digit).to_digit(16)?;
-    u8::try_from(value).ok()
+    Some(PathBuf::from(OsString::from_vec(percent_decode(encoded))))
 }
 
 #[cfg(test)]

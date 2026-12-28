@@ -1,10 +1,10 @@
 #[cfg(test)]
 mod tests;
 
-use core::fmt::Write as _;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
 
+use drakeflake_render::percent_encode;
 use serde::Serializer;
 
 pub(super) fn lossy<S>(path: &Path, serializer: S) -> Result<S::Ok, S::Error>
@@ -35,15 +35,6 @@ where
 /// Percent-encoded, so `#`, `%`, `?` or spaces in a folder name cannot change which file Qt loads.
 #[must_use = "only builds the URL"]
 pub fn file_url(path: &Path) -> String {
-    let mut url = String::from("file://");
-
-    for &byte in path.as_os_str().as_bytes() {
-        if byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'-' | b'.' | b'_' | b'~') {
-            url.push(char::from(byte));
-        } else {
-            write!(url, "%{byte:02X}").ok();
-        }
-    }
-
-    url
+    let encoded = percent_encode(path.as_os_str().as_bytes(), b"/-._~");
+    format!("file://{encoded}")
 }

@@ -111,27 +111,7 @@ pub fn without_query(url: &str) -> &str {
 }
 
 pub fn percent_decode(text: &str) -> String {
-    let mut out = Vec::with_capacity(text.len());
-    let mut chars = text.chars();
-
-    while let Some(ch) = chars.next() {
-        if ch == '%' {
-            let hex: String = chars.by_ref().take(2).collect();
-            let exact = hex.len() == 2 && hex.bytes().all(|byte| byte.is_ascii_hexdigit());
-
-            if let Some(byte) = exact.then(|| u8::from_str_radix(&hex, 16).ok()).flatten() {
-                out.push(byte);
-            } else {
-                out.push(b'%');
-                out.extend_from_slice(hex.as_bytes());
-            }
-        } else {
-            let mut buffer = [0_u8; 4];
-            out.extend_from_slice(ch.encode_utf8(&mut buffer).as_bytes());
-        }
-    }
-
-    String::from_utf8_lossy(&out).into_owned()
+    String::from_utf8_lossy(&drakeflake_render::percent_decode(text)).into_owned()
 }
 
 pub fn query_param(url: &str, key: &str) -> Option<String> {

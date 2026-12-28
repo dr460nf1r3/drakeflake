@@ -1,10 +1,11 @@
 mod watched;
 
-use core::fmt;
 use std::ffi::OsString;
 use std::io;
 use std::process::{Command, ExitStatus};
 
+use drakeflake_render::shell_quote;
+use thiserror::Error;
 pub(super) use watched::spawn_watched;
 
 use super::argv::arg;
@@ -32,44 +33,22 @@ const TERMINALS: &[(&str, &[&str])] = &[
     ("xterm", &["-e"]),
 ];
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum LaunchError {
+    #[error("no terminal emulator found (install konsole or set up xdg-terminal-exec)")]
     NoTerminal,
+    #[error("empty command")]
     EmptyCommand,
+    #[error("{program}: {source}")]
     Spawn { program: String, source: io::Error },
+    #[error("it stopped right away ({status})")]
     Stopped { status: ExitStatus },
-}
-
-impl fmt::Display for LaunchError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoTerminal => f.write_str(
-                "no terminal emulator found (install konsole or set up xdg-terminal-exec)",
-            ),
-            Self::EmptyCommand => f.write_str("empty command"),
-            Self::Spawn { program, source } => write!(f, "{program}: {source}"),
-            Self::Stopped { status } => write!(f, "it stopped right away ({status})"),
-        }
-    }
-}
-
-impl core::error::Error for LaunchError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Spawn { source, program: _ } => Some(source),
-            Self::NoTerminal | Self::EmptyCommand | Self::Stopped { status: _ } => None,
-        }
-    }
-}
-
-pub(super) fn quote(text: &str) -> String {
-    format!("'{}'", text.replace('\'', r"'\''"))
 }
 
 pub(super) fn command_line(words: &[OsString]) -> String {
     words
         .iter()
-        .map(|word| quote(&word.to_string_lossy()))
+        .map(|word| shell_quote(&word.to_string_lossy()))
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -118,7 +97,7 @@ pub(super) fn terminal_command(
 
 fn terminal_app_script(script: &str) -> String {
     // The login shell reads this line, and fish takes a backslash inside single quotes as an escape.
-    let quoted = script.split('\\').map(quote).collect::<Vec<_>>();
+    let quoted = script.split('\\').map(shell_quote).collect::<Vec<_>>();
     let line = format!("sh -c {}", quoted.join(r"\\"));
     let escaped = line.replace('\\', "\\\\").replace('"', "\\\"");
     format!("tell application \"Terminal\"\nactivate\ndo script \"{escaped}\"\nend tell")

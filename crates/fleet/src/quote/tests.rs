@@ -1,5 +1,7 @@
 use std::process::Command;
 
+use drakeflake_render::shell_quote;
+
 use super::*;
 
 /// What a POSIX shell makes of `line`: one output line per word it sees.

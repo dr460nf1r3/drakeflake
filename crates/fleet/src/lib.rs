@@ -45,7 +45,6 @@ pub use health::{Health, Unhealthy, health};
 pub use journal::{Journal, JournalRequest};
 pub use node::{Broken, Node, drop_shared_host_names, parse_nodes};
 pub use progress::{NodeProgress, Progress, RunEnd, Skipped};
-pub use quote::shell_quote;
 pub use review::{BuiltOn, NotComparable, RemoteDiff, Review, Systems as ReviewSystems, review};
 pub use rollback::{
     RollbackEnd, RollbackGoal, RollbackRecord, RollbackRecords, WrittenBy, rollback_args,

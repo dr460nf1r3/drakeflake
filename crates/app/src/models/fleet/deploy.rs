@@ -2,8 +2,9 @@ use std::collections::BTreeSet;
 
 use drakeflake_fleet::{
     Activation, ApplyRun, DeployOptions, Node, NodeName, NodeOptions, NodeProgress, Skipped,
-    apply_runs, shell_quote,
+    apply_runs,
 };
+use drakeflake_render::shell_word;
 use serde::Deserialize as _;
 use serde_json::{Map, Value, json};
 
@@ -363,21 +364,8 @@ pub(super) fn command_line(program: &str, args: &[String]) -> String {
         return String::new();
     }
 
-    let plain = |word: &str| {
-        !word.is_empty()
-            && word
-                .chars()
-                .all(|ch| ch.is_ascii_alphanumeric() || ",._/:@=+-".contains(ch))
-    };
-
     core::iter::once(program.to_owned())
-        .chain(args.iter().map(|word| {
-            if plain(word) {
-                word.clone()
-            } else {
-                shell_quote(word)
-            }
-        }))
+        .chain(args.iter().map(|word| shell_word(word)))
         .collect::<Vec<_>>()
         .join(" ")
 }

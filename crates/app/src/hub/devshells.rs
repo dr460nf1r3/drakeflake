@@ -13,7 +13,7 @@ use drakeflake_exec::Invocation;
 use drakeflake_flake::{
     DevShell, FlakeError, NIX_FEATURES, ShellFacts, check_shell, read_shells, shell_installable,
 };
-use drakeflake_render::PackageAttr;
+use drakeflake_render::{PackageAttr, shell_quote};
 pub use folder::{Contents, Folder, chosen_folder};
 pub use plan::{NewShell, PackageChange, ShellPlan, plan_new, plan_packages};
 
@@ -21,7 +21,7 @@ use super::argv::{arg, echo};
 use super::changeset::{ENVRC, FileError, Progress, inside};
 use super::commit::ensure_repository;
 use super::operations::{Exclusive, Operation, Outcome};
-use super::terminal::{self, command_line, quote};
+use super::terminal::{self, command_line};
 use super::{Hub, HubError, Reply, Ticket, find_program};
 
 const DIRENV: &str = "direnv";
@@ -210,7 +210,7 @@ fn script(dir: &Path, installable: &str) -> String {
 
     let run = format!(
         "cd {} && {}",
-        quote(&dir.to_string_lossy()),
+        shell_quote(&dir.to_string_lossy()),
         command_line(&words)
     );
 

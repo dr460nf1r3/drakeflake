@@ -92,7 +92,7 @@ fn the_console_shows_the_exact_argv_and_the_hardware_config_is_named() {
     let (outcome, lines, ended) = ran(&flake, request("alpha", "192.0.2.10", options, run));
 
     let echoed = format!(
-        "$ {} --generate-hardware-config nixos-facter {} --copy-host-keys --flake .#alpha --target-host root@192.0.2.10",
+        "$ {} --generate-hardware-config nixos-facter {} --copy-host-keys --flake '.#alpha' --target-host root@192.0.2.10",
         stub().display(),
         hardware.display()
     );

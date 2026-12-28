@@ -4,7 +4,7 @@ use super::*;
 fn a_home_folder_is_written_out_for_nix() {
     let home = drakeflake_fs::home_dir().unwrap();
     let home = home.to_str().unwrap();
-    let encoded = percent_encode(Path::new(home));
+    let encoded = encoded(Path::new(home));
 
     for (reference, expanded) in [
         ("~/no-such-flake", format!("{home}/no-such-flake")),

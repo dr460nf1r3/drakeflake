@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use drakeflake_hardware::{GraphicsVendor, PciAddress};
-use drakeflake_render::{render_attr_name, render_string};
+use drakeflake_render::{render_attr_name, render_string, shell_word};
 
 use super::check::SOPS;
 use crate::recipe::{QuestionKind, Recipe};
@@ -211,16 +211,6 @@ fn written(value: Value, place: Place) -> String {
         (Value::Secret(name), _) => {
             format!("config.sops.secrets.{}.path", render_attr_name(&name))
         }
-    }
-}
-
-fn shell_word(text: &str) -> String {
-    let is_plain = |ch: char| ch.is_ascii_alphanumeric() || "/._-@:,=+".contains(ch);
-
-    if text.chars().all(is_plain) {
-        text.to_owned()
-    } else {
-        format!("'{}'", text.replace('\'', "'\\''"))
     }
 }
 

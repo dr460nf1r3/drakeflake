@@ -2,7 +2,6 @@
 //!
 //! sops runs in a terminal of its own, so no secret reaches the app or its log.
 
-use core::fmt;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
@@ -11,12 +10,14 @@ use drakeflake_exec::Context;
 use drakeflake_file::FileError;
 use drakeflake_flake::{DeclaredSecret, FlakeError, Nix, Secrets, SopsScope, Target};
 use drakeflake_git::{FileState, file_state};
+use drakeflake_render::shell_quote;
 use drakeflake_sops::Encrypted;
+use thiserror::Error;
 
 use super::editor::local_copy;
 use super::job::Job;
 use super::setup::relative_to;
-use super::terminal::{self, LaunchError, quote};
+use super::terminal::{self, LaunchError};
 use super::try_package::{ToolError, find_or_build};
 use super::{Hub, Reply, Ticket};
 
@@ -112,49 +113,26 @@ pub enum SopsAction {
     UpdateKeys,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum SecretsError {
+    #[error("Secrets can only be edited in a local flake directory.")]
     NotLocal,
+    #[error("No file is selected.")]
     NoFiles,
+    #[error("{0} is not a file of this flake.")]
     Outside(PathBuf),
+    #[error("The name must be a path inside the flake, such as secrets/wifi.yaml.")]
     BadName,
+    #[error("{0} exists already.")]
     Exists(String),
-    Folder(std::io::Error),
-    Tool(ToolError),
-    Terminal(LaunchError),
-    Git(FileError),
-}
-
-impl fmt::Display for SecretsError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotLocal => f.write_str("Secrets can only be edited in a local flake directory."),
-            Self::NoFiles => f.write_str("No file is selected."),
-            Self::Outside(file) => write!(f, "{} is not a file of this flake.", file.display()),
-            Self::BadName => {
-                f.write_str("The name must be a path inside the flake, such as secrets/wifi.yaml.")
-            }
-            Self::Exists(name) => write!(f, "{name} exists already."),
-            Self::Folder(error) => write!(f, "Cannot create the folder: {error}"),
-            Self::Tool(error) => error.fmt(f),
-            Self::Terminal(error) => write!(f, "Cannot open a terminal: {error}"),
-            Self::Git(error) => write!(f, "Cannot add the file to git: {error}"),
-        }
-    }
-}
-
-impl core::error::Error for SecretsError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NotLocal | Self::NoFiles | Self::Outside(_) | Self::BadName | Self::Exists(_) => {
-                None
-            }
-            Self::Folder(error) => Some(error),
-            Self::Tool(error) => Some(error),
-            Self::Terminal(error) => Some(error),
-            Self::Git(error) => Some(error),
-        }
-    }
+    #[error("Cannot create the folder: {0}")]
+    Folder(#[source] std::io::Error),
+    #[error("{0}")]
+    Tool(#[source] ToolError),
+    #[error("Cannot open a terminal: {0}")]
+    Terminal(#[source] LaunchError),
+    #[error("Cannot add the file to git: {0}")]
+    Git(#[source] FileError),
 }
 
 pub fn load_files(hub: &Arc<Hub>) {
@@ -328,7 +306,7 @@ fn new_file(dir: &Path, name: &str) -> Result<PathBuf, SecretsError> {
 
 /// sops looks for its rules from the working directory up. It ends with 200 when nothing was changed.
 fn script(sops: &Path, action: SopsAction, dir: &Path, files: &[PathBuf]) -> String {
-    let quoted = |path: &Path| quote(&path.to_string_lossy());
+    let quoted = |path: &Path| shell_quote(&path.to_string_lossy());
 
     let list = files
         .iter()

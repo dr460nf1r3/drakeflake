@@ -135,7 +135,7 @@ function runSteps(test) {
                 test.check(sheet(test).refusal === "", "the install was refused: " + sheet(test).refusal);
                 test.check(shown().result === "succeeded", "bootstrap " + shown().result);
                 test.check(shown().hardware === hardwareIn(test), "hardware " + shown().hardware);
-                test.check(log.indexOf("--generate-hardware-config nixos-facter " + hardwareIn(test) + " --copy-host-keys --flake .#alpha --target-host root@192.0.2.11") >= 0, "the Console has no nixos-anywhere argv");
+                test.check(log.indexOf("--generate-hardware-config nixos-facter " + hardwareIn(test) + " --copy-host-keys --flake '.#alpha' --target-host root@192.0.2.11") >= 0, "the Console has no nixos-anywhere argv");
                 test.check(log.indexOf("### Installing NixOS ###") >= 0, "the Console has no output of the stub");
                 test.check(test.findChild(Fleet.page(test), "fleetBootstrapResult").visible, "the page shows no install result");
                 test.check(!test.findChild(Fleet.page(test), "fleetPlaceholder").visible, "the page says there is no hive");
