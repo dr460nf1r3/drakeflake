@@ -467,6 +467,18 @@ Item {
             }
         }
 
+        function test_theContentIsCenteredUnderThePages(): void {
+            goTo("find");
+            root.width = 2161;
+            const footer = createTemporaryObject(footerComponent, root, {
+                contentX: 234
+            });
+            const content = findChild(footer, "tourContent");
+            compare(content.width, 46 * Kirigami.Units.gridUnit);
+            const left = content.mapToItem(footer, 0, 0).x - footer.contentX;
+            compare(left - footer.contentX, footer.windowWidth - left - content.width);
+        }
+
         function test_theApplyTextFitsTheHost(): void {
             goTo("apply");
             const tour = fakeApp.tour;

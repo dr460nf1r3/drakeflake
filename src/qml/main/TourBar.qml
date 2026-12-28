@@ -14,6 +14,8 @@ Rectangle {
     id: bar
 
     required property var app
+    // Where the pages start, right of the sidebar.
+    property real pageX: 0
     readonly property var tour: bar.app.tour
     readonly property bool atEnd: bar.tour.step === "end"
     readonly property string hint: bar.tour.waiting || Steps.hint(bar.tour.step, bar.tour.view)
@@ -38,14 +40,11 @@ Rectangle {
     ColumnLayout {
         id: content
 
+        objectName: "tourContent"
+        x: bar.pageX + (bar.width - bar.pageX - content.width) / 2
+        y: Kirigami.Units.largeSpacing
+        width: Math.min(bar.width - bar.pageX - Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 46)
         spacing: Kirigami.Units.smallSpacing
-
-        anchors {
-            left: parent.left
-            right: parent.right
-            top: parent.top
-            margins: Kirigami.Units.largeSpacing
-        }
 
         Controls.Label {
             objectName: "tourTitle"

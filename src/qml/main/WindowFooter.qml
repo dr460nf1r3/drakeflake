@@ -22,6 +22,7 @@ Item {
 
         sourceComponent: TourBar {
             app: footer.app
+            pageX: footer.contentX
         }
     }
 
