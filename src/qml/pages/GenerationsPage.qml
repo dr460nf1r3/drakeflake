@@ -131,7 +131,7 @@ Kirigami.ScrollablePage {
                 padding: Kirigami.Units.largeSpacing
                 wrapMode: Text.Wrap
                 opacity: 0.75
-                text: !page.wholeSystem ? qsTr("Every switch to a changed home creates a generation. “Switch To…” goes back to an older one, “Compare” lists what differs from the home that is in use. Generations of the system are not listed here.") : qsTr("Every rebuild creates a generation. “Test…” runs one until the next reboot, “Boot…” makes it the default from the next boot on, “Switch To…” does both now. “Compare” lists what differs from the running system.")
+                text: !page.wholeSystem ? qsTr("Every switch to a changed home creates a generation. “Switch To…” goes back to an older one, “Compare” lists what differs from the home that is in use. Generations of the system are not listed here.") : qsTr("Every switch and every build for the next boot creates a generation. “Test…” runs one until the next reboot, “Boot…” makes it the default from the next boot on, “Switch To…” does both now. “Compare” lists what differs from the running system.")
             }
 
             RescueMessage {

@@ -114,8 +114,8 @@ See [Generated files](settings.md#generated-files).
 
 ## Generation
 
-One saved version of your system. Each rebuild with a change makes a new one,
-and you can start an older one again.
+One saved version of your system. Each rebuild with a change that stays after a
+restart makes a new one, and you can start an older one again.
 
 **nix-darwin:** One saved version of your nix-darwin system. Each rebuild with a
 change makes a new one, and you can switch back to an older one.

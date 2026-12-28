@@ -97,7 +97,7 @@ function find(name) {
     case "generation":
         return {
             title: qsTr("Generation"),
-            text: qsTr("One saved version of your system. Each rebuild with a change makes a new one, and you can start an older one again."),
+            text: qsTr("One saved version of your system. Each rebuild with a change that stays after a restart makes a new one, and you can start an older one again."),
             darwin: qsTr("One saved version of your nix-darwin system. Each rebuild with a change makes a new one, and you can switch back to an older one."),
             home: qsTr("One saved version of your home. Each switch to a changed home makes a new one, and you can switch back to an older one."),
             guide: "maintenance.md#generations"

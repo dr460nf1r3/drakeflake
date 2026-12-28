@@ -6,8 +6,8 @@ lists recommendations.
 
 ## Generations
 
-Every rebuild creates a generation of your system. The **Generations** page
-lists them (read from `/nix/var/nix/profiles`), newest first. Each row shows
+Every switch and every build for the next boot creates a generation of your
+system. **Until reboot** creates none. The **Generations** page lists them (read from `/nix/var/nix/profiles`), newest first. Each row shows
 "Generation …" with its date, NixOS version, kernel and specialisations
 ("Specialisations: …"). **Refresh** reads the list again. If there are none,
 the page says **No system generations found**.
