@@ -6,7 +6,7 @@
 }:
 let
   guest = pkgs.callPackage ./guest.nix { inherit src drakeflake; };
-  inherit (guest) fixture;
+  inherit (guest) testTools;
 
   # Alphabetical node order fixes the test-VLAN addresses, so renaming
   # either node breaks the fixtures keeping the target reachable.
@@ -18,18 +18,6 @@ let
     environment.systemPackages = [ pkgs.openssh ];
   };
 
-  # Absolute store paths: after a switch /run/current-system no longer
-  # provides these tools, and flakes need the fixtures' nix settings.
-  testTools = [
-    pkgs.nix
-    pkgs.git
-    pkgs.nh
-    pkgs.curl
-    pkgs.coreutils
-    pkgs.bash
-    pkgs.gnugrep
-    pkgs.gnused
-  ];
   testEnv =
     "HOME=/home/test XDG_CACHE_HOME=/tmp/vm-itest/cache XDG_CONFIG_HOME=/tmp/vm-itest/config"
     + " XDG_STATE_HOME=/tmp/vm-itest/state"
@@ -43,6 +31,31 @@ let
   # otherwise whiteout these shared host paths in the guest overlay.
   gcroots = [ integrationTests ] ++ testTools;
   gcrootsArg = pkgs.lib.concatMapStringsSep " " toString gcroots;
+
+  # Long composed commands break the serial transport, so the target runs a script.
+  runStep = pkgs.writeShellScript "run-step.sh" ''
+    export ${testEnv}
+    if [ "$1" = gcroot ]; then
+      n=0
+      for path in ${gcrootsArg}; do
+        n=$((n + 1))
+        sudo -n ln -sf "$path" "/nix/var/nix/gcroots/auto/drakeflake-suite-$n" || exit 1
+      done
+      exit 0
+    fi
+    if [ "$1" = detached ]; then
+      rm -f /tmp/vm-itest/detached.log
+      export DRAKEFLAKE_HELPER=${drakeflake}/libexec/drakeflake-helper
+      setsid nohup "$0" "$2" > /tmp/vm-itest/detached.log 2>&1 < /dev/null &
+      exit 0
+    fi
+    failed=0
+    for test in ${integrationTests}/bin/*; do
+      "$test" --ignored --test-threads=1 "$1" || failed=1
+    done
+    echo "STEP:$failed"
+    exit "$failed"
+  '';
 in
 pkgs.testers.runNixOSTest {
   name = "drakeflake-vm-lifecycle";
@@ -64,7 +77,6 @@ pkgs.testers.runNixOSTest {
   };
 
   testScript = ''
-    import base64
     import datetime
 
     runner.wait_for_unit("multi-user.target")
@@ -74,13 +86,7 @@ pkgs.testers.runNixOSTest {
     print("target ip: " + target_ip)
     assert target_ip == "192.168.1.2", "unexpected target address: " + target_ip
 
-    target.succeed(
-        "cp -r ${fixture "testflake"} /tmp/vm-flake"
-        + " && cp -r ${fixture "lifecycleflake"} /tmp/vm-lifecycle-flake"
-        + " && chmod -R u+w /tmp/vm-flake /tmp/vm-lifecycle-flake"
-        + " && mkdir -p /tmp/vm-itest/cache /tmp/vm-itest/config /tmp/vm-itest/state"
-        + " && chown -R test /tmp/vm-flake /tmp/vm-lifecycle-flake /tmp/vm-itest"
-    )
+    target.succeed("${guest.stageFixtures}")
 
     print(target.succeed("timeout 20 runuser -u test -- bash -c 'echo SU-OK && id'"))
 
@@ -114,24 +120,7 @@ pkgs.testers.runNixOSTest {
     print(smoke_out)
     assert "SSH-OK" in smoke_out, "cannot reach the target over SSH: " + smoke_out
 
-    # Long composed commands break the serial transport. Short chunk
-    # appends and bare-word ssh calls pass through.
-    step_script = (
-        "#!/bin/sh\n"
-        + "export ${testEnv}\n"
-        + "if [ \"$1\" = gcroot ]; then n=0; for path in ${gcrootsArg}; do n=$((n + 1)); sudo -n ln -sf \"$path\" \"/nix/var/nix/gcroots/auto/drakeflake-suite-$n\" || exit 1; done; exit 0; fi\n"
-        + "if [ \"$1\" = detached ]; then rm -f /tmp/vm-itest/detached.log; export DRAKEFLAKE_HELPER=${drakeflake}/libexec/drakeflake-helper; setsid nohup \"$0\" \"$2\" > /tmp/vm-itest/detached.log 2>&1 < /dev/null & exit 0; fi\n"
-        + "filter=$1\n"
-        + "failed=0\n"
-        + "for test in ${integrationTests}/bin/*; do \"$test\" --ignored --test-threads=1 \"$filter\" || failed=1; done\n"
-        + "echo \"STEP:$failed\"\n"
-        + "exit \"$failed\"\n"
-    )
-    encoded = base64.b64encode(step_script.encode()).decode()
-    target.succeed("rm -f /tmp/step.b64")
-    for offset in range(0, len(encoded), 400):
-        target.succeed("echo " + encoded[offset:offset + 400] + " >> /tmp/step.b64")
-    target.succeed("base64 -d /tmp/step.b64 > /tmp/vm-itest/run-step.sh && chmod +x /tmp/vm-itest/run-step.sh")
+    target.succeed("cp ${runStep} /tmp/vm-itest/run-step.sh")
 
     def run_step(filter, timeout):
         status, out = on_target("/tmp/vm-itest/run-step.sh " + filter, timeout)

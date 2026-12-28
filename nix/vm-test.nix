@@ -26,15 +26,7 @@ pkgs.testers.runNixOSTest {
 
   testScript = ''
     machine.wait_for_unit("multi-user.target")
-    machine.succeed(
-        "cp -r ${fixture "testflake"} /tmp/vm-flake"
-        + " && cp -r ${fixture "hmflake"} /tmp/vm-hm-flake"
-        + " && cp -r ${fixture "lifecycleflake"} /tmp/vm-lifecycle-flake"
-        + " && chmod -R u+w /tmp/vm-flake /tmp/vm-hm-flake /tmp/vm-lifecycle-flake"
-        + " && mkdir -p /tmp/vm-run /tmp/vm-itest/cache /tmp/vm-itest/config /tmp/vm-itest/state"
-        + " && chown -R test /tmp/vm-flake /tmp/vm-hm-flake /tmp/vm-lifecycle-flake"
-        + " /tmp/vm-itest /tmp/vm-run"
-    )
+    machine.succeed("${guest.stageFixtures}")
 
     print(machine.succeed("timeout 20 runuser -u test -- bash -c 'echo SU-OK && id'"))
 

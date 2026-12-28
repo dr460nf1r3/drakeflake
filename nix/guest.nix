@@ -14,9 +14,30 @@ let
     '';
 
   vmSeed = pkgs.callPackage ./vm-seed.nix { inherit src; };
-in
-{
-  inherit fixture vmSeed;
+
+  # Absolute store paths: after a switch /run/current-system no longer
+  # provides these tools, and flakes need the fixtures' nix settings.
+  testTools = [
+    pkgs.nix
+    pkgs.git
+    pkgs.nh
+    pkgs.curl
+    pkgs.coreutils
+    pkgs.bash
+    pkgs.gnugrep
+    pkgs.gnused
+  ];
+
+  stageFixtures = pkgs.writeShellScript "stage-fixtures" ''
+    set -e
+    cp -r ${fixture "testflake"} /tmp/vm-flake
+    cp -r ${fixture "hmflake"} /tmp/vm-hm-flake
+    cp -r ${fixture "lifecycleflake"} /tmp/vm-lifecycle-flake
+    chmod -R u+w /tmp/vm-flake /tmp/vm-hm-flake /tmp/vm-lifecycle-flake
+    mkdir -p /tmp/vm-run/shots /tmp/vm-run/config /tmp/vm-run/cache /tmp/vm-run/state
+    mkdir -p /tmp/vm-itest/cache /tmp/vm-itest/config /tmp/vm-itest/state
+    chown -R test /tmp/vm-flake /tmp/vm-hm-flake /tmp/vm-lifecycle-flake /tmp/vm-itest /tmp/vm-run
+  '';
 
   machineModule =
     { lib, pkgs, ... }:
@@ -90,4 +111,48 @@ in
       boot.kernelParams = [ "console=ttyS0,115200n8" ];
       system.stateVersion = "26.11";
     };
+
+  # A node of a test that never runs: the test framework evaluates its
+  # nodes in one consistent nixpkgs tree, so the VM module merges cleanly.
+  debugVm =
+    {
+      name,
+      display,
+      module ? { },
+    }:
+    (pkgs.testers.runNixOSTest {
+      inherit name;
+      nodes.machine = {
+        imports = [
+          machineModule
+          module
+        ];
+        virtualisation.graphics = true;
+        # Only the default user-mode NIC: the standalone VM script has no VDE socket.
+        virtualisation.vlans = [ ];
+        virtualisation.qemu.options = [ "-display none -vnc 127.0.0.1:${toString display}" ];
+        services.getty.autologinUser = "test";
+
+        systemd.services.debug-fixtures = {
+          description = "Stage the test fixtures for manual runs";
+          wantedBy = [ "multi-user.target" ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = stageFixtures;
+          };
+        };
+      };
+      testScript = "";
+    }).nodes.machine.system.build.vm;
+in
+{
+  inherit
+    debugVm
+    fixture
+    machineModule
+    stageFixtures
+    testTools
+    vmSeed
+    ;
 }
