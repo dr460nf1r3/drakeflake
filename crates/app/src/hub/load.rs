@@ -10,6 +10,7 @@ use drakeflake_flake::{Nix, SystemKind, Target};
 use guard::forget_home;
 pub(super) use guard::{CacheLock, forget_skips};
 
+use super::checkup::CheckupMsg;
 use super::console::Console;
 use super::evaluation::Evaluation;
 use super::explain::{self, Surroundings};
@@ -336,6 +337,10 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
                 cache_use,
             },
         ) {
+            hub.session().post_if_current(generation, || {
+                hub.mail().checkup.post(CheckupMsg::Reloaded);
+            });
+
             let cache = services.caches.for_target(&target);
             Loader::new(services, nix, generation, &target).load_data(&cache, cache_use);
         } else {

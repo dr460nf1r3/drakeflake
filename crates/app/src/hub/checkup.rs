@@ -26,6 +26,10 @@ use super::{Hub, HubError, Reply, Ticket, find_program};
 pub enum CheckupMsg {
     /// Another flake or host is loading.
     Reset,
+    /// The files of the same flake were read again.
+    Reloaded,
+    /// Its programs may be installed since.
+    Activated,
     Checked(Reply<Checkup, CheckupFailure>),
     Planned(Reply<FixPlan, CheckupFailure>),
     Applied(Outcome),

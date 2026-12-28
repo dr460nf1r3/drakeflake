@@ -116,6 +116,39 @@ fn a_failed_check_keeps_the_last_findings() {
 }
 
 #[test]
+fn a_check_that_a_reload_stopped_starts_again() {
+    for stopped in [Unanswered::Stopped, Unanswered::NoTarget] {
+        let mut model = checked(vec![finding(Kind::Lint, None)]);
+        check(&mut model, Err(stopped));
+
+        assert_eq!(model.error(), "");
+        assert!(model.checking());
+        assert!(!model.checking.is_running());
+
+        model.handle(CheckupMsg::Reloaded);
+        assert!(model.checking.is_running());
+    }
+}
+
+#[test]
+fn a_reload_alone_checks_nothing() {
+    let mut model = checked(vec![finding(Kind::Lint, None)]);
+    model.handle(CheckupMsg::Reloaded);
+    assert!(!model.checking());
+}
+
+#[test]
+fn a_new_system_may_have_the_missing_tool() {
+    let mut model = checked(vec![]);
+    model.handle(CheckupMsg::Activated);
+    assert!(model.checking());
+
+    let mut unused = CheckupModel::default();
+    unused.handle(CheckupMsg::Activated);
+    assert!(!unused.checking());
+}
+
+#[test]
 fn nothing_to_plan_does_not_wait() {
     let mut model = checked(vec![finding(Kind::Lint, None)]);
     model.plan_fixes(["0", "7", "x"].map(str::to_owned).to_vec());

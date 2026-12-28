@@ -9,8 +9,8 @@ use row::row;
 use serde_json::{Value, json};
 use useless::UselessSearch;
 
-use crate::hub::checkup::{Checkup, CheckupMsg, FixPlan};
-use crate::hub::{Hub, Outcome, Request, checkup};
+use crate::hub::checkup::{Checkup, CheckupFailure, CheckupMsg, FixPlan};
+use crate::hub::{Hub, Outcome, Reply, Request, Unanswered, checkup};
 use crate::models::file_changes::change_rows;
 use crate::models::vec_model::hub_model;
 
@@ -19,6 +19,8 @@ pub struct CheckupModel {
     hub: Arc<Hub>,
     checkup: Option<Checkup>,
     checking: Request,
+    /// A reload stopped the check, so it starts again when the files are read.
+    interrupted: bool,
     planning: Request,
     plan: FixPlan,
     useless: UselessSearch,
@@ -36,12 +38,10 @@ impl CheckupModel {
                     ..Self::default()
                 }
             }
-            CheckupMsg::Checked(reply) => {
-                if let Some(checkup) = self.checking.answer(reply) {
-                    self.checkup = Some(checkup);
-                    self.useless.repeat(&self.hub);
-                }
-            }
+            CheckupMsg::Reloaded if self.interrupted => self.start(),
+            CheckupMsg::Activated if self.misses_a_tool() => self.start(),
+            CheckupMsg::Reloaded | CheckupMsg::Activated => {}
+            CheckupMsg::Checked(reply) => self.checked_now(reply),
             CheckupMsg::Useless(reply) => self.useless.found(reply, self.checkup.as_mut()),
             CheckupMsg::Planned(reply) => {
                 if let Some(plan) = self.planning.answer(reply) {
@@ -56,8 +56,27 @@ impl CheckupModel {
         }
     }
 
+    fn checked_now(&mut self, reply: Reply<Checkup, CheckupFailure>) {
+        match self.checking.settle(reply) {
+            Some(((), Ok(checkup))) => {
+                self.checkup = Some(checkup);
+                self.useless.repeat(&self.hub);
+            }
+            Some(((), Err(Unanswered::Stopped | Unanswered::NoTarget))) => self.interrupted = true,
+            Some(((), Err(error))) => self.checking.fail((), &error),
+            None => {}
+        }
+    }
+
+    fn misses_a_tool(&self) -> bool {
+        self.checkup
+            .as_ref()
+            .is_some_and(|checkup| !checkup.missing.is_empty())
+    }
+
     fn start(&mut self) {
         if !self.checking.is_running() {
+            self.interrupted = false;
             self.clear_errors();
             self.useless.cancel();
             self.checking.ask((), checkup::check(&self.hub));
@@ -95,7 +114,7 @@ impl CheckupModel {
     qproperty!("useless", Read = useless, Notify = state_changed);
 
     pub const fn checking(&self) -> bool {
-        self.checking.is_running()
+        self.checking.is_running() || self.interrupted
     }
 
     pub const fn checked(&self) -> bool {

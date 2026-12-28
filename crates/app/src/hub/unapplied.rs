@@ -10,6 +10,7 @@ use drakeflake_render::HostName;
 use drakeflake_state::ManagedState;
 use serde::{Deserialize, Serialize};
 
+use super::checkup::CheckupMsg;
 use super::operations::{Exclusive, Outcome};
 use super::preview::is_this_machine;
 use super::services::Services;
@@ -232,6 +233,10 @@ pub(super) fn ended(run: &Exclusive, target: &Target, mode: Mode, outcome: Outco
         };
 
         file.set(target, entry);
+    }
+
+    if outcome.is_success() {
+        services.mail.checkup.post(CheckupMsg::Activated);
     }
 
     post(services, target);
