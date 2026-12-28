@@ -38,7 +38,7 @@ Kirigami.Dialog {
     title: sheet.restarting ? qsTr("Restart Nodes") : qsTr("Collect Garbage")
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     // No button is the default, so Enter never starts anything on a node.
     customFooterActions: [
@@ -53,13 +53,6 @@ Kirigami.Dialog {
             enabled: sheet.nodes.length > 0 && sheet.fleet.loading !== true
 
             onTriggered: sheet.confirm()
-        },
-        Kirigami.Action {
-            objectName: "upkeepCancel"
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

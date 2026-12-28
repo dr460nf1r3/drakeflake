@@ -90,7 +90,7 @@ Kirigami.Dialog {
     title: qsTr("Install NixOS")
     preferredWidth: Kirigami.Units.gridUnit * 42
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     // No button is the default, so Enter in a field never starts an install.
     customFooterActions: [
@@ -101,13 +101,6 @@ Kirigami.Dialog {
             enabled: sheet.ready
 
             onTriggered: sheet.confirm()
-        },
-        Kirigami.Action {
-            objectName: "bootstrapCancel"
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

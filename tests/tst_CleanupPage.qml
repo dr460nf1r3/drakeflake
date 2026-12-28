@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/pages"
 
@@ -145,7 +146,7 @@ Item {
             keyClick(Qt.Key_Return);
             compare(fakeApp.systemModel.cleanups, []);
 
-            button("cleanupCancel").trigger();
+            mouseClick(page.previewSheet.standardButton(Kirigami.Dialog.Cancel));
             tryCompare(page.previewSheet, "visible", false);
             compare(fakeApp.systemModel.cleanups, []);
 

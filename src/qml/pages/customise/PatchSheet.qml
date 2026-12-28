@@ -31,7 +31,7 @@ Kirigami.Dialog {
     title: sheet.patch?.name ?? ""
     preferredWidth: Kirigami.Units.gridUnit * 44
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     customFooterActions: [
         Kirigami.Action {
@@ -39,12 +39,6 @@ Kirigami.Dialog {
             icon.name: "list-add"
 
             onTriggered: sheet.customise.take_patch()
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

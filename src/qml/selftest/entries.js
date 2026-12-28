@@ -165,9 +165,17 @@ function steps(test) {
             delay: 500
         },
         {
+            name: "entries: the name of another user",
+            run: () => {
+                top(test).newEntryDialog.show();
+                top(test).newEntryDialog.text = "carol";
+            },
+            delay: 600
+        },
+        {
             // Quitting with open fields once filled the log with errors.
             name: "entries: a form stays open until the window closes",
-            run: () => add(test, "carol"),
+            run: () => top(test).newEntryDialog.submit(),
             until: () => top(test).isEntryForm === true && field(test, "description") !== null,
             delay: 500
         }

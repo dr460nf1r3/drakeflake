@@ -88,7 +88,7 @@ ColumnLayout {
         objectName: "keeperRemoveDialog"
         title: qsTr("Remove %1?").arg(section.removing.path ? Keepers.title(section.removing) : "")
         subtitle: section.removing.kind === "shell" ? qsTr("The next cleanup frees up to %1. direnv builds the shell again when you enter the folder. Your files stay.").arg(Helpers.size(section.removing.freed || 0)) : qsTr("Only the link goes, and the next cleanup frees up to %1.").arg(Helpers.size(section.removing.freed || 0))
-        standardButtons: Kirigami.Dialog.NoButton
+        standardButtons: Kirigami.Dialog.Cancel
 
         // No button is the default, so Enter never removes anything.
         customFooterActions: [
@@ -101,12 +101,6 @@ ColumnLayout {
                     removeDialog.close();
                     section.generationsModel.change_keeper(section.removing.id, "remove");
                 }
-            },
-            Kirigami.Action {
-                text: qsTr("Cancel")
-                icon.name: "dialog-cancel"
-
-                onTriggered: removeDialog.close()
             }
         ]
     }

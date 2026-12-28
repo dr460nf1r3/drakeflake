@@ -39,7 +39,7 @@ Kirigami.Dialog {
     title: qsTr("Add Pull Request")
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     customFooterActions: [
         Kirigami.Action {
@@ -49,12 +49,6 @@ Kirigami.Dialog {
             enabled: !sheet.adding && field.text.trim().length > 0
 
             onTriggered: sheet.submit()
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

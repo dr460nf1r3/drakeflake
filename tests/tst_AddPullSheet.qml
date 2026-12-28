@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/pages/pulls"
 
@@ -83,7 +84,7 @@ Item {
             const sheet = opened("605218");
             sheet.submit();
             compare(fakePulls.cancelled, 0);
-            sheet.customFooterActions[1].trigger();
+            mouseClick(sheet.standardButton(Kirigami.Dialog.Cancel));
             tryCompare(sheet, "opened", false);
             tryCompare(fakePulls, "cancelled", 1);
         }

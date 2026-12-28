@@ -26,7 +26,7 @@ Kirigami.Dialog {
     title: qsTr("What This Cleanup Removes")
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     // No button is the default, so Enter never deletes anything.
     customFooterActions: [
@@ -40,13 +40,6 @@ Kirigami.Dialog {
                 sheet.close();
                 sheet.confirmed();
             }
-        },
-        Kirigami.Action {
-            objectName: "cleanupCancel"
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

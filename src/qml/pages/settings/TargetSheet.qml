@@ -79,7 +79,7 @@ Kirigami.Dialog {
     title: sheet.editing === "" ? qsTr("Add a Target") : qsTr("Edit %1").arg(sheet.editing)
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     customFooterActions: [
         Kirigami.Action {
@@ -89,12 +89,6 @@ Kirigami.Dialog {
             enabled: sheet.ready
 
             onTriggered: sheet.submit()
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

@@ -34,7 +34,7 @@ Kirigami.Dialog {
     title: (sheet.action === "test" ? qsTr("Test Generation %1?") : sheet.action === "boot" ? qsTr("Boot Generation %1?") : qsTr("Switch to Generation %1?")).arg(sheet.generation.id || "")
     preferredWidth: Kirigami.Units.gridUnit * 28
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     // No button is the default, so Enter never switches.
     customFooterActions: [
@@ -53,12 +53,6 @@ Kirigami.Dialog {
             enabled: !sheet.busy
 
             onTriggered: sheet.choose("compare")
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

@@ -23,7 +23,7 @@ Kirigami.Dialog {
     title: qsTr("Delete Generation %1?").arg(sheet.generation.id || "")
     preferredWidth: Kirigami.Units.gridUnit * 26
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     // No button is the default, so Enter never deletes.
     customFooterActions: [
@@ -37,12 +37,6 @@ Kirigami.Dialog {
                 sheet.close();
                 sheet.confirmed(sheet.generation.id);
             }
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

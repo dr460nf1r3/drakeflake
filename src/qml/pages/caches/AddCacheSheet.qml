@@ -49,7 +49,7 @@ Kirigami.Dialog {
     title: qsTr("Add Cache")
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     customFooterActions: [
         // One action for both, because hiding one makes Kirigami build all buttons again, and Breeze logs an error for each.
@@ -60,12 +60,6 @@ Kirigami.Dialog {
             enabled: sheet.isName ? !sheet.caches.looking : sheet.address.length > 0 && keyField.text.trim().length > 0
 
             onTriggered: sheet.isName ? sheet.lookUp() : sheet.stage()
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

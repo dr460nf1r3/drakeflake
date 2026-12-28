@@ -173,7 +173,7 @@ Item {
 
         title: qsTr("Switch to %1?").arg(guard.wanted)
         subtitle: guard.question + (guard.saveRefusal.length > 0 ? "\n" + guard.saveRefusal : "")
-        standardButtons: Kirigami.Dialog.NoButton
+        standardButtons: Kirigami.Dialog.Cancel
 
         customFooterActions: [
             Kirigami.Action {
@@ -197,12 +197,6 @@ Item {
                 icon.name: "edit-delete"
 
                 onTriggered: guard.discardAndSwitch()
-            },
-            Kirigami.Action {
-                text: qsTr("Cancel")
-                icon.name: "dialog-cancel"
-
-                onTriggered: switchDialog.close()
             }
         ]
     }

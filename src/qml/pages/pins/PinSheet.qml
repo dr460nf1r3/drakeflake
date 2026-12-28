@@ -67,7 +67,7 @@ Kirigami.Dialog {
     title: sheet.pull ? qsTr("Use a Package From nixpkgs #%1").arg(sheet.pull.number) : qsTr("Take From Another Channel")
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     customFooterActions: [
         // One action for both, because hiding one makes Kirigami build all buttons again, and Breeze logs an error for each.
@@ -77,12 +77,6 @@ Kirigami.Dialog {
             enabled: sheet.found !== null || sheet.canLookUp
 
             onTriggered: sheet.found ? sheet.stage() : sheet.lookUp()
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

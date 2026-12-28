@@ -32,7 +32,7 @@ Kirigami.PromptDialog {
     objectName: "removeOwnDialog"
     title: Helpers.fill(qsTr("Remove %1?"), dialog.entry.slice(dialog.parentName.length + 1))
     preferredWidth: Kirigami.Units.gridUnit * 24
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     // No button is the default, so Enter never removes anything.
     customFooterActions: [
@@ -44,12 +44,6 @@ Kirigami.PromptDialog {
                 dialog.close();
                 Own.remove(dialog.app, dialog.entry, dialog.place);
             }
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: dialog.close()
         }
     ]
 

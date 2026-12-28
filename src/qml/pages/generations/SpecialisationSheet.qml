@@ -33,7 +33,7 @@ Kirigami.Dialog {
     title: qsTr("Switch Specialisation")
     preferredWidth: Kirigami.Units.gridUnit * 28
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     // No button is the default, so Enter never switches.
     customFooterActions: [
@@ -47,12 +47,6 @@ Kirigami.Dialog {
                 sheet.close();
                 sheet.confirmed(sheet.generation.id, sheet.chosen.length > 0 ? "specialisation:" + sheet.chosen : "test");
             }
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

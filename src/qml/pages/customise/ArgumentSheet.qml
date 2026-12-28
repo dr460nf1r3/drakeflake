@@ -52,7 +52,7 @@ Kirigami.Dialog {
     title: sheet.info?.name ?? ""
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     customFooterActions: [
         Kirigami.Action {
@@ -61,12 +61,6 @@ Kirigami.Dialog {
             enabled: sheet.complete
 
             onTriggered: sheet.use()
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

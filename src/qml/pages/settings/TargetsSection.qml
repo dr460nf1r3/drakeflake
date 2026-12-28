@@ -105,7 +105,7 @@ SettingsSection {
 
         title: qsTr("Remove %1?").arg(section.removing)
         subtitle: qsTr("DrakeFlake forgets the target and its cache. The flake itself stays as it is.")
-        standardButtons: Kirigami.Dialog.NoButton
+        standardButtons: Kirigami.Dialog.Cancel
 
         customFooterActions: [
             Kirigami.Action {
@@ -117,12 +117,6 @@ SettingsSection {
                     section.error = section.targets.remove(section.removing);
                     removeDialog.close();
                 }
-            },
-            Kirigami.Action {
-                text: qsTr("Cancel")
-                icon.name: "dialog-cancel"
-
-                onTriggered: removeDialog.close()
             }
         ]
     }

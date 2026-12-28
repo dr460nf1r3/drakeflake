@@ -40,7 +40,7 @@ Kirigami.Dialog {
     title: qsTr("Add Entry")
     preferredWidth: Kirigami.Units.gridUnit * 28
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     customFooterActions: [
         Kirigami.Action {
@@ -51,12 +51,6 @@ Kirigami.Dialog {
             enabled: field.text.trim().length > 0 && !dialog.exists && dialog.nameProblem.length === 0
 
             onTriggered: dialog.submit()
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: dialog.close()
         }
     ]
 

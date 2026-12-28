@@ -34,7 +34,7 @@ Kirigami.Dialog {
     title: qsTr("New Encrypted File")
     preferredWidth: Kirigami.Units.gridUnit * 30
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     customFooterActions: [
         Kirigami.Action {
@@ -46,12 +46,6 @@ Kirigami.Dialog {
             enabled: field.text.trim().length > 0 && !field.text.trim().endsWith("/")
 
             onTriggered: sheet.submit()
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

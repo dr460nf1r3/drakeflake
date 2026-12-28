@@ -125,7 +125,7 @@ Kirigami.Dialog {
     preferredHeight: Kirigami.Units.gridUnit * 28
     // Kirigami.Dialog has no padding of its own. The same inset as the content of a PromptDialog.
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     // No button is the default, so Enter in a field never starts a deploy.
     customFooterActions: [
@@ -148,13 +148,6 @@ Kirigami.Dialog {
             tooltip: qsTr("Build the nodes without deploying, list what the deploy would change and check the space on each")
 
             onTriggered: sheet.review()
-        },
-        Kirigami.Action {
-            objectName: "deployCancel"
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

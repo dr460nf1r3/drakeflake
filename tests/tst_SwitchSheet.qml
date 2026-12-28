@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtTest
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/pages/generations"
 
@@ -44,6 +45,7 @@ Item {
             compare(findChild(sheet.contentItem, "switchKernel").text, "6.18.2");
             keyClick(Qt.Key_Return);
             compare(chosenSpy.count, 0);
+            verify(sheet.opened);
 
             sheet.customFooterActions[0].trigger();
             compare(chosenSpy.count, 1);
@@ -79,6 +81,32 @@ Item {
 
             sheet.customFooterActions[0].trigger();
             compare(chosenSpy.signalArguments[0][1], data.tag);
+        }
+
+        function test_leavingSwitchesNothing_data(): var {
+            return [
+                {
+                    tag: "Cancel",
+                    leave: sheet => mouseClick(sheet.standardButton(Kirigami.Dialog.Cancel))
+                },
+                {
+                    tag: "Escape",
+                    leave: () => keyClick(Qt.Key_Escape)
+                }
+            ];
+        }
+
+        function test_leavingSwitchesNothing(data: var): void {
+            const sheet = createTemporaryObject(sheetComponent, root);
+            chosenSpy.target = sheet;
+            chosenSpy.clear();
+            sheet.show({
+                id: 41
+            }, "switch");
+            tryCompare(sheet, "opened", true);
+            data.leave(sheet);
+            tryCompare(sheet, "visible", false);
+            compare(chosenSpy.count, 0);
         }
 
         name: "SwitchSheet"

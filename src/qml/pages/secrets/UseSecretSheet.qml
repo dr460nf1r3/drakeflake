@@ -68,7 +68,7 @@ Kirigami.Dialog {
     title: sheet.forOption ? qsTr("Use a Secret") : qsTr("Use %1").arg(sheet.secret)
     preferredWidth: Kirigami.Units.gridUnit * 30
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     customFooterActions: [
         Kirigami.Action {
@@ -77,12 +77,6 @@ Kirigami.Dialog {
             enabled: sheet.complete
 
             onTriggered: sheet.submit()
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

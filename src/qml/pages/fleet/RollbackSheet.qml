@@ -40,7 +40,7 @@ Kirigami.Dialog {
     title: qsTr("Roll Back")
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     // No button is the default, so Enter never starts a roll back.
     customFooterActions: [
@@ -51,13 +51,6 @@ Kirigami.Dialog {
             enabled: sheet.target.length > 0 && !sheet.busy
 
             onTriggered: sheet.confirm()
-        },
-        Kirigami.Action {
-            objectName: "rollbackCancel"
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 

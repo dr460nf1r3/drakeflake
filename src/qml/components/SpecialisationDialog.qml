@@ -35,7 +35,7 @@ Kirigami.Dialog {
     title: qsTr("New Specialisation")
     preferredWidth: Kirigami.Units.gridUnit * 28
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.NoButton
+    standardButtons: Kirigami.Dialog.Cancel
 
     customFooterActions: [
         Kirigami.Action {
@@ -45,12 +45,6 @@ Kirigami.Dialog {
             enabled: sheet.name.length > 0 && sheet.problem.length === 0
 
             onTriggered: sheet.submit()
-        },
-        Kirigami.Action {
-            text: qsTr("Cancel")
-            icon.name: "dialog-cancel"
-
-            onTriggered: sheet.close()
         }
     ]
 
