@@ -30,24 +30,20 @@ let
 
   appCrates = import ./app-crates.nix { inherit isLinux; };
 
-  infoPlist = builtins.toFile "Info.plist" ''
-    <?xml version="1.0" encoding="UTF-8"?>
-    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-    <plist version="1.0">
-    <dict>
-      <key>CFBundleName</key><string>DrakeFlake</string>
-      <key>CFBundleDisplayName</key><string>DrakeFlake</string>
-      <key>CFBundleIdentifier</key><string>org.dr460nf1r3.drakeflake</string>
-      <key>CFBundleExecutable</key><string>DrakeFlake</string>
-      <key>CFBundleIconFile</key><string>drakeflake</string>
-      <key>CFBundlePackageType</key><string>APPL</string>
-      <key>CFBundleShortVersionString</key><string>${version}</string>
-      <key>CFBundleVersion</key><string>${version}</string>
-      <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
-      <key>NSHighResolutionCapable</key><true/>
-    </dict>
-    </plist>
-  '';
+  infoPlist = builtins.toFile "Info.plist" (
+    lib.generators.toPlist { escape = true; } {
+      CFBundleName = "DrakeFlake";
+      CFBundleDisplayName = "DrakeFlake";
+      CFBundleIdentifier = "org.dr460nf1r3.drakeflake";
+      CFBundleExecutable = "DrakeFlake";
+      CFBundleIconFile = "drakeflake";
+      CFBundlePackageType = "APPL";
+      CFBundleShortVersionString = version;
+      CFBundleVersion = version;
+      LSApplicationCategoryType = "public.app-category.developer-tools";
+      NSHighResolutionCapable = true;
+    }
+  );
 
   common =
     {
