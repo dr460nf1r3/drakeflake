@@ -36,6 +36,12 @@ Item {
             compare(pages.depth, 1);
         }
 
+        function test_leadingNumberIgnoresTheUnit(): void {
+            compare(Helpers.leadingNumber("every 45 minutes", 7), 45);
+            compare(Helpers.leadingNumber("12", 7), 12);
+            compare(Helpers.leadingNumber("no limit", 7), 7);
+        }
+
         function test_docTextEmpty(): void {
             compare(Helpers.docText(""), "");
         }

@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 import "goals.js" as Goals
 
 ColumnLayout {
@@ -162,10 +163,7 @@ ColumnLayout {
             value: form.value.parallel ?? 10
             editable: true
             textFromValue: (count, locale) => count === 0 ? qsTr("no limit") : String(count)
-            valueFromText: (text, locale) => {
-                const digits = text.match(/\d+/);
-                return digits ? parseInt(digits[0], 10) : 0;
-            }
+            valueFromText: (text, locale) => Helpers.leadingNumber(text, 0)
             Accessible.name: qsTr("Nodes deployed at once")
 
             onValueModified: form.set("parallel", parallelBox.value)
@@ -187,10 +185,7 @@ ColumnLayout {
             value: form.value.eval_node_limit ?? 0
             editable: true
             textFromValue: (count, locale) => count === 0 ? qsTr("automatic") : String(count)
-            valueFromText: (text, locale) => {
-                const digits = text.match(/\d+/);
-                return digits ? parseInt(digits[0], 10) : 0;
-            }
+            valueFromText: (text, locale) => Helpers.leadingNumber(text, 0)
             Accessible.name: qsTr("Nodes evaluated at once")
 
             onValueModified: form.set("eval_node_limit", evalBox.value)
@@ -212,10 +207,7 @@ ColumnLayout {
             value: form.value.wave_size ?? 0
             editable: true
             textFromValue: (count, locale) => count === 0 ? qsTr("all nodes") : String(count)
-            valueFromText: (text, locale) => {
-                const digits = text.match(/\d+/);
-                return digits ? parseInt(digits[0], 10) : 0;
-            }
+            valueFromText: (text, locale) => Helpers.leadingNumber(text, 0)
             Accessible.name: qsTr("Nodes per wave")
 
             onValueModified: form.set("wave_size", waveBox.value)

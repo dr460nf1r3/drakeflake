@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 
 SettingsSection {
     id: section
@@ -72,10 +73,7 @@ SettingsSection {
                 value: section.settings.check_minutes
                 editable: true
                 textFromValue: (value, locale) => qsTr("every %1 minutes").arg(value)
-                valueFromText: (text, locale) => {
-                    const digits = text.match(/\d+/);
-                    return digits ? parseInt(digits[0], 10) : minutesBox.value;
-                }
+                valueFromText: (text, locale) => Helpers.leadingNumber(text, minutesBox.value)
                 Accessible.name: qsTr("Minutes between checks of the pull requests")
 
                 validator: RegularExpressionValidator {

@@ -9,6 +9,12 @@ function fill(text) {
     return text.replace(/%([1-9])/g, (marker, number) => number < arguments.length ? arguments[number] : marker);
 }
 
+// A spin box shows a unit or a word in its field, so typed text may carry it too.
+function leadingNumber(text, fallback) {
+    const digits = text.match(/\d+/);
+    return digits ? parseInt(digits[0], 10) : fallback;
+}
+
 function hostLabel(host) {
     return host.kind === "home" ? qsTr("%1 (Home Manager)").arg(host.name) : host.name;
 }

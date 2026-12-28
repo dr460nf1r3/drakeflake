@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 
 SettingsSection {
     id: section
@@ -18,12 +19,6 @@ SettingsSection {
 
     function setInterval(name: string, value: int): void {
         section.intervalError = section.settingsModel.set_tray_interval(name, value);
-    }
-
-    // The spin boxes show their unit in the field, so typed text may carry it too.
-    function leadingNumber(text: string, fallback: int): int {
-        const digits = text.match(/\d+/);
-        return digits ? parseInt(digits[0], 10) : fallback;
     }
 
     SectionHeading {
@@ -98,7 +93,7 @@ SettingsSection {
             value: section.tray.check_hours
             editable: true
             textFromValue: (value, locale) => value === 1 ? qsTr("1 hour") : qsTr("%1 hours").arg(value)
-            valueFromText: (text, locale) => section.leadingNumber(text, hoursBox.value)
+            valueFromText: (text, locale) => Helpers.leadingNumber(text, hoursBox.value)
             Accessible.name: updatesBox.text
 
             validator: RegularExpressionValidator {
@@ -238,7 +233,7 @@ SettingsSection {
                 value: section.tray.health_minutes
                 editable: true
                 textFromValue: (value, locale) => value === 1 ? qsTr("1 minute") : qsTr("%1 minutes").arg(value)
-                valueFromText: (text, locale) => section.leadingNumber(text, minutesBox.value)
+                valueFromText: (text, locale) => Helpers.leadingNumber(text, minutesBox.value)
                 Accessible.name: minutesLabel.text
 
                 validator: RegularExpressionValidator {

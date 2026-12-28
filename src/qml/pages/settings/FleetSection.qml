@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 import "../fleet"
 
 SettingsSection {
@@ -20,12 +21,6 @@ SettingsSection {
 
     function setNumber(name: string, value: int): void {
         section.error = section.fleetModel.set_fleet_number(name, value);
-    }
-
-    // The spin boxes show their unit in the field, so typed text may carry it too.
-    function leadingNumber(text: string, fallback: int): int {
-        const digits = text.match(/\d+/);
-        return digits ? parseInt(digits[0], 10) : fallback;
     }
 
     SectionHeading {
@@ -84,7 +79,7 @@ SettingsSection {
             value: section.fleet.status_minutes
             editable: true
             textFromValue: (value, locale) => value === 1 ? qsTr("every minute") : qsTr("every %1 minutes").arg(value)
-            valueFromText: (text, locale) => section.leadingNumber(text, minutesBox.value)
+            valueFromText: (text, locale) => Helpers.leadingNumber(text, minutesBox.value)
             Accessible.name: qsTr("Minutes between status checks")
 
             validator: RegularExpressionValidator {
@@ -111,7 +106,7 @@ SettingsSection {
         value: section.fleet.status_timeout
         editable: true
         textFromValue: (value, locale) => qsTr("%1 seconds").arg(value)
-        valueFromText: (text, locale) => section.leadingNumber(text, timeoutBox.value)
+        valueFromText: (text, locale) => Helpers.leadingNumber(text, timeoutBox.value)
         Accessible.name: qsTr("Seconds to wait for each node")
 
         validator: RegularExpressionValidator {
@@ -137,7 +132,7 @@ SettingsSection {
         value: section.fleet.health_timeout
         editable: true
         textFromValue: (value, locale) => qsTr("%1 seconds").arg(value)
-        valueFromText: (text, locale) => section.leadingNumber(text, healthBox.value)
+        valueFromText: (text, locale) => Helpers.leadingNumber(text, healthBox.value)
         Accessible.name: qsTr("Seconds to wait for a node that is offline or still starting after a deploy")
 
         validator: RegularExpressionValidator {
@@ -163,7 +158,7 @@ SettingsSection {
         value: section.fleet.log_lines
         editable: true
         textFromValue: (value, locale) => qsTr("%1 lines").arg(value)
-        valueFromText: (text, locale) => section.leadingNumber(text, logLinesBox.value)
+        valueFromText: (text, locale) => Helpers.leadingNumber(text, logLinesBox.value)
         Accessible.name: qsTr("Journal lines to read when you show the log of a unit")
 
         validator: RegularExpressionValidator {
