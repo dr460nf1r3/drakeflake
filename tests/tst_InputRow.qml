@@ -97,6 +97,19 @@ Item {
             compare(row.inputState, "checking");
         }
 
+        function test_theSpinnerIsLevelWithTheButtons(): void {
+            let data = baseData();
+            data.check = null;
+            let row = rowWith(data, true);
+            verify(waitForRendering(row));
+            const middle = name => {
+                const item = findChild(row, name);
+                return item.mapToItem(row, 0, item.height / 2).y;
+            };
+            verify(findChild(row, "checkingIndicator").visible);
+            fuzzyCompare(middle("checkingIndicator"), middle("updateButton"), 1);
+        }
+
         function test_unknownState(): void {
             let data = baseData();
             data.check = null;

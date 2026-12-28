@@ -188,19 +188,20 @@ Controls.Control {
             }
         }
 
-        Controls.BusyIndicator {
-            id: checkingIndicator
-
-            Layout.preferredWidth: Kirigami.Units.iconSizes.sizeForLabels
-            Layout.preferredHeight: Kirigami.Units.iconSizes.sizeForLabels
-            visible: row.inputState === Kinds.inputChecking
-            running: checkingIndicator.visible
-        }
-
         RowLayout {
             Layout.fillWidth: false
             Layout.alignment: Qt.AlignTop
             spacing: Kirigami.Units.smallSpacing
+
+            Controls.BusyIndicator {
+                id: checkingIndicator
+
+                objectName: "checkingIndicator"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.sizeForLabels
+                Layout.preferredHeight: Kirigami.Units.iconSizes.sizeForLabels
+                visible: row.inputState === Kinds.inputChecking
+                running: checkingIndicator.visible
+            }
 
             LabelButton {
                 objectName: "updateButton"
