@@ -33,7 +33,7 @@ every generation that is not the default at boot):
 | **Compare**    | List what differs from the running system (packages added, removed and changed, and the size). This uses `nvd` when it is installed, otherwise `nix store diff-closures`. The result is in the **Console**. |
 | **Test…**      | Run that generation until the next reboot. Asks first.                                                                                                                                                      |
 | **Boot…**      | Make it the default from the next boot on, until another generation takes its place. Asks first.                                                                                                            |
-| **Switch To…** | Both: run it now and make it the default. A dialog shows the date, version and kernel first. With nh this runs `nh os rollback --to` that generation.                                                       |
+| **Switch To…** | Both: run it now and make it the default. A dialog shows the date, version and kernel first.                                                                                                                |
 
 To go back to an earlier system:
 
@@ -47,8 +47,9 @@ To go back to an earlier system:
 > the boot default and ask for your password. To undo, pick the generation you
 > came from the same way.
 
-**Test…** and **Boot…** (and **Switch To…** when nh is not installed) go through
-the app's privileged helper, so they need the packaged app.
+**Test…**, **Boot…** and **Switch To…** go through the app's privileged helper, so
+they need the packaged app. Without the helper, **Switch To…** runs
+`nh os rollback --to` that generation.
 
 After you activate a system with **Test…**, the page notes that the running
 system is not one of the listed generations. The default generation replaces

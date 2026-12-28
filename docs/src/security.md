@@ -152,9 +152,9 @@ system-wide (see [Installation](installation.md#install-it-system-wide)).
 Some tasks are run by nh. The app passes nh the way of getting root it found,
 as `--elevation-strategy`:
 
-- **Review and Apply…** on the Changes page (this needs nh)
-- **Switch To** on the Generations page (NixOS)
 - **Cleanup**
+- **Review and Apply…** with **Ask again after the build**, and **Switch To…** on
+  the Generations page, when the helper is not installed (NixOS)
 
 A nix-darwin switch is the exception. The app builds as you and then sets the
 system profile and activates it under one administrator dialog, so nh never gets
@@ -162,8 +162,7 @@ system profile and activates it under one administrator dialog, so nh never gets
 
 Without nh, **Cleanup** runs `nix-env --delete-generations` on the system
 profile and then `nix-collect-garbage` as root (your own profiles are cleaned
-without root rights), and **Switch To…** goes through
-the helper like **Test…** and **Boot…**.
+without root rights).
 
 Applying uses the helper only for a NixOS host, and only when the helper is
 installed and a way of getting root was found. The system is then built as you

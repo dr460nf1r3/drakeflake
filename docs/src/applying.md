@@ -159,7 +159,7 @@ On a nix-darwin system the page shows packages, sizes and settings only.
 | **Try in a VM**                | Write the files, build the system and start it in a virtual machine.                      |
 | **Save only**                  | Write the files without building. The **Changes** page says when it is done.              |
 
-With **Ask again after the build, before it is activated**, nh builds first,
+With **Ask again after the build, before it is activated**, the app builds first,
 shows what changes (packages, versions, size) and asks before it goes on. The
 box is ticked at first and only shows for the choices that can ask.
 
@@ -285,15 +285,18 @@ With nh, the app can show what a rebuild changes before it switches to it.
    **Apply**.
 3. The app saves the files, builds the system and prints the package
    differences in the **Console**.
-4. A bar with the question appears at the top of the window. Click **Yes** to
-   switch or **No** to stop.
+4. A bar with the question appears at the top of the window, for example "Switch
+   to the new system?" Click **Yes** to go on or **No** to stop.
+5. After a **Yes**, the app asks for your password and activates the system
+   through its helper.
 
 For a nix-darwin host the app runs `nh darwin build`, prints the package
 differences itself and asks the same question. Clicking **Yes** points the
 system profile at the new system and activates it after one macOS
 administrator dialog.
 
-Without nh, the page has no such box and switches right after the build.
+Without nh, the page has no such box and switches right after the build. Without
+the helper, `nh os <mode> --ask` builds, asks and activates.
 
 ## The Console
 

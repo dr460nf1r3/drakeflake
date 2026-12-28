@@ -39,7 +39,7 @@ impl Exclusive {
             .is_ok_and(|name| name.as_str() == Some(local))
     }
 
-    fn ask(&self, question: String) -> Result<(), Outcome> {
+    pub(super) fn ask(&self, question: String) -> Result<(), Outcome> {
         log::info!("asking: {question}");
         let answers = self.pty().wait_for_answer();
 

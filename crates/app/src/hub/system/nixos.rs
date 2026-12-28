@@ -16,12 +16,40 @@ use crate::hub::operations::{Exclusive, Outcome};
 use crate::hub::rebuild::{Rebuild, console_elevation};
 use crate::hub::{Mode, SystemMsg, find_program, find_root_program, helper_path};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Confirm {
+    Ask,
+    Skip,
+}
+
+/// nh lists what changes when it builds, so without it the question would come blind.
 pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -> Outcome {
     let Some(nh) = find_program("nh") else {
         run.console().error(REVIEW_NEEDS_NH.to_owned());
         return Outcome::Failed;
     };
 
+    let Some(helper) = helper_path() else {
+        return run.watching_units(mode, || review_without_helper(run, &nh, target, mode, dir));
+    };
+
+    let request = Rebuild {
+        installable: &System::installable(target),
+        system: System::NixOs,
+        mode,
+        flake_dir: dir,
+    };
+
+    build_and_activate(run, &helper, request, Confirm::Ask)
+}
+
+fn review_without_helper(
+    run: &Exclusive,
+    nh: &Path,
+    target: &Target,
+    mode: Mode,
+    dir: &Path,
+) -> Outcome {
     let elevation = console_elevation(run.console());
     let args = System::NixOs.review_args(
         dir,
@@ -29,7 +57,7 @@ pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -
         mode,
         NhElevation {
             program: elevation.as_ref().map(Elevation::program),
-            features: probe_nh(run.nix().context(), &nh, &["os", mode.verb(), "--help"]),
+            features: probe_nh(run.nix().context(), nh, &["os", mode.verb(), "--help"]),
         },
     );
 
@@ -55,6 +83,15 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
         return run.watching_units(request.mode, || rebuild_without_helper(run, request));
     };
 
+    build_and_activate(run, &helper, request, Confirm::Skip)
+}
+
+fn build_and_activate(
+    run: &Exclusive,
+    helper: &Path,
+    request: Rebuild<'_>,
+    confirm: Confirm,
+) -> Outcome {
     let Some(elevation) = console_elevation(run.console()) else {
         return Outcome::Failed;
     };
@@ -64,7 +101,13 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
         Err(failed) => return failed,
     };
 
-    let command = activation_command(&elevation, &helper, request.mode, &system);
+    if confirm == Confirm::Ask
+        && let Err(stopped) = run.ask(question(request.mode).to_owned())
+    {
+        return stopped;
+    }
+
+    let command = activation_command(&elevation, helper, request.mode, &system);
     let announce = format!("Activating the system ({})…", asks(Some(&elevation)));
 
     run.in_work_dir(|dir| {
@@ -78,6 +121,16 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
             }
         })
     })
+}
+
+pub(super) const fn question(mode: Mode) -> &'static str {
+    match mode {
+        Mode::Boot => "Start the new system from the next boot on?",
+        Mode::Test => "Run the new system until the next boot?",
+        Mode::Save | Mode::Build | Mode::Vm | Mode::Guard | Mode::Switch => {
+            "Switch to the new system?"
+        }
+    }
 }
 
 /// systemd gives polkit 25 seconds to answer, and no setting changes that.
@@ -183,6 +236,7 @@ pub(super) fn rebuild_tool_command(
 
 pub(super) fn activate_generation(run: &Exclusive, generation: &Generation, mode: Mode) -> Outcome {
     if mode == Mode::Switch
+        && helper_path().is_none()
         && let Some(nh) = find_program("nh")
     {
         return rollback(run, &nh, generation);

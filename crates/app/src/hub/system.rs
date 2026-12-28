@@ -145,7 +145,7 @@ impl System {
 
     pub fn review(self, run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -> Outcome {
         match self {
-            Self::NixOs => run.watching_units(mode, || nixos::review(run, target, mode, dir)),
+            Self::NixOs => nixos::review(run, target, mode, dir),
             Self::Darwin => darwin::review(run, target, mode, dir),
             Self::Home => run.watching_units(mode, || home::review(run, target, dir)),
         }
