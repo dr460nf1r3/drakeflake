@@ -130,20 +130,29 @@ lib.concatLists [
     path = [ "pkgs" ];
     set = pkgs;
   })
-  (shallow {
-    path = [
-      "pkgs"
+  (lib.concatMap
+    (
+      name:
+      let
+        path = lib.splitString "." name;
+      in
+      shallow {
+        path = [ "pkgs" ] ++ path;
+        set = lib.getAttrFromPath path pkgs;
+      }
+    )
+    [
       "stdenv"
-    ];
-    set = pkgs.stdenv;
-  })
-  (shallow {
-    path = [
-      "pkgs"
       "formats"
-    ];
-    set = pkgs.formats;
-  })
+      "dockerTools"
+      "ociTools"
+      "vmTools"
+      "releaseTools"
+      "appimageTools"
+      "rustPlatform"
+      "haskell.lib"
+    ]
+  )
   (deep {
     path = [
       "pkgs"
@@ -159,56 +168,6 @@ lib.concatLists [
     ];
     set = pkgs.testers;
     depth = 2;
-  })
-  (shallow {
-    path = [
-      "pkgs"
-      "dockerTools"
-    ];
-    set = pkgs.dockerTools;
-  })
-  (shallow {
-    path = [
-      "pkgs"
-      "ociTools"
-    ];
-    set = pkgs.ociTools;
-  })
-  (shallow {
-    path = [
-      "pkgs"
-      "vmTools"
-    ];
-    set = pkgs.vmTools;
-  })
-  (shallow {
-    path = [
-      "pkgs"
-      "releaseTools"
-    ];
-    set = pkgs.releaseTools;
-  })
-  (shallow {
-    path = [
-      "pkgs"
-      "appimageTools"
-    ];
-    set = pkgs.appimageTools;
-  })
-  (shallow {
-    path = [
-      "pkgs"
-      "rustPlatform"
-    ];
-    set = pkgs.rustPlatform;
-  })
-  (shallow {
-    path = [
-      "pkgs"
-      "haskell"
-      "lib"
-    ];
-    set = pkgs.haskell.lib;
   })
   (shallow {
     path = [
