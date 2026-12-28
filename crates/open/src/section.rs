@@ -1,7 +1,7 @@
-use core::fmt;
 use core::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 /// The pages a request may open, named as in `sections.js`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,7 +44,8 @@ struct Page {
     icon: &'static str,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("no page named \"{0}\"")]
 pub struct UnknownSection(String);
 
 impl Section {
@@ -154,14 +155,6 @@ impl TryFrom<String> for Section {
         name.parse()
     }
 }
-
-impl fmt::Display for UnknownSection {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "no page named \"{}\"", self.0)
-    }
-}
-
-impl core::error::Error for UnknownSection {}
 
 const fn page(name: &'static str, title: &'static str, icon: &'static str) -> Page {
     Page { name, title, icon }

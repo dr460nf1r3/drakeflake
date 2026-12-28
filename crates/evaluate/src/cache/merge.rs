@@ -1,58 +1,32 @@
-use core::fmt;
-
 use drakeflake_flake::OptionSource;
 use drakeflake_render::OptionName;
 use drakeflake_store::{ParseError, ValueSnapshot};
 use serde_json::{Map, Value};
+use thiserror::Error;
 
 use super::{Cache, VALUES_FILE, tree_file};
 
 /// Why some values could not be updated without evaluating all of them.
-#[derive(Debug)]
-pub struct MergeError(Cause);
+#[derive(Debug, Error)]
+#[error(transparent)]
+pub struct MergeError(#[from] Cause);
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 enum Cause {
+    #[error("{0} is not cached")]
     NotCached(String),
+    #[error("the {what} values are not a JSON object: {source}")]
     NotAnObject {
         what: &'static str,
         source: serde_json::Error,
     },
-    Snapshot(ParseError),
+    #[error("{0:#}")]
+    Snapshot(#[source] ParseError),
+    #[error("cannot cache {name}: {source}")]
     Write {
         name: String,
         source: std::io::Error,
     },
-}
-
-impl fmt::Display for MergeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.0 {
-            Cause::NotCached(name) => write!(f, "{name} is not cached"),
-            Cause::NotAnObject { what, source } => {
-                write!(f, "the {what} values are not a JSON object: {source}")
-            }
-            Cause::Snapshot(error) => write!(f, "{error:#}"),
-            Cause::Write { name, source } => write!(f, "cannot cache {name}: {source}"),
-        }
-    }
-}
-
-impl core::error::Error for MergeError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match &self.0 {
-            Cause::NotCached(_) => None,
-            Cause::NotAnObject { what: _, source } => Some(source),
-            Cause::Snapshot(error) => Some(error),
-            Cause::Write { name: _, source } => Some(source),
-        }
-    }
-}
-
-impl From<Cause> for MergeError {
-    fn from(cause: Cause) -> Self {
-        Self(cause)
-    }
 }
 
 impl Cache {

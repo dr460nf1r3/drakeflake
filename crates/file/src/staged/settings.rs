@@ -4,40 +4,24 @@ use core::str::FromStr;
 use drakeflake_state::{InputMode, ManagedOption, Priority};
 use serde::{Deserialize, Deserializer, de};
 use serde_json::Value;
+use thiserror::Error;
 
 use crate::{FileError, ManagedOptionExt as _};
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum StageError {
+    #[error("No option selected")]
     NoOption,
-    InvalidSettings(serde_json::Error),
+    #[error("Invalid settings: {0}")]
+    InvalidSettings(#[source] serde_json::Error),
+    #[error("Unknown input mode \"{0}\"")]
     UnknownMode(String),
-    Option(FileError),
-    Package(drakeflake_validate::InputError),
-    Customised(FileError),
-}
-
-impl fmt::Display for StageError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoOption => f.write_str("No option selected"),
-            Self::InvalidSettings(error) => write!(f, "Invalid settings: {error}"),
-            Self::UnknownMode(mode) => write!(f, "Unknown input mode \"{mode}\""),
-            Self::Option(error) | Self::Customised(error) => error.fmt(f),
-            Self::Package(error) => error.fmt(f),
-        }
-    }
-}
-
-impl core::error::Error for StageError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::InvalidSettings(error) => Some(error),
-            Self::Option(error) | Self::Customised(error) => Some(error),
-            Self::Package(error) => Some(error),
-            Self::NoOption | Self::UnknownMode(_) => None,
-        }
-    }
+    #[error("{0}")]
+    Option(#[source] FileError),
+    #[error("{0}")]
+    Package(#[source] drakeflake_validate::InputError),
+    #[error("{0}")]
+    Customised(#[source] FileError),
 }
 
 #[derive(Debug, Default, Deserialize)]

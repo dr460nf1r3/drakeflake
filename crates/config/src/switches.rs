@@ -1,6 +1,7 @@
-use core::fmt;
 use core::ops::RangeInclusive;
 use core::str::FromStr;
+
+use thiserror::Error;
 
 use crate::Tray;
 
@@ -42,7 +43,8 @@ impl Interval {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("unknown tray interval")]
 pub struct UnknownInterval;
 
 impl FromStr for Interval {
@@ -56,32 +58,12 @@ impl FromStr for Interval {
     }
 }
 
-impl fmt::Display for UnknownInterval {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("unknown tray interval")
-    }
-}
-
-impl core::error::Error for UnknownInterval {}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("{value} is not allowed for {}", .interval.key())]
 pub struct OutOfRange {
     pub interval: Interval,
     pub value: u32,
 }
-
-impl fmt::Display for OutOfRange {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} is not allowed for {}",
-            self.value,
-            self.interval.key()
-        )
-    }
-}
-
-impl core::error::Error for OutOfRange {}
 
 #[cfg(test)]
 mod tests;

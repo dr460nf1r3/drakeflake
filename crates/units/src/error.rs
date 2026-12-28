@@ -1,16 +1,18 @@
-use core::fmt;
-
 use drakeflake_exec::{Captured, ExecError};
+use thiserror::Error;
 
 /// A page has room for one line.
 const MAX_REASON_CHARS: usize = 200;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum UnitsError {
-    Run(ExecError),
+    #[error("{0}")]
+    Run(#[source] ExecError),
     /// The last line of the program that failed.
+    #[error("{0}")]
     Failed(String),
-    Unreadable(serde_json::Error),
+    #[error("The answer of systemctl is unreadable: {0}")]
+    Unreadable(#[source] serde_json::Error),
 }
 
 impl UnitsError {
@@ -24,25 +26,5 @@ impl UnitsError {
             .unwrap_or("systemd gave no reason.");
 
         Self::Failed(last.chars().take(MAX_REASON_CHARS).collect())
-    }
-}
-
-impl fmt::Display for UnitsError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Run(error) => error.fmt(f),
-            Self::Failed(reason) => f.write_str(reason),
-            Self::Unreadable(error) => write!(f, "The answer of systemctl is unreadable: {error}"),
-        }
-    }
-}
-
-impl core::error::Error for UnitsError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Run(error) => Some(error),
-            Self::Unreadable(error) => Some(error),
-            Self::Failed(_) => None,
-        }
     }
 }

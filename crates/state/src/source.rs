@@ -4,6 +4,7 @@ use core::fmt;
 use core::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 macro_rules! checked_text {
     ($name:ident, $error:expr, $check:expr) => {
@@ -59,15 +60,23 @@ const HASH_DIGITS: usize = 43;
 const MAX_NOTE: usize = 200;
 const MAX_VERSION: usize = 100;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum BadSource {
+    #[error("This is not a full commit hash.")]
     Commit,
+    #[error("This is not a SHA-256 hash.")]
     Hash,
+    #[error("This is not a channel of nixpkgs.")]
     Channel,
+    #[error("This is not a path of a module.")]
     Module,
+    #[error("This is not a source of packages.")]
     Origin,
+    #[error("This is not the name of a GitHub repository.")]
     Repo,
+    #[error("This is not the name of a tag or a full commit hash.")]
     Tag,
+    #[error("This is not a version.")]
     Version,
 }
 
@@ -203,23 +212,6 @@ impl From<Origin> for String {
         origin.to_string()
     }
 }
-
-impl fmt::Display for BadSource {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Commit => "This is not a full commit hash.",
-            Self::Hash => "This is not a SHA-256 hash.",
-            Self::Channel => "This is not a channel of nixpkgs.",
-            Self::Module => "This is not a path of a module.",
-            Self::Origin => "This is not a source of packages.",
-            Self::Repo => "This is not the name of a GitHub repository.",
-            Self::Tag => "This is not the name of a tag or a full commit hash.",
-            Self::Version => "This is not a version.",
-        })
-    }
-}
-
-impl core::error::Error for BadSource {}
 
 fn is_commit(text: &str) -> bool {
     text.len() == COMMIT_LEN

@@ -1,8 +1,7 @@
 //! `colmena apply`: the options of one deploy and the argv built from them.
 
-use core::fmt;
-
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 use crate::checks::{NodeName, Refused, selector};
 
@@ -233,16 +232,9 @@ impl Default for DeployOptions {
 }
 
 /// No node was selected. A deploy without `--on` would reach every node of the hive.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("no node is selected for the deploy")]
 pub struct NoNodes;
-
-impl fmt::Display for NoNodes {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("no node is selected for the deploy")
-    }
-}
-
-impl core::error::Error for NoNodes {}
 
 /// The arguments after the colmena program. `--on` always names exactly `nodes`, `--color never`
 /// keeps the output free of escapes and `--verbose` makes it plain `<node> | <text>` lines.

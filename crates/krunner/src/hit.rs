@@ -4,6 +4,7 @@ use core::fmt;
 use core::str::FromStr;
 
 use drakeflake_open::{BadName, OpenOption, OpenPackage, OpenRequest, Section, UnknownSection};
+use thiserror::Error;
 
 const MAX_USER_BYTES: usize = 256;
 
@@ -15,12 +16,16 @@ pub enum Hit {
     Page(Section),
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Error)]
 pub enum BadHit {
+    #[error("not a match of DrakeFlake")]
     Kind,
+    #[error("not the name of a user")]
     User,
-    Name(BadName),
-    Page(UnknownSection),
+    #[error("{0}")]
+    Name(#[source] BadName),
+    #[error("{0}")]
+    Page(#[source] UnknownSection),
 }
 
 impl Hit {
@@ -99,27 +104,6 @@ impl From<Hit> for OpenRequest {
                 ..Self::default()
             },
             Hit::Page(section) => section.into(),
-        }
-    }
-}
-
-impl fmt::Display for BadHit {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Kind => f.write_str("not a match of DrakeFlake"),
-            Self::User => f.write_str("not the name of a user"),
-            Self::Name(error) => error.fmt(f),
-            Self::Page(error) => error.fmt(f),
-        }
-    }
-}
-
-impl core::error::Error for BadHit {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Name(error) => Some(error),
-            Self::Page(error) => Some(error),
-            Self::Kind | Self::User => None,
         }
     }
 }

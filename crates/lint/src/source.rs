@@ -3,12 +3,12 @@ mod comment;
 #[cfg(test)]
 mod tests;
 
-use core::fmt;
 use std::borrow::Cow;
 use std::path::Path;
 
 pub use code::looks_like_code;
 pub use comment::{Comment, Kind, Unit, flatten};
+use thiserror::Error;
 use tree_sitter::{Language, LanguageError, Node, Parser, Point, Tree};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,30 +35,12 @@ pub struct Source<'t> {
     pub lines: Vec<&'t str>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum ParseError {
+    #[error("cannot load the {} grammar", .lang.name())]
     Grammar { lang: Lang, source: LanguageError },
+    #[error("the {} parser gave no syntax tree", .0.name())]
     NoTree(Lang),
-}
-
-impl fmt::Display for ParseError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Grammar { lang, source: _ } => {
-                write!(f, "cannot load the {} grammar", lang.name())
-            }
-            Self::NoTree(lang) => write!(f, "the {} parser gave no syntax tree", lang.name()),
-        }
-    }
-}
-
-impl core::error::Error for ParseError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Grammar { lang: _, source } => Some(source),
-            Self::NoTree(_) => None,
-        }
-    }
 }
 
 impl Lang {

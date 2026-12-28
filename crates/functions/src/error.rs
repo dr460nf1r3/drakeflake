@@ -1,35 +1,16 @@
-use core::fmt;
 use std::io;
 use std::path::PathBuf;
 
+use thiserror::Error;
+
 use crate::index::FORMAT_VERSION;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum IndexError {
+    #[error("cannot read {path}: {source}")]
     Read { path: PathBuf, source: io::Error },
-    Json(serde_json::Error),
+    #[error("the function index is not valid JSON: {0}")]
+    Json(#[source] serde_json::Error),
+    #[error("the function index has format {0}, this program reads format {FORMAT_VERSION}")]
     Format(u32),
-}
-
-impl fmt::Display for IndexError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Read { path, source } => write!(f, "cannot read {}: {source}", path.display()),
-            Self::Json(source) => write!(f, "the function index is not valid JSON: {source}"),
-            Self::Format(found) => write!(
-                f,
-                "the function index has format {found}, this program reads format {FORMAT_VERSION}"
-            ),
-        }
-    }
-}
-
-impl core::error::Error for IndexError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Read { path: _, source } => Some(source),
-            Self::Json(source) => Some(source),
-            Self::Format(_) => None,
-        }
-    }
 }

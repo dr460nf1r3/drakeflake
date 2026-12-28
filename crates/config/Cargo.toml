@@ -12,6 +12,7 @@ toml.workspace = true
 log.workspace = true
 drakeflake-fs.workspace = true
 drakeflake-render.workspace = true
+thiserror.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

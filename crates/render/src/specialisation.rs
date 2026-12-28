@@ -2,12 +2,16 @@ use core::fmt;
 use core::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct SpecialisationName(String);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error(
+    "\"{0}\" cannot name a specialisation. Start with a letter and use only letters, digits, - and _."
+)]
 pub struct InvalidSpecialisation(String);
 
 impl SpecialisationName {
@@ -58,18 +62,6 @@ impl fmt::Display for SpecialisationName {
         f.write_str(self.as_str())
     }
 }
-
-impl fmt::Display for InvalidSpecialisation {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "\"{}\" cannot name a specialisation. Start with a letter and use only letters, digits, - and _.",
-            self.0
-        )
-    }
-}
-
-impl core::error::Error for InvalidSpecialisation {}
 
 #[cfg(test)]
 mod tests;

@@ -1,7 +1,7 @@
-use core::fmt;
 use core::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 use crate::Section;
 
@@ -17,9 +17,11 @@ pub struct OpenOption(String);
 #[serde(try_from = "String")]
 pub struct OpenPackage(String);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum BadName {
+    #[error("not the name of an option")]
     Option,
+    #[error("not the attribute of a package")]
     Package,
 }
 
@@ -105,17 +107,6 @@ impl FromStr for OpenPackage {
         attr.to_owned().try_into()
     }
 }
-
-impl fmt::Display for BadName {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Option => "not the name of an option",
-            Self::Package => "not the attribute of a package",
-        })
-    }
-}
-
-impl core::error::Error for BadName {}
 
 /// Packages such as `0ad` start with a digit, which Nix accepts only in quotes.
 fn is_identifier(part: &str) -> bool {

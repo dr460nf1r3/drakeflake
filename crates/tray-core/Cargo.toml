@@ -25,6 +25,7 @@ drakeflake-units.workspace = true
 drakeflake-vulnix.workspace = true
 # Free space under /nix (statvfs) and the priority of the background evaluation.
 rustix = { workspace = true, features = ["fs", "process", "thread"] }
+thiserror.workspace = true
 
 [dev-dependencies]
 drakeflake-exec = { workspace = true, features = ["testing"] }

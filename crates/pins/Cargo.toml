@@ -16,6 +16,7 @@ drakeflake-state.workspace = true
 drakeflake-validate.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+thiserror.workspace = true
 
 [dev-dependencies]
 drakeflake-exec = { workspace = true, features = ["testing"] }

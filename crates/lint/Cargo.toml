@@ -12,6 +12,7 @@ ast-grep-config.workspace = true
 ast-grep-core.workspace = true
 ast-grep-language.workspace = true
 regex.workspace = true
+thiserror.workspace = true
 tree-sitter.workspace = true
 tree-sitter-javascript.workspace = true
 tree-sitter-qmljs.workspace = true

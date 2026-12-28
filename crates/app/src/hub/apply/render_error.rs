@@ -1,12 +1,13 @@
-use core::fmt;
-
 use drakeflake_file::FileError;
+use thiserror::Error;
 
 use super::super::HubError;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum RenderError {
-    File(HubError),
+    #[error("{0}")]
+    File(#[source] HubError),
+    #[error("{}", texts(.0).join("\n"))]
     Values(Vec<FileError>),
 }
 
@@ -14,22 +15,11 @@ impl RenderError {
     pub fn messages(&self) -> Vec<String> {
         match self {
             Self::File(error) => vec![error.to_string()],
-            Self::Values(errors) => errors.iter().map(ToString::to_string).collect(),
+            Self::Values(errors) => texts(errors),
         }
     }
 }
 
-impl fmt::Display for RenderError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.messages().join("\n"))
-    }
-}
-
-impl core::error::Error for RenderError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::File(error) => Some(error),
-            Self::Values(_) => None,
-        }
-    }
+fn texts(errors: &[FileError]) -> Vec<String> {
+    errors.iter().map(ToString::to_string).collect()
 }

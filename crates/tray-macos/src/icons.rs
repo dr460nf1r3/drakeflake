@@ -1,52 +1,29 @@
-use core::fmt;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
+use thiserror::Error;
 use tray_icon::Icon;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 enum DecodeError {
-    Read(std::io::Error),
-    Png(png::DecodingError),
+    #[error("{0}")]
+    Read(#[source] std::io::Error),
+    #[error("{0}")]
+    Png(#[source] png::DecodingError),
+    #[error("the image is too large")]
     TooLarge,
+    #[error("expected 8-bit RGBA, found {}-bit {}", bits(*.depth), color_name(*.color))]
     Format {
         depth: png::BitDepth,
         color: png::ColorType,
     },
-    Icon(tray_icon::BadIcon),
+    #[error("{0}")]
+    Icon(#[source] tray_icon::BadIcon),
 }
 
 pub struct Icons {
     pub normal: Option<Icon>,
     pub update: Option<Icon>,
-}
-
-impl fmt::Display for DecodeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Read(error) => error.fmt(f),
-            Self::Png(error) => error.fmt(f),
-            Self::TooLarge => f.write_str("the image is too large"),
-            Self::Format { depth, color } => write!(
-                f,
-                "expected 8-bit RGBA, found {}-bit {}",
-                bits(*depth),
-                color_name(*color)
-            ),
-            Self::Icon(error) => error.fmt(f),
-        }
-    }
-}
-
-impl core::error::Error for DecodeError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Read(error) => Some(error),
-            Self::Png(error) => Some(error),
-            Self::Icon(error) => Some(error),
-            Self::TooLarge | Self::Format { depth: _, color: _ } => None,
-        }
-    }
 }
 
 impl Icons {

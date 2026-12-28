@@ -5,6 +5,7 @@ use core::str::FromStr;
 use std::path::Path;
 
 use serde::{Deserialize, Deserializer, Serialize};
+use thiserror::Error;
 use toml::Value;
 
 pub use self::error::{LayoutRuleError, RulesTextError};
@@ -37,7 +38,8 @@ impl fmt::Display for LayoutMode {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("unknown layout mode")]
 pub struct UnknownLayoutMode;
 
 impl FromStr for LayoutMode {
@@ -50,14 +52,6 @@ impl FromStr for LayoutMode {
             .ok_or(UnknownLayoutMode)
     }
 }
-
-impl fmt::Display for UnknownLayoutMode {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("unknown layout mode")
-    }
-}
-
-impl core::error::Error for UnknownLayoutMode {}
 
 /// Only built through [`Self::new`] and deserialization, which both check that the file stays inside its folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

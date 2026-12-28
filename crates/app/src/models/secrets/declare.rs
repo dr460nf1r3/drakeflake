@@ -1,9 +1,9 @@
-use core::fmt;
 use std::path::Path;
 
 use drakeflake_render::{NixValue, OptionName, render_list};
 use drakeflake_state::{InputMode, ManagedOption};
 use serde::Deserialize;
+use thiserror::Error;
 
 use super::names::SecretName;
 use super::planned::{Planned, declares, sops_file};
@@ -37,53 +37,33 @@ pub struct Host<'a> {
     pub whole_system: bool,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Error)]
 pub enum DeclareError {
+    #[error("The secrets of this host are not read yet.")]
     Unread,
+    #[error("The sops-nix module is not loaded there.")]
     NoModule,
+    #[error("The file is no longer in the list.")]
     NoFile,
+    #[error("The file DrakeFlake writes is outside the flake, so it cannot point to a file in it.")]
     Outside,
+    #[error("{0} has characters that a path in Nix cannot hold. Rename the file.")]
     FileName(String),
+    #[error("The file has no key {0}.")]
     NoKey(String),
+    #[error("\"{0}\" cannot be the name of a secret.")]
     Name(String),
+    #[error("There is a secret with this name already: {}. Declare the key on its own with another name.", .0.join(", "))]
     Taken(Vec<String>),
+    #[error("The host has no {0}.")]
     Unknown(String),
+    #[error("The mode must be three or four digits from 0 to 7, such as 0440.")]
     Mode,
+    #[error("The path must start with /.")]
     Path,
+    #[error("Secrets of Home Manager have no owner, group or services to restart.")]
     SystemOnly,
 }
-
-impl fmt::Display for DeclareError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Unread => f.write_str("The secrets of this host are not read yet."),
-            Self::NoModule => f.write_str("The sops-nix module is not loaded there."),
-            Self::NoFile => f.write_str("The file is no longer in the list."),
-            Self::Outside => f.write_str(
-                "The file DrakeFlake writes is outside the flake, so it cannot point to a file in it.",
-            ),
-            Self::FileName(name) => write!(
-                f,
-                "{name} has characters that a path in Nix cannot hold. Rename the file."
-            ),
-            Self::NoKey(key) => write!(f, "The file has no key {key}."),
-            Self::Name(name) => write!(f, "\"{name}\" cannot be the name of a secret."),
-            Self::Taken(names) => write!(
-                f,
-                "There is a secret with this name already: {}. Declare the key on its own with another name.",
-                names.join(", ")
-            ),
-            Self::Unknown(name) => write!(f, "The host has no {name}."),
-            Self::Mode => f.write_str("The mode must be three or four digits from 0 to 7, such as 0440."),
-            Self::Path => f.write_str("The path must start with /."),
-            Self::SystemOnly => {
-                f.write_str("Secrets of Home Manager have no owner, group or services to restart.")
-            }
-        }
-    }
-}
-
-impl core::error::Error for DeclareError {}
 
 pub fn settings(request: &Request, host: &Host<'_>) -> Result<Vec<Setting>, DeclareError> {
     let file = host

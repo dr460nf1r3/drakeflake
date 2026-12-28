@@ -2,7 +2,6 @@ mod bootstrap;
 mod deploy;
 mod remembered;
 
-use core::fmt;
 use core::ops::RangeInclusive;
 use core::str::FromStr;
 use core::time::Duration;
@@ -14,6 +13,7 @@ pub use bootstrap::{
 pub use deploy::{BuildOnTarget, DeployGoal, DeployNixOption, Evaluator, FleetDeploy};
 pub use remembered::{FlakeDeploy, NodeDeploy};
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 use crate::switches::Enabled;
 
@@ -40,7 +40,8 @@ pub enum ProgramSource {
     FlakeInput,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("unknown fleet setting value")]
 pub struct UnknownChoice;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,7 +52,13 @@ pub enum FleetNumber {
     LogLines,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error(
+    "{} must be between {} and {}, not {value}",
+    .number.key(),
+    .number.range().start(),
+    .number.range().end()
+)]
 pub struct FleetOutOfRange {
     pub number: FleetNumber,
     pub value: u32,
@@ -127,14 +134,6 @@ impl FromStr for ProgramSource {
     }
 }
 
-impl fmt::Display for UnknownChoice {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("unknown fleet setting value")
-    }
-}
-
-impl core::error::Error for UnknownChoice {}
-
 impl FleetNumber {
     const ALL: [Self; 4] = [
         Self::StatusMinutes,
@@ -174,23 +173,6 @@ impl FromStr for FleetNumber {
             .ok_or(UnknownChoice)
     }
 }
-
-impl fmt::Display for FleetOutOfRange {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let range = self.number.range();
-
-        write!(
-            f,
-            "{} must be between {} and {}, not {}",
-            self.number.key(),
-            range.start(),
-            range.end(),
-            self.value
-        )
-    }
-}
-
-impl core::error::Error for FleetOutOfRange {}
 
 impl Default for Fleet {
     fn default() -> Self {

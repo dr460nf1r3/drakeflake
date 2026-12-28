@@ -2,9 +2,8 @@
 
 mod name;
 
-use core::fmt;
-
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 pub use self::name::{BadTargetName, TargetName};
 use crate::Nix;
@@ -27,11 +26,15 @@ pub struct Targets {
     list: Vec<SavedTarget>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum TargetsError {
+    #[error("{0}")]
     Name(BadTargetName),
+    #[error("There are two targets named \"{0}\".")]
     Taken(TargetName),
+    #[error("There is no target named \"{0}\".")]
     Unknown(String),
+    #[error("The loaded target cannot be removed.")]
     Active,
 }
 
@@ -267,19 +270,6 @@ impl Targets {
         Ok(name)
     }
 }
-
-impl fmt::Display for TargetsError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Name(error) => error.fmt(f),
-            Self::Taken(name) => write!(f, "There are two targets named \"{name}\"."),
-            Self::Unknown(name) => write!(f, "There is no target named \"{name}\"."),
-            Self::Active => f.write_str("The loaded target cannot be removed."),
-        }
-    }
-}
-
-impl core::error::Error for TargetsError {}
 
 #[cfg(test)]
 mod tests;

@@ -667,6 +667,7 @@ dependencies = [
  "serde_json",
  "syn 3.0.10",
  "tempfile",
+ "thiserror 2.0.24",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
@@ -682,6 +683,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -699,6 +701,7 @@ dependencies = [
  "sha2",
  "tar",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -716,6 +719,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -731,6 +735,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -742,6 +747,7 @@ dependencies = [
  "log",
  "serde",
  "tempfile",
+ "thiserror 2.0.24",
  "toml",
 ]
 
@@ -763,6 +769,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -781,6 +788,7 @@ dependencies = [
  "drakeflake-validate",
  "rnix",
  "rowan",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -800,6 +808,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -835,6 +844,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -855,6 +865,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -868,6 +879,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -903,6 +915,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -912,6 +925,7 @@ dependencies = [
  "drakeflake-exec",
  "log",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -971,6 +985,7 @@ dependencies = [
  "drakeflake-store",
  "drakeflake-validate",
  "tempfile",
+ "thiserror 2.0.24",
  "zbus",
 ]
 
@@ -984,6 +999,7 @@ dependencies = [
  "ast-grep-language",
  "regex",
  "serde",
+ "thiserror 2.0.24",
  "tree-sitter",
  "tree-sitter-javascript",
  "tree-sitter-qmljs",
@@ -1008,6 +1024,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1024,6 +1041,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1050,6 +1068,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1077,6 +1096,7 @@ name = "drakeflake-render"
 version = "1.2.0"
 dependencies = [
  "serde",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1085,6 +1105,7 @@ version = "1.2.0"
 dependencies = [
  "drakeflake-exec",
  "log",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1113,6 +1134,7 @@ dependencies = [
  "drakeflake-render",
  "serde",
  "serde_json",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1123,6 +1145,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1161,6 +1184,7 @@ dependencies = [
  "drakeflake-vulnix",
  "rustix",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1174,6 +1198,7 @@ dependencies = [
  "objc2",
  "objc2-app-kit",
  "png",
+ "thiserror 2.0.24",
  "tray-icon",
 ]
 
@@ -1185,6 +1210,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1195,6 +1221,7 @@ dependencies = [
  "rnix",
  "rowan",
  "serde_json",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1207,6 +1234,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]

@@ -3,13 +3,13 @@
 mod paths;
 mod target;
 
-use core::fmt;
 use std::path::Path;
 
 pub use paths::inside_flake;
 use paths::{local_path, remote_path};
 use serde::{Deserialize, Serialize};
 pub use target::{BootstrapTarget, DEFAULT_SSH_PORT, Network, is_local_target};
+use thiserror::Error;
 
 use crate::checks::NodeName;
 use crate::deploy::NixOption;
@@ -96,16 +96,27 @@ pub struct Bootstrap<'a> {
     pub run: &'a PerRun,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum BootstrapRefusal {
+    #[error("Choose at least one phase.")]
     NoPhase,
     /// The flake attribute would read the name as more than one attribute.
+    #[error(
+        "nixos-anywhere cannot install this node: its name may hold only letters, digits, dots, dashes and underscores."
+    )]
     NodeName,
+    #[error("Choose where the hardware config is written.")]
     HardwareWithoutPath,
+    #[error("The hardware config must be written inside the flake folder.")]
     HardwareOutsideFlake,
     /// A picked path that is not absolute or holds control characters. Names the option.
+    #[error("The path for {0} must be an absolute path without control characters.")]
     LocalPath(&'static str),
+    #[error(
+        "A disk key path on the node must be absolute and may hold only letters, digits and the characters . _ - + = @ % / in it."
+    )]
     RemotePath,
+    #[error("An ssh option must look like Name=value and must not start with a dash.")]
     SshOption,
 }
 
@@ -189,35 +200,6 @@ impl BootstrapOptions {
         self.wipes_disks() || self.phases.contains(&Phase::Install)
     }
 }
-
-impl fmt::Display for BootstrapRefusal {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoPhase => f.write_str("Choose at least one phase."),
-            Self::NodeName => f.write_str(
-                "nixos-anywhere cannot install this node: its name may hold only letters, digits, dots, dashes and underscores.",
-            ),
-            Self::HardwareWithoutPath => {
-                f.write_str("Choose where the hardware config is written.")
-            }
-            Self::HardwareOutsideFlake => {
-                f.write_str("The hardware config must be written inside the flake folder.")
-            }
-            Self::LocalPath(option) => write!(
-                f,
-                "The path for {option} must be an absolute path without control characters."
-            ),
-            Self::RemotePath => f.write_str(
-                "A disk key path on the node must be absolute and may hold only letters, digits and the characters . _ - + = @ % / in it.",
-            ),
-            Self::SshOption => f.write_str(
-                "An ssh option must look like Name=value and must not start with a dash.",
-            ),
-        }
-    }
-}
-
-impl core::error::Error for BootstrapRefusal {}
 
 /// The arguments after the nixos-anywhere program. The flake is `.`, since the run's cwd is the
 /// flake folder, so a folder name with spaces or `#` never reaches the flake reference.

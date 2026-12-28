@@ -1,8 +1,8 @@
-use core::fmt;
 use core::str::FromStr;
 use core::time::Duration;
 
 use drakeflake_exec::{Captured, Context};
+use thiserror::Error;
 
 use crate::error::UnitsError;
 use crate::name::UnitName;
@@ -25,7 +25,8 @@ pub enum Action {
     Reload,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("Unknown action \"{0}\" for a unit")]
 pub struct UnknownAction(String);
 
 impl Manager {
@@ -78,14 +79,6 @@ impl FromStr for Action {
             .ok_or_else(|| UnknownAction(verb.to_owned()))
     }
 }
-
-impl fmt::Display for UnknownAction {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Unknown action \"{}\" for a unit", self.0)
-    }
-}
-
-impl core::error::Error for UnknownAction {}
 
 /// The arguments of `systemctl`.
 #[must_use = "the argv is only built"]

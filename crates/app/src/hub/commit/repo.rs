@@ -1,7 +1,6 @@
 #[cfg(test)]
 mod tests;
 
-use core::fmt;
 use core::time::Duration;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt as _;
@@ -11,6 +10,7 @@ use drakeflake_exec::{Captured, Context, ExecError, LONG_TIMEOUT};
 use drakeflake_file::resolve_existing;
 use drakeflake_flake::lock::{LockedInput, parse_lock, read_lock};
 use drakeflake_git::RepositoryError;
+use thiserror::Error;
 
 use crate::hub::argv::arg;
 
@@ -20,39 +20,12 @@ const SHORT_HASH: usize = 7;
 
 const FALLBACK_NAME: &str = "DrakeFlake";
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum GitError {
-    Run(ExecError),
+    #[error("{0}")]
+    Run(#[source] ExecError),
+    #[error("{}", failure(*.code, .stderr))]
     Failed { code: Option<i32>, stderr: String },
-}
-
-impl fmt::Display for GitError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Run(error) => error.fmt(f),
-            Self::Failed { code, stderr } => {
-                match code {
-                    Some(code) => write!(f, "git exited with code {code}")?,
-                    None => f.write_str("git was stopped by a signal")?,
-                }
-
-                if stderr.is_empty() {
-                    Ok(())
-                } else {
-                    write!(f, ": {stderr}")
-                }
-            }
-        }
-    }
-}
-
-impl core::error::Error for GitError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Run(error) => Some(error),
-            Self::Failed { code: _, stderr: _ } => None,
-        }
-    }
 }
 
 impl GitError {
@@ -68,6 +41,19 @@ impl GitError {
 pub enum Repository {
     Existing,
     Created,
+}
+
+fn failure(code: Option<i32>, stderr: &str) -> String {
+    let ended = code.map_or_else(
+        || "git was stopped by a signal".to_owned(),
+        |code| format!("git exited with code {code}"),
+    );
+
+    if stderr.is_empty() {
+        ended
+    } else {
+        format!("{ended}: {stderr}")
+    }
 }
 
 pub fn ensure_repository(exec: &Context, dir: &Path) -> Result<Repository, GitError> {

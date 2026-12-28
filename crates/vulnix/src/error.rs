@@ -1,44 +1,25 @@
-use core::fmt;
 use std::io;
 use std::path::PathBuf;
 
 use drakeflake_exec::ExecError;
 use drakeflake_fs::DirsError;
+use thiserror::Error;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum VulnixError {
+    #[error("This machine runs no NixOS or nix-darwin system.")]
     NoSystem,
-    Run(ExecError),
+    #[error("{0}")]
+    Run(#[source] ExecError),
     /// The last line vulnix printed.
+    #[error("vulnix failed: {0}")]
     Vulnix(String),
-    BadAnswer(serde_json::Error),
-    NoFolder(DirsError),
-    File(PathBuf, io::Error),
-    BadFile(PathBuf, serde_json::Error),
-}
-
-impl fmt::Display for VulnixError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoSystem => f.write_str("This machine runs no NixOS or nix-darwin system."),
-            Self::Run(error) => error.fmt(f),
-            Self::Vulnix(message) => write!(f, "vulnix failed: {message}"),
-            Self::BadAnswer(error) => write!(f, "vulnix gave an unexpected answer: {error}"),
-            Self::NoFolder(error) => error.fmt(f),
-            Self::File(path, error) => write!(f, "Cannot use {}: {error}", path.display()),
-            Self::BadFile(path, error) => write!(f, "Cannot read {}: {error}", path.display()),
-        }
-    }
-}
-
-impl core::error::Error for VulnixError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Run(error) => Some(error),
-            Self::BadAnswer(error) | Self::BadFile(_, error) => Some(error),
-            Self::NoFolder(error) => Some(error),
-            Self::File(_, error) => Some(error),
-            Self::NoSystem | Self::Vulnix(_) => None,
-        }
-    }
+    #[error("vulnix gave an unexpected answer: {0}")]
+    BadAnswer(#[source] serde_json::Error),
+    #[error("{0}")]
+    NoFolder(#[source] DirsError),
+    #[error("Cannot use {0}: {1}")]
+    File(PathBuf, #[source] io::Error),
+    #[error("Cannot read {0}: {1}")]
+    BadFile(PathBuf, #[source] serde_json::Error),
 }

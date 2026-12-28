@@ -3,76 +3,39 @@ use std::path::PathBuf;
 
 use drakeflake_flake::FlakeError;
 use drakeflake_fs::DirsError;
+use thiserror::Error;
 
 use super::super::terminal::LaunchError;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum BuildError {
+    #[error("\"{0}\" is not a package attribute")]
     NotAttribute(String),
-    NoCache(DirsError),
-    Installable(FlakeError),
+    #[error("{0}")]
+    NoCache(#[source] DirsError),
+    #[error("{0}")]
+    Installable(#[source] FlakeError),
+    #[error("cannot create {dir}: {source}")]
     LinkDir {
         dir: PathBuf,
         source: std::io::Error,
     },
-    Build(FlakeError),
-}
-
-impl fmt::Display for BuildError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotAttribute(attr) => write!(f, "\"{attr}\" is not a package attribute"),
-            Self::NoCache(error) => error.fmt(f),
-            Self::Installable(error) | Self::Build(error) => error.fmt(f),
-            Self::LinkDir { dir, source } => write!(f, "cannot create {}: {source}", dir.display()),
-        }
-    }
-}
-
-impl core::error::Error for BuildError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NotAttribute(_) => None,
-            Self::NoCache(error) => Some(error),
-            Self::Installable(error) | Self::Build(error) => Some(error),
-            Self::LinkDir { source, dir: _ } => Some(source),
-        }
-    }
+    #[error("{0}")]
+    Build(#[source] FlakeError),
 }
 
 /// Why a program the app needs is neither installed nor built.
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum ToolError {
+    #[error("{0} is not installed, and no flake is loaded to get it from.")]
     NoTarget(&'static str),
+    #[error("The package {0} has no program of that name.")]
     NoProgram(&'static str),
+    #[error("Cannot get {name}: {source}")]
     Build {
         name: &'static str,
         source: BuildError,
     },
-}
-
-impl fmt::Display for ToolError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoTarget(name) => write!(
-                f,
-                "{name} is not installed, and no flake is loaded to get it from."
-            ),
-            Self::NoProgram(name) => {
-                write!(f, "The package {name} has no program of that name.")
-            }
-            Self::Build { name, source } => write!(f, "Cannot get {name}: {source}"),
-        }
-    }
-}
-
-impl core::error::Error for ToolError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NoTarget(_) | Self::NoProgram(_) => None,
-            Self::Build { source, name: _ } => Some(source),
-        }
-    }
 }
 
 #[derive(Debug)]

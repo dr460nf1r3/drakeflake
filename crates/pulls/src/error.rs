@@ -1,35 +1,49 @@
-use core::fmt;
-
 use drakeflake_flake::LockError;
 use drakeflake_request::RequestError;
+use thiserror::Error;
 
 use crate::repo::Repo;
 use crate::store::StoreError;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum PullsError {
+    #[error("No local flake is loaded yet.")]
     NotLocal,
-    NoState(drakeflake_fs::DirsError),
-    Lock(LockError),
-    Store(StoreError),
-    Github(GithubError),
+    #[error("There is no folder for the list: {0}")]
+    NoState(#[source] drakeflake_fs::DirsError),
+    #[error("{0}")]
+    Lock(#[source] LockError),
+    #[error("{0}")]
+    Store(#[source] StoreError),
+    #[error("{0}")]
+    Github(#[source] GithubError),
+    #[error("No input of this flake locks {0}.")]
     NotAnInput(Repo),
+    #[error("This pull request is already in the list.")]
     AlreadyTracked,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum GithubError {
-    Request(RequestError),
+    #[error("{}", request_text(.0))]
+    Request(#[from] RequestError),
     /// Seconds since the epoch when GitHub answers again, if it said so.
+    #[error("GitHub's request limit is reached.")]
     LimitReached(Option<i64>),
+    #[error("GitHub does not know this pull request.")]
     NotFound,
     /// One of the two commits of a comparison is gone.
+    #[error("GitHub no longer has the commits to compare. Update the flake input.")]
     CommitsGone,
     /// Only with a token.
+    #[error("GitHub refuses the token of the GitHub CLI. Log in again with gh auth login.")]
     TokenRefused,
     /// The repository has another name now, and the answer points there.
+    #[error("The repository has a new name on GitHub. Change the address of the flake input.")]
     Moved,
+    #[error("GitHub answered with the error {0}.")]
     Status(u16),
+    #[error("GitHub's answer cannot be read: {0}")]
     BadAnswer(String),
 }
 
@@ -62,71 +76,11 @@ impl GithubError {
     }
 }
 
-impl fmt::Display for GithubError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Request(RequestError::Run(error)) => error.fmt(f),
-            Self::Request(error) => write!(f, "GitHub cannot be reached: {error}"),
-            Self::LimitReached(_) => f.write_str("GitHub's request limit is reached."),
-            Self::NotFound => f.write_str("GitHub does not know this pull request."),
-            Self::CommitsGone => {
-                f.write_str("GitHub no longer has the commits to compare. Update the flake input.")
-            }
-            Self::TokenRefused => f.write_str(
-                "GitHub refuses the token of the GitHub CLI. Log in again with gh auth login.",
-            ),
-            Self::Moved => f.write_str(
-                "The repository has a new name on GitHub. Change the address of the flake input.",
-            ),
-            Self::Status(code) => write!(f, "GitHub answered with the error {code}."),
-            Self::BadAnswer(reason) => write!(f, "GitHub's answer cannot be read: {reason}"),
-        }
-    }
-}
-
-impl core::error::Error for GithubError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Request(error) => Some(error),
-            Self::LimitReached(_)
-            | Self::NotFound
-            | Self::CommitsGone
-            | Self::TokenRefused
-            | Self::Moved
-            | Self::Status(_)
-            | Self::BadAnswer(_) => None,
-        }
-    }
-}
-
-impl From<RequestError> for GithubError {
-    fn from(error: RequestError) -> Self {
-        Self::Request(error)
-    }
-}
-
-impl fmt::Display for PullsError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotLocal => f.write_str("No local flake is loaded yet."),
-            Self::NoState(error) => write!(f, "There is no folder for the list: {error}"),
-            Self::Lock(error) => error.fmt(f),
-            Self::Store(error) => error.fmt(f),
-            Self::Github(error) => error.fmt(f),
-            Self::NotAnInput(repo) => write!(f, "No input of this flake locks {repo}."),
-            Self::AlreadyTracked => f.write_str("This pull request is already in the list."),
-        }
-    }
-}
-
-impl core::error::Error for PullsError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NoState(error) => Some(error),
-            Self::Lock(error) => Some(error),
-            Self::Store(error) => Some(error),
-            Self::Github(error) => Some(error),
-            Self::NotLocal | Self::NotAnInput(_) | Self::AlreadyTracked => None,
+fn request_text(error: &RequestError) -> String {
+    match error {
+        RequestError::Run(cause) => cause.to_string(),
+        RequestError::Failed(_) | RequestError::TooLarge(_) => {
+            format!("GitHub cannot be reached: {error}")
         }
     }
 }

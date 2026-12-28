@@ -56,12 +56,12 @@ mod test_rng;
 #[cfg(test)]
 mod tests;
 
-use core::fmt;
 use std::ffi::OsString;
 use std::path::Path;
 
 use qtbridge::{QListModel, QListModelBase};
 use serde::Serialize;
+use thiserror::Error;
 
 const PAGE_SIZE: usize = 100;
 
@@ -71,9 +71,11 @@ struct TopResult<Row> {
     pub rows: Vec<Row>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 enum OpenFolderError {
+    #[error("There is no folder to open")]
     NoFolder,
+    #[error(transparent)]
     Opener(crate::hub::terminal::LaunchError),
 }
 
@@ -83,25 +85,6 @@ impl<Row> TopResult<Row> {
         Self {
             total: 0,
             rows: Vec::new(),
-        }
-    }
-}
-
-impl fmt::Display for OpenFolderError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoFolder => f.write_str("There is no folder to open"),
-            Self::Opener(error) => error.fmt(f),
-        }
-    }
-}
-
-/// `Display` shows the opener's message, so its cause comes next in the chain.
-impl core::error::Error for OpenFolderError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NoFolder => None,
-            Self::Opener(error) => error.source(),
         }
     }
 }

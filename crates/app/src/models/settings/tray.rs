@@ -1,10 +1,10 @@
 #[cfg(test)]
 mod tests;
 
-use core::fmt;
 use std::path::{Path, PathBuf};
 
 use drakeflake_config::{Interval, OutOfRange, Tray};
+use thiserror::Error;
 
 use super::SettingsModel;
 
@@ -34,33 +34,16 @@ const LAUNCH_AGENT: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 </plist>
 "#;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum TrayError {
-    Start(crate::hub::terminal::LaunchError),
+    #[error("Could not start the tray: {0}")]
+    Start(#[source] crate::hub::terminal::LaunchError),
+    #[error("Cannot change {file}: {error}")]
     Autostart {
         file: PathBuf,
+        #[source]
         error: std::io::Error,
     },
-}
-
-impl fmt::Display for TrayError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Start(error) => write!(f, "Could not start the tray: {error}"),
-            Self::Autostart { file, error } => {
-                write!(f, "Cannot change {}: {error}", file.display())
-            }
-        }
-    }
-}
-
-impl core::error::Error for TrayError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Start(error) => Some(error),
-            Self::Autostart { error, file: _ } => Some(error),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

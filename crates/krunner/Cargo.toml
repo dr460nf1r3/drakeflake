@@ -17,6 +17,7 @@ drakeflake-open.workspace = true
 drakeflake-render.workspace = true
 drakeflake-store.workspace = true
 drakeflake-validate.workspace = true
+thiserror.workspace = true
 zbus.workspace = true
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]

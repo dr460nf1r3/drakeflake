@@ -2,6 +2,7 @@ use core::fmt;
 use core::str::FromStr;
 
 use serde::Serialize;
+use thiserror::Error;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -101,16 +102,9 @@ impl fmt::Display for TypeKind {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("unknown type kind \"{0}\"")]
 pub struct UnknownTypeKind(pub String);
-
-impl fmt::Display for UnknownTypeKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "unknown type kind \"{}\"", self.0)
-    }
-}
-
-impl core::error::Error for UnknownTypeKind {}
 
 impl FromStr for TypeKind {
     type Err = UnknownTypeKind;

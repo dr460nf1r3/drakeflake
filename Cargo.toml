@@ -122,6 +122,7 @@ sha2 = { version = "0.11", default-features = false }
 syn = { version = "3", features = ["full"] }
 tar = { version = "0.4", default-features = false }
 tempfile = "3"
+thiserror = { version = "2", default-features = false, features = ["std"] }
 toml = "1"
 tray-icon = { version = "0.29", default-features = false }
 tree-sitter = "0.27"

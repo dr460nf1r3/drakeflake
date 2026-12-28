@@ -1,6 +1,5 @@
 //! Everything the user sets, for the system and every Home Manager user.
 
-use core::fmt;
 use core::str::FromStr as _;
 use std::collections::BTreeSet;
 
@@ -9,6 +8,7 @@ use drakeflake_render::UserName;
 use drakeflake_store::{ParseError, ValueSnapshot};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use thiserror::Error;
 
 use crate::cache::{Cache, CacheUse, VALUES_FILE, VALUES_SKIP_FILE, tree_file};
 use crate::evaluate::{EvalContext, values_text};
@@ -19,31 +19,14 @@ const COMMITS_CACHED: usize = 6;
 /// The system repeats every Home Manager setting in it.
 const HOME_USERS_OPTION: &str = "home-manager.users";
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum SettingsError {
-    Evaluate(FlakeError),
-    Read(serde_json::Error),
-    Parse(ParseError),
-}
-
-impl fmt::Display for SettingsError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Evaluate(error) => error.fmt(f),
-            Self::Read(error) => error.fmt(f),
-            Self::Parse(error) => error.fmt(f),
-        }
-    }
-}
-
-impl core::error::Error for SettingsError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Evaluate(error) => Some(error),
-            Self::Read(error) => Some(error),
-            Self::Parse(error) => Some(error),
-        }
-    }
+    #[error("{0}")]
+    Evaluate(#[source] FlakeError),
+    #[error("{0}")]
+    Read(#[source] serde_json::Error),
+    #[error("{0}")]
+    Parse(#[source] ParseError),
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]

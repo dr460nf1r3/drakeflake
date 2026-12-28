@@ -1,8 +1,9 @@
-use core::fmt;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io;
 use std::path::PathBuf;
+
+use thiserror::Error;
 
 use crate::tracked::Tracked;
 
@@ -24,10 +25,12 @@ pub struct Loaded {
     pub set_aside: Option<PathBuf>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum StoreError {
-    Io(PathBuf, io::Error),
-    Json(serde_json::Error),
+    #[error("Cannot use {0}: {1}")]
+    Io(PathBuf, #[source] io::Error),
+    #[error("Cannot store the pull requests: {0}")]
+    Json(#[source] serde_json::Error),
 }
 
 impl Store {
@@ -126,24 +129,6 @@ impl Store {
 
     fn io(&self, error: io::Error) -> StoreError {
         StoreError::Io(self.path.clone(), error)
-    }
-}
-
-impl fmt::Display for StoreError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Io(path, error) => write!(f, "Cannot use {}: {error}", path.display()),
-            Self::Json(error) => write!(f, "Cannot store the pull requests: {error}"),
-        }
-    }
-}
-
-impl core::error::Error for StoreError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Io(_, error) => Some(error),
-            Self::Json(error) => Some(error),
-        }
     }
 }
 

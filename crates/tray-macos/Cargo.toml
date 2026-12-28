@@ -15,6 +15,7 @@ notify.workspace = true
 objc2.workspace = true
 objc2-app-kit.workspace = true
 png.workspace = true
+thiserror.workspace = true
 tray-icon.workspace = true
 
 [lints]

@@ -3,25 +3,19 @@ use std::path::PathBuf;
 
 use drakeflake_fs::DirsError;
 use drakeflake_request::RequestError;
+use thiserror::Error;
 
 use super::super::HubError;
 use super::super::try_package::BuildError;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub(super) enum LocatorError {
+    #[error("{}", HubError::NoTarget)]
     NoTarget,
+    #[error("{0}")]
     Build(BuildError),
+    #[error("nix-index has no nix-locate")]
     NoLocate,
-}
-
-impl fmt::Display for LocatorError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoTarget => HubError::NoTarget.fmt(f),
-            Self::Build(error) => error.fmt(f),
-            Self::NoLocate => f.write_str("nix-index has no nix-locate"),
-        }
-    }
 }
 
 #[derive(Debug)]

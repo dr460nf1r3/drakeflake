@@ -3,6 +3,7 @@ use core::str::FromStr;
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 /// The QML getters call `blur_env_override` on every read, so warn once.
 static WARNED_UNKNOWN_BLUR: AtomicBool = AtomicBool::new(false);
@@ -16,7 +17,8 @@ pub enum BlurMode {
     Off,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("unknown blur mode")]
 pub struct UnknownBlurMode;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,14 +71,6 @@ impl FromStr for BlurMode {
         }
     }
 }
-
-impl fmt::Display for UnknownBlurMode {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("unknown blur mode")
-    }
-}
-
-impl core::error::Error for UnknownBlurMode {}
 
 #[must_use = "the override is lost otherwise"]
 pub fn blur_env_override() -> Option<BlurMode> {

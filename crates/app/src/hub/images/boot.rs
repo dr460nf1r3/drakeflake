@@ -1,9 +1,9 @@
-use core::fmt;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_flake::Nix;
+use thiserror::Error;
 
 use super::super::argv::{arg, echo};
 use super::super::services::Services;
@@ -13,25 +13,18 @@ use super::super::{Hub, HubError, ImagesMsg, find_program, terminal, try_package
 const VM_MEMORY_MIB: &str = "4096";
 const VM_CPUS: &str = "2";
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 enum BootError {
+    #[error("{0}")]
     Hub(HubError),
+    #[error("{0}")]
     BuildQemu(try_package::BuildError),
+    #[error("QEMU has no {0}")]
     NoQemu(String),
+    #[error("{0}")]
     Cache(drakeflake_fs::DirsError),
+    #[error("{0}")]
     Launch(terminal::LaunchError),
-}
-
-impl fmt::Display for BootError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Hub(error) => error.fmt(f),
-            Self::BuildQemu(error) => error.fmt(f),
-            Self::NoQemu(name) => write!(f, "QEMU has no {name}"),
-            Self::Cache(error) => error.fmt(f),
-            Self::Launch(error) => error.fmt(f),
-        }
-    }
 }
 
 pub fn start_image(owner: &Arc<Hub>, file: PathBuf, efi: bool) {

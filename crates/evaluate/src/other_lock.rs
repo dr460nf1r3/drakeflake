@@ -1,46 +1,29 @@
 //! Another `flake.lock` for a flake, in a folder of its own, so the flake stays as it is.
 
-use core::fmt;
 use std::path::{Path, PathBuf};
 
 use drakeflake_flake::lock::{self, Inputs, LockedInput, UpdateCheck, UpdatePlan};
 use drakeflake_flake::{FlakeError, LockError, Nix, Notice, Target, upgrade_notices};
 use tempfile::TempDir;
+use thiserror::Error;
 
 const LOCK_NAME: &str = "flake.lock";
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum PreviewError {
+    #[error("This needs a local flake directory.")]
     NotLocal,
+    #[error("The preview was cancelled.")]
     Cancelled,
-    Folder(std::io::Error),
-    Lock(LockError),
+    #[error("Cannot create a temporary folder: {0}")]
+    Folder(#[source] std::io::Error),
+    #[error("{0}")]
+    Lock(#[source] LockError),
     /// Nix could not lock the newer inputs, for example without a network.
-    Relock(FlakeError),
-    Flake(FlakeError),
-}
-
-impl fmt::Display for PreviewError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotLocal => f.write_str("This needs a local flake directory."),
-            Self::Cancelled => f.write_str("The preview was cancelled."),
-            Self::Folder(error) => write!(f, "Cannot create a temporary folder: {error}"),
-            Self::Lock(error) => error.fmt(f),
-            Self::Relock(error) | Self::Flake(error) => error.fmt(f),
-        }
-    }
-}
-
-impl core::error::Error for PreviewError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NotLocal | Self::Cancelled => None,
-            Self::Folder(error) => Some(error),
-            Self::Lock(error) => Some(error),
-            Self::Relock(error) | Self::Flake(error) => Some(error),
-        }
-    }
+    #[error("{0}")]
+    Relock(#[source] FlakeError),
+    #[error("{0}")]
+    Flake(#[source] FlakeError),
 }
 
 /// Removes the lock again when dropped.

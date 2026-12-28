@@ -1,11 +1,11 @@
 //! The roll back records of every flake, in one file of the state dir.
 
-use core::fmt;
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use drakeflake_fleet::{RollbackRecord, RollbackRecords};
+use thiserror::Error;
 
 use crate::hub::CacheRoot;
 
@@ -19,12 +19,17 @@ pub struct RecordFile {
     path: PathBuf,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum RecordError {
     /// The file exists but does not parse. Writing would drop the records of every other node.
-    Unreadable(PathBuf, serde_json::Error),
-    Read(PathBuf, io::Error),
-    Write(PathBuf, io::Error),
+    #[error(
+        "The roll back records in {0} cannot be read: {1}. Move the file away to deploy again."
+    )]
+    Unreadable(PathBuf, #[source] serde_json::Error),
+    #[error("Cannot read {0}: {1}")]
+    Read(PathBuf, #[source] io::Error),
+    #[error("Cannot write {0}: {1}")]
+    Write(PathBuf, #[source] io::Error),
 }
 
 impl RecordFile {
@@ -94,29 +99,6 @@ impl RecordFile {
             .inspect_err(|error| log::warn!("{error}"))
             .map(|records| records.of_flake(flake))
             .unwrap_or_default()
-    }
-}
-
-impl fmt::Display for RecordError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Unreadable(path, error) => write!(
-                f,
-                "The roll back records in {} cannot be read: {error}. Move the file away to deploy again.",
-                path.display()
-            ),
-            Self::Read(path, error) => write!(f, "Cannot read {}: {error}", path.display()),
-            Self::Write(path, error) => write!(f, "Cannot write {}: {error}", path.display()),
-        }
-    }
-}
-
-impl core::error::Error for RecordError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Unreadable(_, error) => Some(error),
-            Self::Read(_, error) | Self::Write(_, error) => Some(error),
-        }
     }
 }
 

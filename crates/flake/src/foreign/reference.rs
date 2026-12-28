@@ -1,7 +1,7 @@
-use core::fmt;
 use core::str::FromStr;
 
 use serde::Serialize;
+use thiserror::Error;
 
 const PAGES: [(&str, &str); 2] = [
     ("https://github.com/", "github"),
@@ -25,7 +25,10 @@ const ARCHIVES: [&str; 7] = [
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FlakeReference(String);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error(
+    "This is not the address of a flake. Use github:owner/repository, the address of a repository on GitHub or GitLab, git+https:// or the https:// address of a tarball."
+)]
 pub struct BadReference;
 
 impl FlakeReference {
@@ -109,16 +112,6 @@ impl FromStr for FlakeReference {
         }
     }
 }
-
-impl fmt::Display for BadReference {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(
-            "This is not the address of a flake. Use github:owner/repository, the address of a repository on GitHub or GitLab, git+https:// or the https:// address of a tarball.",
-        )
-    }
-}
-
-impl core::error::Error for BadReference {}
 
 fn is_archive(address: &str) -> bool {
     let path = address.split('?').next().unwrap_or(address);

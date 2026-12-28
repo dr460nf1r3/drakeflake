@@ -1,42 +1,26 @@
 use core::error::Error;
-use core::fmt;
 
 use drakeflake_file::FileError;
 use drakeflake_state::StateError;
+use thiserror::Error;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum HubError {
+    #[error("Another operation is still running")]
     Busy,
+    #[error("No system is selected yet")]
     NoTarget,
+    #[error("The flake is not a local folder")]
     NoLocalFlake,
+    #[error("{0}")]
     Invalid(String),
-    Library(Box<dyn Error + Send + Sync>),
+    #[error("{0}")]
+    Library(#[source] Box<dyn Error + Send + Sync>),
 }
 
 impl HubError {
     pub fn invalid(reason: impl Into<String>) -> Self {
         Self::Invalid(reason.into())
-    }
-}
-
-impl fmt::Display for HubError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Busy => f.write_str("Another operation is still running"),
-            Self::NoTarget => f.write_str("No system is selected yet"),
-            Self::NoLocalFlake => f.write_str("The flake is not a local folder"),
-            Self::Invalid(reason) => f.write_str(reason),
-            Self::Library(error) => error.fmt(f),
-        }
-    }
-}
-
-impl Error for HubError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::Library(error) => Some(error.as_ref()),
-            Self::Busy | Self::NoTarget | Self::NoLocalFlake | Self::Invalid(_) => None,
-        }
     }
 }
 

@@ -1,10 +1,10 @@
 #[cfg(test)]
 mod tests;
 
-use core::fmt;
 use std::borrow::Cow;
 
 use drakeflake_render::render_attr_name;
+use thiserror::Error;
 
 use super::{PersistEntry, PersistKind, PersistScope, Persistence};
 use crate::flake_target::store_relative;
@@ -71,26 +71,15 @@ pub struct NewPlace {
     pub entry: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum PlaceError {
+    #[error("\"{}\" cannot be persisted", .0.escape_debug())]
     NotPersistable(String),
+    #[error("No storage location is selected")]
     NoStorage,
+    #[error("{path} is not in {folder}")]
     OutsideHome { path: String, folder: String },
 }
-
-impl fmt::Display for PlaceError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotPersistable(path) => {
-                write!(f, "\"{}\" cannot be persisted", path.escape_debug())
-            }
-            Self::NoStorage => f.write_str("No storage location is selected"),
-            Self::OutsideHome { path, folder } => write!(f, "{path} is not in {folder}"),
-        }
-    }
-}
-
-impl core::error::Error for PlaceError {}
 
 impl PersistPlace {
     #[must_use = "only derives the name"]

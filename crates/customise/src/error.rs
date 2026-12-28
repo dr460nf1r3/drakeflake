@@ -7,29 +7,43 @@ use drakeflake_flake::FlakeError;
 use drakeflake_pulls::GithubError;
 use drakeflake_request::RequestError;
 use drakeflake_state::{ArgumentName, BadSource, Repo, Tag};
+use thiserror::Error;
 
 use crate::patch::MAX_PATCH_BYTES;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum PatchError {
-    Read(PathBuf, io::Error),
+    #[error("Cannot read {0}: {1}")]
+    Read(PathBuf, #[source] io::Error),
+    #[error("A patch can have {} KiB at most.", MAX_PATCH_BYTES / 1024)]
     TooLarge,
+    #[error("The patch is not UTF-8 text.")]
     NotText,
+    #[error("This is not a patch. It changes no lines of a file.")]
     NotAPatch,
+    #[error("Enter an address that starts with https://.")]
     Address,
-    Request(RequestError),
-    Pull(GithubError),
+    #[error("{}", request_message("The patch cannot be downloaded", .0))]
+    Request(#[source] RequestError),
+    #[error("{0}")]
+    Pull(#[source] GithubError),
     /// A pull request of nixpkgs changes the recipe and not the source of the program.
+    #[error("nixpkgs #{0} changes how packages are built, not the source of this program.")]
     Recipe(u32),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum SourceError {
-    Name(BadSource),
+    #[error("{0}")]
+    Name(#[source] BadSource),
+    #[error("The tag {} has no version number.", .0.as_str())]
     NoVersion(Tag),
-    Tags(RequestError),
+    #[error("{}", request_message("The tags cannot be read", .0))]
+    Tags(#[source] RequestError),
+    #[error("{0} has no tag with a version.")]
     NoVersions(Repo),
-    Fetch(FlakeError),
+    #[error("The source cannot be downloaded: {0}")]
+    Fetch(#[source] FlakeError),
 }
 
 #[derive(Debug)]
@@ -61,42 +75,6 @@ impl TrialError {
     }
 }
 
-impl fmt::Display for PatchError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Read(path, error) => write!(f, "Cannot read {}: {error}", path.display()),
-            Self::TooLarge => write!(
-                f,
-                "A patch can have {} KiB at most.",
-                MAX_PATCH_BYTES / 1024
-            ),
-            Self::NotText => f.write_str("The patch is not UTF-8 text."),
-            Self::NotAPatch => f.write_str("This is not a patch. It changes no lines of a file."),
-            Self::Address => f.write_str("Enter an address that starts with https://."),
-            Self::Request(RequestError::Run(error)) => error.fmt(f),
-            Self::Request(error) => write!(f, "The patch cannot be downloaded: {error}"),
-            Self::Pull(error) => error.fmt(f),
-            Self::Recipe(number) => write!(
-                f,
-                "nixpkgs #{number} changes how packages are built, not the source of this program."
-            ),
-        }
-    }
-}
-
-impl fmt::Display for SourceError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Name(error) => error.fmt(f),
-            Self::NoVersion(tag) => write!(f, "The tag {} has no version number.", tag.as_str()),
-            Self::Tags(RequestError::Run(error)) => error.fmt(f),
-            Self::Tags(error) => write!(f, "The tags cannot be read: {error}"),
-            Self::NoVersions(repo) => write!(f, "{repo} has no tag with a version."),
-            Self::Fetch(error) => write!(f, "The source cannot be downloaded: {error}"),
-        }
-    }
-}
-
 impl fmt::Display for TrialError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -124,30 +102,6 @@ impl fmt::Display for TrialError {
     }
 }
 
-impl core::error::Error for PatchError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Read(_, error) => Some(error),
-            Self::Request(error) => Some(error),
-            Self::Pull(error) => Some(error),
-            Self::TooLarge | Self::NotText | Self::NotAPatch | Self::Address | Self::Recipe(_) => {
-                None
-            }
-        }
-    }
-}
-
-impl core::error::Error for SourceError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Name(error) => Some(error),
-            Self::Tags(error) => Some(error),
-            Self::Fetch(error) => Some(error),
-            Self::NoVersion(_) | Self::NoVersions(_) => None,
-        }
-    }
-}
-
 impl core::error::Error for TrialError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
@@ -160,6 +114,14 @@ impl core::error::Error for TrialError {
 impl From<FileError> for TrialError {
     fn from(error: FileError) -> Self {
         Self::Render(error)
+    }
+}
+
+fn request_message(what: &str, error: &RequestError) -> String {
+    if let RequestError::Run(error) = error {
+        error.to_string()
+    } else {
+        format!("{what}: {error}")
     }
 }
 

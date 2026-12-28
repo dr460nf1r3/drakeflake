@@ -1,6 +1,5 @@
 //! One JSON message per connection, ended by the sender, and a short answer once the window has it.
 
-use core::fmt;
 use core::time::Duration;
 use std::fs::{File, OpenOptions, Permissions, TryLockError};
 use std::io::{self, ErrorKind, Read as _, Write as _};
@@ -9,6 +8,8 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::thread;
+
+use thiserror::Error;
 
 use crate::OpenRequest;
 
@@ -34,31 +35,15 @@ impl Drop for Listener {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum SendError {
-    NoWindow(io::Error),
+    #[error("no window is open: {0}")]
+    NoWindow(#[source] io::Error),
     /// A window of an older version does not know every page and field.
+    #[error("the window refused the request")]
     Refused,
-    Broken(io::Error),
-}
-
-impl fmt::Display for SendError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoWindow(error) => write!(f, "no window is open: {error}"),
-            Self::Refused => f.write_str("the window refused the request"),
-            Self::Broken(error) => write!(f, "the window did not answer: {error}"),
-        }
-    }
-}
-
-impl core::error::Error for SendError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NoWindow(error) | Self::Broken(error) => Some(error),
-            Self::Refused => None,
-        }
-    }
+    #[error("the window did not answer: {0}")]
+    Broken(#[source] io::Error),
 }
 
 /// `None` while another window listens.

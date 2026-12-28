@@ -1,4 +1,3 @@
-use core::fmt;
 use core::time::Duration;
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -10,6 +9,7 @@ use drakeflake_flake::{source_file, source_prefix};
 use drakeflake_render::OptionName;
 use drakeflake_store::ValueSnapshot;
 use serde::Serialize;
+use thiserror::Error;
 
 use super::argv::arg;
 use super::programs::NIX_STORE;
@@ -28,37 +28,19 @@ pub struct Location {
     pub local: bool,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum OpenError {
+    #[error("Could not open {0}: not an absolute path")]
     NotAbsolute(String),
+    #[error("Could not open {0}: only .nix files are opened")]
     NotNix(String),
+    #[error("Could not open {0}: it is a symlink")]
     Symlink(String),
+    #[error("Could not open {file}: {source}")]
     Launch {
         file: PathBuf,
         source: terminal::LaunchError,
     },
-}
-
-impl fmt::Display for OpenError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotAbsolute(file) => write!(f, "Could not open {file}: not an absolute path"),
-            Self::NotNix(file) => write!(f, "Could not open {file}: only .nix files are opened"),
-            Self::Symlink(file) => write!(f, "Could not open {file}: it is a symlink"),
-            Self::Launch { file, source } => {
-                write!(f, "Could not open {}: {source}", file.display())
-            }
-        }
-    }
-}
-
-impl core::error::Error for OpenError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Launch { source, file: _ } => Some(source),
-            Self::NotAbsolute(_) | Self::NotNix(_) | Self::Symlink(_) => None,
-        }
-    }
 }
 
 #[must_use = "only looks the option up, nothing is opened"]

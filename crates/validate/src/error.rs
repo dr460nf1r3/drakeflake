@@ -1,5 +1,7 @@
 use core::fmt;
 
+use thiserror::Error;
+
 use crate::source::Site;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,13 +18,16 @@ pub enum InputError {
     Expression(ExpressionError),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum ExpressionError {
+    #[error("Enter a Nix expression")]
     Empty,
+    #[error("{message}")]
     Syntax {
         message: String,
         position: Option<Position>,
     },
+    #[error("Enter one expression: it closes a parenthesis it did not open")]
     NotOneExpression,
 }
 
@@ -55,21 +60,6 @@ impl fmt::Display for InputError {
     }
 }
 
-impl fmt::Display for ExpressionError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Empty => f.write_str("Enter a Nix expression"),
-            Self::Syntax {
-                message,
-                position: _,
-            } => f.write_str(message),
-            Self::NotOneExpression => {
-                f.write_str("Enter one expression: it closes a parenthesis it did not open")
-            }
-        }
-    }
-}
-
 impl core::error::Error for InputError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
@@ -92,8 +82,6 @@ impl core::error::Error for InputError {
         }
     }
 }
-
-impl core::error::Error for ExpressionError {}
 
 impl fmt::Display for Position {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

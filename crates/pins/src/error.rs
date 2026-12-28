@@ -1,18 +1,24 @@
-use core::fmt;
-
 use drakeflake_flake::FlakeError;
 use drakeflake_pulls::GithubError;
 use drakeflake_render::PackageAttr;
 use drakeflake_state::{BadSource, ModulePath, Origin};
+use thiserror::Error;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum PinsError {
-    Github(GithubError),
-    Nix(FlakeError),
-    BadHash(BadSource),
+    #[error("{0}")]
+    Github(#[from] GithubError),
+    #[error("{0}")]
+    Nix(#[from] FlakeError),
+    #[error("The answer of Nix cannot be used: {0}")]
+    BadHash(#[source] BadSource),
+    #[error("There is no package “{0}” in {origin}.", origin = .1.label())]
     NoPackage(PackageAttr, Origin),
+    #[error("The newest nixos-hardware has no module “{0}”.")]
     NoModule(ModulePath),
+    #[error("The list of nixos-hardware modules cannot be read.")]
     NoModules,
+    #[error("Nothing is taken from {}.", .0.label())]
     NoPin(Origin),
 }
 
@@ -28,46 +34,5 @@ impl PinsError {
             | Self::NoModules
             | Self::NoPin(_) => false,
         }
-    }
-}
-
-impl fmt::Display for PinsError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Github(error) => error.fmt(f),
-            Self::Nix(error) => error.fmt(f),
-            Self::BadHash(error) => write!(f, "The answer of Nix cannot be used: {error}"),
-            Self::NoPackage(attr, origin) => {
-                write!(f, "There is no package “{attr}” in {}.", origin.label())
-            }
-            Self::NoModule(path) => {
-                write!(f, "The newest nixos-hardware has no module “{path}”.")
-            }
-            Self::NoModules => f.write_str("The list of nixos-hardware modules cannot be read."),
-            Self::NoPin(origin) => write!(f, "Nothing is taken from {}.", origin.label()),
-        }
-    }
-}
-
-impl core::error::Error for PinsError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Github(error) => Some(error),
-            Self::Nix(error) => Some(error),
-            Self::BadHash(error) => Some(error),
-            Self::NoPackage(_, _) | Self::NoModule(_) | Self::NoModules | Self::NoPin(_) => None,
-        }
-    }
-}
-
-impl From<GithubError> for PinsError {
-    fn from(error: GithubError) -> Self {
-        Self::Github(error)
-    }
-}
-
-impl From<FlakeError> for PinsError {
-    fn from(error: FlakeError) -> Self {
-        Self::Nix(error)
     }
 }

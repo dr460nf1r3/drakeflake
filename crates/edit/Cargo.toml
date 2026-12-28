@@ -11,6 +11,7 @@ drakeflake-render.workspace = true
 drakeflake-validate.workspace = true
 rnix.workspace = true
 rowan.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true

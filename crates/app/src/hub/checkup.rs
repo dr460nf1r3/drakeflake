@@ -3,7 +3,6 @@
 pub mod inputs;
 pub mod useless;
 
-use core::fmt;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -16,6 +15,7 @@ use drakeflake_exec::Context;
 use drakeflake_flake::{FlakeError, SystemKind, Target};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::OptionName;
+use thiserror::Error;
 
 use super::changeset::{self, ChangeSet, FileChange, FileError, Progress, inside};
 use super::operations::{Operation, Outcome};
@@ -49,12 +49,17 @@ pub struct Checkup {
     pub problems: Vec<String>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum CheckupFailure {
+    #[error("Only a flake in a local folder can be checked.")]
     NotLocal,
-    Check(CheckupError),
-    Flake(FlakeError),
-    File(FileError),
+    #[error("{0}")]
+    Check(#[from] CheckupError),
+    #[error("{0}")]
+    Flake(#[from] FlakeError),
+    #[error("{0}")]
+    File(#[from] FileError),
+    #[error("{0}")]
     Unproven(String),
 }
 
@@ -66,47 +71,6 @@ impl CheckupFailure {
             Self::Flake(error) => error.is_cancelled(),
             Self::File(error) => error.is_cancelled(),
         }
-    }
-}
-
-impl fmt::Display for CheckupFailure {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotLocal => f.write_str("Only a flake in a local folder can be checked."),
-            Self::Check(error) => error.fmt(f),
-            Self::Flake(error) => error.fmt(f),
-            Self::File(error) => error.fmt(f),
-            Self::Unproven(reasons) => f.write_str(reasons),
-        }
-    }
-}
-
-impl core::error::Error for CheckupFailure {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NotLocal | Self::Unproven(_) => None,
-            Self::Check(error) => Some(error),
-            Self::Flake(error) => Some(error),
-            Self::File(error) => Some(error),
-        }
-    }
-}
-
-impl From<CheckupError> for CheckupFailure {
-    fn from(error: CheckupError) -> Self {
-        Self::Check(error)
-    }
-}
-
-impl From<FileError> for CheckupFailure {
-    fn from(error: FileError) -> Self {
-        Self::File(error)
-    }
-}
-
-impl From<FlakeError> for CheckupFailure {
-    fn from(error: FlakeError) -> Self {
-        Self::Flake(error)
     }
 }
 

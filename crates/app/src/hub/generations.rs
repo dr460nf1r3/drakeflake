@@ -11,6 +11,7 @@ pub(super) use home::{list_for, profile as home_profile, running};
 pub use listing::Listing;
 pub(super) use listing::{has_specialisation, running_version};
 use serde::Serialize;
+use thiserror::Error;
 
 use super::argv::arg;
 use super::cleanup::delete_command;
@@ -78,16 +79,9 @@ impl GenerationAction {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("Unknown generation action \"{0}\"")]
 pub struct UnknownAction(String);
-
-impl core::fmt::Display for UnknownAction {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        write!(f, "Unknown generation action \"{}\"", self.0)
-    }
-}
-
-impl core::error::Error for UnknownAction {}
 
 impl FromStr for GenerationAction {
     type Err = UnknownAction;

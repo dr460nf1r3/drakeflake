@@ -1,6 +1,5 @@
 //! What two states of the configuration set differently: two commits, or a commit and now.
 
-use core::fmt;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -9,6 +8,7 @@ use drakeflake_flake::{Nix, OptionSource, Target};
 use drakeflake_git::{Commits, Repository};
 use drakeflake_render::UserName;
 use drakeflake_store::{Difference, differences};
+use thiserror::Error;
 
 use super::revisions::flake_at;
 use super::{GenerationsMsg, Hub, Ticket};
@@ -48,36 +48,14 @@ pub struct Comparison {
     pub skipped: usize,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum ComparisonError {
+    #[error("Only a flake in a local folder has commits to compare.")]
     NotLocal,
+    #[error("git does not know the commit {0}.")]
     UnknownCommit(String),
-    Settings(SettingsError),
-}
-
-impl fmt::Display for ComparisonError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotLocal => f.write_str("Only a flake in a local folder has commits to compare."),
-            Self::UnknownCommit(commit) => write!(f, "git does not know the commit {commit}."),
-            Self::Settings(error) => error.fmt(f),
-        }
-    }
-}
-
-impl core::error::Error for ComparisonError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NotLocal | Self::UnknownCommit(_) => None,
-            Self::Settings(error) => Some(error),
-        }
-    }
-}
-
-impl From<SettingsError> for ComparisonError {
-    fn from(error: SettingsError) -> Self {
-        Self::Settings(error)
-    }
+    #[error("{0}")]
+    Settings(#[from] SettingsError),
 }
 
 pub fn load_revisions(hub: &Arc<Hub>) {

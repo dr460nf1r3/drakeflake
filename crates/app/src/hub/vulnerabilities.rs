@@ -1,12 +1,12 @@
 //! Known vulnerabilities of the running system, for the Vulnerabilities page.
 
-use core::fmt;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_flake::SystemKind;
 use drakeflake_vulnix::{PackageCve, Report, Store, VulnixError};
+use thiserror::Error;
 
 use super::fleet::now;
 use super::job::Job;
@@ -26,28 +26,12 @@ pub enum VulnerabilitiesMsg {
     Hidden(Result<BTreeSet<PackageCve>, VulnixError>),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum ScanError {
-    Tool(ToolError),
-    Vulnix(VulnixError),
-}
-
-impl fmt::Display for ScanError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Tool(error) => error.fmt(f),
-            Self::Vulnix(error) => error.fmt(f),
-        }
-    }
-}
-
-impl core::error::Error for ScanError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Tool(error) => Some(error),
-            Self::Vulnix(error) => Some(error),
-        }
-    }
+    #[error("{0}")]
+    Tool(#[source] ToolError),
+    #[error("{0}")]
+    Vulnix(#[source] VulnixError),
 }
 
 pub fn load(hub: &Arc<Hub>) {

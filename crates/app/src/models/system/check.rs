@@ -1,31 +1,13 @@
-use core::fmt;
+use thiserror::Error;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum TargetError {
+    #[error("The flake path is empty.")]
     NoFlake,
+    #[error(transparent)]
     Host(drakeflake_flake::FlakeError),
+    #[error(transparent)]
     Managed(drakeflake_file::FileError),
-}
-
-impl fmt::Display for TargetError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoFlake => f.write_str("The flake path is empty."),
-            Self::Host(error) => error.fmt(f),
-            Self::Managed(error) => error.fmt(f),
-        }
-    }
-}
-
-/// `Display` shows the inner message, so the inner cause comes next in the chain.
-impl core::error::Error for TargetError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NoFlake => None,
-            Self::Host(error) => error.source(),
-            Self::Managed(error) => error.source(),
-        }
-    }
 }
 
 pub fn check_target(flake: &str, host: &str, managed: &str) -> Result<(), TargetError> {

@@ -4,7 +4,6 @@ pub(super) mod record;
 pub mod undo;
 
 use core::convert::Infallible;
-use core::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -15,6 +14,7 @@ use drakeflake_fleet::StorePath;
 use drakeflake_git::{Commits, Repository, Revision};
 use drakeflake_impact::{Impact, Systems};
 use record::{Save, SaveFile, in_effect};
+use thiserror::Error;
 use undo::{Refusal, Review};
 
 use super::generations::{Generation, generation_by_id};
@@ -57,16 +57,9 @@ pub struct ListedSave {
     pub in_default: bool,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
+#[error("Nix could not compare the two generations.")]
 pub struct NotCompared;
-
-impl fmt::Display for NotCompared {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Nix could not compare the two generations.")
-    }
-}
-
-impl core::error::Error for NotCompared {}
 
 pub fn load(hub: &Arc<Hub>) -> Ticket {
     hub.ask_about_target(

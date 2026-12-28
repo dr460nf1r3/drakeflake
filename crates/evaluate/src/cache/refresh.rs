@@ -1,7 +1,6 @@
 //! The fingerprint is the only proof that the data files belong together, so it is removed before
 //! the first data file changes and written back last.
 
-use core::fmt;
 use core::time::Duration;
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io;
@@ -9,6 +8,7 @@ use std::io;
 use drakeflake_flake::Target;
 use drakeflake_fs::{PendingWrite, PublishedWrite, fnv1a_hex, prepare_write};
 use drakeflake_store::option_names;
+use thiserror::Error;
 
 use super::{
     Cache, FINGERPRINT_FILE, HOME_FILE_PREFIX, HOME_USERS_FILE, OPTIONS_FILE, OPTIONS_LOCK_FILE,
@@ -26,30 +26,14 @@ pub enum Wait<'a> {
     UnlessCancelled(&'a dyn Fn() -> bool),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum RefreshError {
+    #[error("another evaluation is refreshing the cache")]
     Busy,
+    #[error("cancelled while waiting for the cache")]
     Cancelled,
-    Io(io::Error),
-}
-
-impl fmt::Display for RefreshError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Busy => f.write_str("another evaluation is refreshing the cache"),
-            Self::Cancelled => f.write_str("cancelled while waiting for the cache"),
-            Self::Io(error) => write!(f, "cannot lock the cache: {error}"),
-        }
-    }
-}
-
-impl core::error::Error for RefreshError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Io(error) => Some(error),
-            Self::Busy | Self::Cancelled => None,
-        }
-    }
+    #[error("cannot lock the cache: {0}")]
+    Io(#[source] io::Error),
 }
 
 /// Holds the cache lock. Dropping it without `commit` leaves the cache not current.

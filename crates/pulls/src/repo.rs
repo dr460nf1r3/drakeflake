@@ -1,7 +1,7 @@
-use core::fmt;
 use core::str::FromStr;
 
 pub use drakeflake_state::Repo;
+use thiserror::Error;
 
 /// What the user typed to name a pull request.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11,8 +11,11 @@ pub enum PullReference {
     Address(Repo, u32),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum BadReference {
+    #[error(
+        "Enter a number such as 605218, or an address such as https://github.com/NixOS/nixpkgs/pull/605218."
+    )]
     Pull,
 }
 
@@ -51,18 +54,6 @@ impl FromStr for PullReference {
         Ok(Self::Address(repo, pull_number(number)?))
     }
 }
-
-impl fmt::Display for BadReference {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Pull => {
-                "Enter a number such as 605218, or an address such as https://github.com/NixOS/nixpkgs/pull/605218."
-            }
-        })
-    }
-}
-
-impl core::error::Error for BadReference {}
 
 /// `parse` alone would accept a leading `+`.
 fn pull_number(text: &str) -> Result<u32, BadReference> {

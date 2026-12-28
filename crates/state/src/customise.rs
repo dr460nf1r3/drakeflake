@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use drakeflake_render::{PackageAttr, is_identifier};
 use serde::{Deserialize, Serialize};
 pub use source::{SourceChange, SourceRef, Upstream};
+use thiserror::Error;
 
 const MAX_PATCH_NAME: usize = 100;
 
@@ -82,10 +83,13 @@ pub struct Customisation {
     pub skip_tests: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum BadName {
+    #[error("This is not the name of an argument.")]
     Argument,
+    #[error("The name of a patch can only have letters, digits, dots, dashes and underscores.")]
     Patch,
+    #[error("This list of the package cannot be extended.")]
     Extra,
 }
 
@@ -228,20 +232,6 @@ impl fmt::Display for PatchName {
         f.write_str(&self.0)
     }
 }
-
-impl fmt::Display for BadName {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Argument => "This is not the name of an argument.",
-            Self::Patch => {
-                "The name of a patch can only have letters, digits, dots, dashes and underscores."
-            }
-            Self::Extra => "This list of the package cannot be extended.",
-        })
-    }
-}
-
-impl core::error::Error for BadName {}
 
 #[cfg(test)]
 mod tests;

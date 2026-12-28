@@ -1,7 +1,6 @@
 mod customised;
 mod unreadable;
 
-use core::fmt;
 use std::io::{self, ErrorKind};
 use std::path::PathBuf;
 
@@ -10,57 +9,80 @@ use drakeflake_plan::{Refusal, SyntaxError};
 use drakeflake_render::{OptionName, PackageAttr};
 use drakeflake_state::{Origin, Priority};
 use drakeflake_validate::{ExpressionError, InputError};
+use thiserror::Error;
 
 pub use self::customised::CustomisedError;
 pub use self::unreadable::UnreadableState;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum FileError {
-    Input(InputError),
-    Expression(ExpressionError),
-    Syntax(SyntaxError<ExecError>),
+    #[error("{0}")]
+    Input(#[from] InputError),
+    #[error("{0}")]
+    Expression(#[from] ExpressionError),
+    #[error("{0}")]
+    Syntax(#[from] SyntaxError<ExecError>),
+    #[error("the priority \"{0}\" does not apply to this option")]
     PriorityNotApplicable(Priority),
+    #[error("the host name is empty")]
     EmptyHost,
+    #[error("{0} cannot be limited to one host")]
     HostScopeNotAllowed(OptionName),
+    #[error("package {attr}: {source}")]
     Package {
         attr: PackageAttr,
         source: InputError,
     },
     /// A package or module whose source has no pinned revision.
+    #[error("there is no pinned revision of {}", .0.label())]
     MissingSource(Origin),
-    Customised(CustomisedError),
-    Option {
-        name: OptionName,
-        source: Box<Self>,
-    },
-    Encode(serde_json::Error),
+    #[error(transparent)]
+    Customised(#[from] CustomisedError),
+    #[error("{name}: {source}")]
+    Option { name: OptionName, source: Box<Self> },
+    #[error("{0}")]
+    Encode(#[source] serde_json::Error),
+    #[error("the settings are too large to write ({0} bytes)")]
     StateTooLarge(usize),
+    #[error(transparent)]
     State(UnreadableState),
-    Refused(Refusal),
-    Write(io::Error),
+    #[error("cannot write the settings: {0}")]
+    Refused(#[from] Refusal),
+    #[error("cannot write the settings: {0}")]
+    Write(#[source] io::Error),
+    #[error(
+        "no permission to write, and the privileged helper (drakeflake-helper) is not installed"
+    )]
     NoHelper,
+    #[error(
+        "no permission to write, and none of pkexec, run0 or the macOS administrator dialog is available"
+    )]
     NoElevation,
-    Exec(ExecError),
+    #[error("{0}")]
+    Exec(#[from] ExecError),
+    #[error("could not write the settings with administrator rights: {0}")]
     HelperRefused(String),
+    #[error("the administrator dialog was dismissed, so nothing was written")]
     AuthenticationDismissed,
+    #[error("could not write the settings with administrator rights: {0}")]
     NotAuthorized(String),
+    #[error("could not write the settings with administrator rights: {0}")]
     HelperFailed(String),
-    BackupDir {
-        dir: PathBuf,
-        source: io::Error,
-    },
-    Backup {
-        path: PathBuf,
-        source: io::Error,
-    },
-    Read {
-        path: PathBuf,
-        source: io::Error,
-    },
+    #[error("cannot create {dir}: {source}")]
+    BackupDir { dir: PathBuf, source: io::Error },
+    #[error("cannot back up {path}: {source}")]
+    Backup { path: PathBuf, source: io::Error },
+    #[error("cannot read {path}: {source}")]
+    Read { path: PathBuf, source: io::Error },
+    #[error("The flake is not a local directory. Choose an output file in Settings")]
     NoLocalFlake,
+    #[error("The output path \"{0}\" must be absolute")]
     OutputNotAbsolute(String),
+    #[error("The output path \"{0}\" must be a .nix file or an existing directory")]
     OutputNotNix(String),
+    #[error("the output path has no directory")]
     NoOutputDirectory,
+    #[error("{0}")]
     Git(String),
 }
 
@@ -106,141 +128,6 @@ impl FileError {
         matches!(self, Self::AuthenticationDismissed)
             || matches!(self, Self::Exec(error) if error.is_cancelled())
             || matches!(self, Self::Syntax(SyntaxError::Run(error)) if error.is_cancelled())
-    }
-}
-
-impl fmt::Display for FileError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Input(error) => error.fmt(f),
-            Self::Expression(error) => error.fmt(f),
-            Self::Syntax(error) => error.fmt(f),
-            Self::PriorityNotApplicable(priority) => {
-                write!(f, "the priority \"{priority}\" does not apply to this option")
-            }
-            Self::EmptyHost => f.write_str("the host name is empty"),
-            Self::HostScopeNotAllowed(name) => {
-                write!(f, "{name} cannot be limited to one host")
-            }
-            Self::Package { attr, source } => write!(f, "package {attr}: {source}"),
-            Self::MissingSource(origin) => {
-                write!(f, "there is no pinned revision of {}", origin.label())
-            }
-            Self::Customised(error) => error.fmt(f),
-            Self::Option { name, source } => write!(f, "{name}: {source}"),
-            Self::Encode(error) => error.fmt(f),
-            Self::StateTooLarge(bytes) => {
-                write!(f, "the settings are too large to write ({bytes} bytes)")
-            }
-            Self::State(error) => error.fmt(f),
-            Self::Refused(refusal) => write!(f, "cannot write the settings: {refusal}"),
-            Self::Write(error) => write!(f, "cannot write the settings: {error}"),
-            Self::NoHelper => f.write_str(
-                "no permission to write, and the privileged helper (drakeflake-helper) is not installed",
-            ),
-            Self::NoElevation => f.write_str(
-                "no permission to write, and none of pkexec, run0 or the macOS administrator dialog is available",
-            ),
-            Self::Exec(error) => error.fmt(f),
-            Self::AuthenticationDismissed => {
-                f.write_str("the administrator dialog was dismissed, so nothing was written")
-            }
-            Self::HelperRefused(stderr) | Self::NotAuthorized(stderr) | Self::HelperFailed(stderr) => write!(
-                f,
-                "could not write the settings with administrator rights: {stderr}"
-            ),
-            Self::BackupDir { dir, source } => {
-                write!(f, "cannot create {}: {source}", dir.display())
-            }
-            Self::Backup { path, source } => {
-                write!(f, "cannot back up {}: {source}", path.display())
-            }
-            Self::Read { path, source } => {
-                write!(f, "cannot read {}: {source}", path.display())
-            }
-            Self::NoLocalFlake => f.write_str(
-                "The flake is not a local directory. Choose an output file in Settings",
-            ),
-            Self::OutputNotAbsolute(text) => {
-                write!(f, "The output path \"{text}\" must be absolute")
-            }
-            Self::OutputNotNix(text) => write!(
-                f,
-                "The output path \"{text}\" must be a .nix file or an existing directory"
-            ),
-            Self::NoOutputDirectory => f.write_str("the output path has no directory"),
-            Self::Git(message) => f.write_str(message),
-        }
-    }
-}
-
-impl core::error::Error for FileError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Input(error)
-            | Self::Package {
-                attr: _,
-                source: error,
-            } => Some(error),
-            Self::Expression(error) => Some(error),
-            Self::Syntax(error) => Some(error),
-            Self::Option { name: _, source } => Some(source.as_ref()),
-            Self::Customised(error) => error.source(),
-            Self::Encode(error) => Some(error),
-            Self::State(error) => error.source(),
-            Self::Refused(error) => Some(error),
-            Self::Exec(error) => Some(error),
-            Self::Write(source)
-            | Self::BackupDir { dir: _, source }
-            | Self::Backup { path: _, source }
-            | Self::Read { path: _, source } => Some(source),
-            Self::StateTooLarge(_)
-            | Self::MissingSource(_)
-            | Self::PriorityNotApplicable(_)
-            | Self::EmptyHost
-            | Self::HostScopeNotAllowed(_)
-            | Self::NoHelper
-            | Self::NoElevation
-            | Self::HelperRefused(_)
-            | Self::AuthenticationDismissed
-            | Self::NotAuthorized(_)
-            | Self::HelperFailed(_)
-            | Self::NoLocalFlake
-            | Self::OutputNotAbsolute(_)
-            | Self::OutputNotNix(_)
-            | Self::NoOutputDirectory
-            | Self::Git(_) => None,
-        }
-    }
-}
-
-impl From<InputError> for FileError {
-    fn from(error: InputError) -> Self {
-        Self::Input(error)
-    }
-}
-
-impl From<ExpressionError> for FileError {
-    fn from(error: ExpressionError) -> Self {
-        Self::Expression(error)
-    }
-}
-
-impl From<SyntaxError<ExecError>> for FileError {
-    fn from(error: SyntaxError<ExecError>) -> Self {
-        Self::Syntax(error)
-    }
-}
-
-impl From<Refusal> for FileError {
-    fn from(error: Refusal) -> Self {
-        Self::Refused(error)
-    }
-}
-
-impl From<ExecError> for FileError {
-    fn from(error: ExecError) -> Self {
-        Self::Exec(error)
     }
 }
 

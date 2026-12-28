@@ -4,6 +4,7 @@ use core::fmt;
 use core::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 const STORE: &str = "/nix/store/";
 const HASH_CHARS: usize = 32;
@@ -12,16 +13,9 @@ const BASE32: &str = "0123456789abcdfghijklmnpqrsvwxyz";
 /// colmena reads these in `--on` as a list, a tag, a glob or a separator.
 const SELECTOR_CHARS: [char; 5] = [',', '@', '*', '?', '['];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("refused as unsafe")]
 pub struct Refused;
-
-impl fmt::Display for Refused {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("refused as unsafe")
-    }
-}
-
-impl core::error::Error for Refused {}
 
 /// `/nix/store/<32 base32 chars>-<name>`, with nothing after the name. A stored path is checked again when read.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

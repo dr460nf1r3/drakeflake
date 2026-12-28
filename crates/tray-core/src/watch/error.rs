@@ -1,28 +1,18 @@
-use core::fmt;
 use std::path::PathBuf;
 
+use thiserror::Error;
+
 /// The causes are OS or `notify` errors that differ per platform, so they are kept as text.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum WatchError {
+    #[error("the file watch is unavailable: {0}")]
     Unavailable(String),
+    #[error("cannot watch {path}: {reason}")]
     Folder { path: PathBuf, reason: String },
+    #[error("{0} does not exist")]
     Missing(PathBuf),
+    #[error("reading file events failed: {0}")]
     Events(String),
+    #[error("the file event stream ended")]
     Ended,
 }
-
-impl fmt::Display for WatchError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Unavailable(reason) => write!(f, "the file watch is unavailable: {reason}"),
-            Self::Folder { path, reason } => {
-                write!(f, "cannot watch {}: {reason}", path.display())
-            }
-            Self::Missing(path) => write!(f, "{} does not exist", path.display()),
-            Self::Events(reason) => write!(f, "reading file events failed: {reason}"),
-            Self::Ended => f.write_str("the file event stream ended"),
-        }
-    }
-}
-
-impl core::error::Error for WatchError {}

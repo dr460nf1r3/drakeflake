@@ -1,9 +1,9 @@
-use core::fmt;
 use core::ops::RangeInclusive;
 use core::str::FromStr;
 use core::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 /// GitHub answers 60 requests an hour without a login, so a shorter interval helps nobody.
 const MINUTES: RangeInclusive<u32> = 15..=1440;
@@ -18,9 +18,11 @@ pub enum PullCheck {
     AppTray,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum BadPullSetting {
+    #[error("unknown pull request check")]
     Check,
+    #[error("check_minutes must be between {} and {}", MINUTES.start(), MINUTES.end())]
     Minutes,
 }
 
@@ -74,22 +76,6 @@ impl FromStr for PullCheck {
         }
     }
 }
-
-impl fmt::Display for BadPullSetting {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Check => f.write_str("unknown pull request check"),
-            Self::Minutes => write!(
-                f,
-                "check_minutes must be between {} and {}",
-                MINUTES.start(),
-                MINUTES.end()
-            ),
-        }
-    }
-}
-
-impl core::error::Error for BadPullSetting {}
 
 #[cfg(test)]
 mod tests;

@@ -1,58 +1,33 @@
-use core::fmt;
-
 use drakeflake_request::RequestError;
+use thiserror::Error;
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum CacheError {
+    #[error("This is not an https:// address of a cache.")]
     Address,
+    #[error(
+        "This is not a public key of a cache. It is a name, a colon and 44 characters that end in =."
+    )]
     Key,
+    #[error("This is neither an https:// address nor the name of a cache on Cachix.")]
     Name,
-    Request(RequestError),
+    #[error("{}", request_text(.0))]
+    Request(#[from] RequestError),
+    #[error("The server answers with HTTP status {0}.")]
     Status(u16),
+    #[error("The server answers, but not as a binary cache.")]
     NoCache,
+    #[error("Cachix knows no public cache of this name with a valid key.")]
     NotFound,
-    BadAnswer(serde_json::Error),
+    #[error("Cannot read the answer of Cachix: {0}")]
+    BadAnswer(#[source] serde_json::Error),
 }
 
-impl fmt::Display for CacheError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Address => f.write_str("This is not an https:// address of a cache."),
-            Self::Key => f.write_str(
-                "This is not a public key of a cache. It is a name, a colon and 44 characters that end in =.",
-            ),
-            Self::Name => f.write_str(
-                "This is neither an https:// address nor the name of a cache on Cachix.",
-            ),
-            Self::Request(RequestError::Run(error)) => error.fmt(f),
-            Self::Request(error) => write!(f, "The cache does not answer: {error}"),
-            Self::Status(code) => write!(f, "The server answers with HTTP status {code}."),
-            Self::NoCache => f.write_str("The server answers, but not as a binary cache."),
-            Self::NotFound => {
-                f.write_str("Cachix knows no public cache of this name with a valid key.")
-            }
-            Self::BadAnswer(source) => write!(f, "Cannot read the answer of Cachix: {source}"),
+fn request_text(error: &RequestError) -> String {
+    match error {
+        RequestError::Run(cause) => cause.to_string(),
+        RequestError::Failed(_) | RequestError::TooLarge(_) => {
+            format!("The cache does not answer: {error}")
         }
-    }
-}
-
-impl core::error::Error for CacheError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Request(error) => Some(error),
-            Self::BadAnswer(source) => Some(source),
-            Self::Address
-            | Self::Key
-            | Self::Name
-            | Self::Status(_)
-            | Self::NoCache
-            | Self::NotFound => None,
-        }
-    }
-}
-
-impl From<RequestError> for CacheError {
-    fn from(error: RequestError) -> Self {
-        Self::Request(error)
     }
 }

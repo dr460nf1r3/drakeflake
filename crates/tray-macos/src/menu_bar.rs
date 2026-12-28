@@ -1,13 +1,13 @@
 //! `AppKit` objects live on the main thread only, so state from the check thread arrives as blocks on the main queue.
 
 use core::cell::RefCell;
-use core::fmt;
 use std::sync::{Arc, mpsc};
 
 use dispatch2::DispatchQueue;
 use drakeflake_tray_core::{
     Action, MenuEntry, MenuItem as Entry, Request, State, open_link, open_manager,
 };
+use thiserror::Error;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{TrayIcon, TrayIconBuilder};
 
@@ -17,34 +17,18 @@ thread_local! {
     static MENU_BAR: RefCell<Option<MenuBar>> = const { RefCell::new(None) };
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 enum MenuBarError {
-    Menu(tray_icon::menu::Error),
-    Item(tray_icon::Error),
+    #[error("{0}")]
+    Menu(#[source] tray_icon::menu::Error),
+    #[error("{0}")]
+    Item(#[source] tray_icon::Error),
 }
 
 struct MenuBar {
     item: TrayIcon,
     actions: Vec<Action>,
     icons: Icons,
-}
-
-impl fmt::Display for MenuBarError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Menu(error) => error.fmt(f),
-            Self::Item(error) => error.fmt(f),
-        }
-    }
-}
-
-impl core::error::Error for MenuBarError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Menu(error) => Some(error),
-            Self::Item(error) => Some(error),
-        }
-    }
 }
 
 impl MenuBar {

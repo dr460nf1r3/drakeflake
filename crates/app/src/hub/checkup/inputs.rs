@@ -2,7 +2,6 @@
 
 pub mod refusal;
 
-use core::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -11,6 +10,7 @@ use drakeflake_flake::lock::{is_input_name, read_lock};
 use drakeflake_flake::{FlakeError, FlakeReference, Nix, Offer, Target, read_offer, source_prefix};
 use drakeflake_state::FlakeModule;
 use refusal::{Refusal, refusal};
+use thiserror::Error;
 
 use super::{CheckupFailure, local_dir, sources, texts};
 use crate::hub::changeset::{
@@ -51,58 +51,26 @@ pub enum After {
     Drop,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum PlanFailure {
-    Checkup(CheckupFailure),
+    #[error("{0}")]
+    Checkup(#[from] CheckupFailure),
+    #[error(
+        "The name of an input starts with a letter, a digit or an underscore and has no spaces."
+    )]
     BadName,
+    #[error("Your flake already has an input named {0}.")]
     Taken(String),
     /// The lines to paste, since the file has a shape that is not edited.
+    #[error(
+        "flake.nix is written in a way DrakeFlake does not edit. Add these lines to it yourself, and the name of the input to the arguments of outputs if they have no \"...\"."
+    )]
     ByHand(String),
     /// The files that still use the input.
+    #[error("The input is still used in {}. Remove it there first.", .0.join(", "))]
     Used(Vec<String>),
+    #[error("The generated file cannot be changed: {0}")]
     Generated(String),
-}
-
-impl fmt::Display for PlanFailure {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Checkup(error) => error.fmt(f),
-            Self::BadName => f.write_str(
-                "The name of an input starts with a letter, a digit or an underscore and has no spaces.",
-            ),
-            Self::Taken(name) => write!(f, "Your flake already has an input named {name}."),
-            Self::ByHand(_) => f.write_str(
-                "flake.nix is written in a way DrakeFlake does not edit. Add these lines to it yourself, and the name of the input to the arguments of outputs if they have no \"...\".",
-            ),
-            Self::Used(files) => write!(
-                f,
-                "The input is still used in {}. Remove it there first.",
-                files.join(", ")
-            ),
-            Self::Generated(message) => {
-                write!(f, "The generated file cannot be changed: {message}")
-            }
-        }
-    }
-}
-
-impl core::error::Error for PlanFailure {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Checkup(error) => Some(error),
-            Self::BadName
-            | Self::Taken(_)
-            | Self::ByHand(_)
-            | Self::Used(_)
-            | Self::Generated(_) => None,
-        }
-    }
-}
-
-impl From<CheckupFailure> for PlanFailure {
-    fn from(error: CheckupFailure) -> Self {
-        Self::Checkup(error)
-    }
 }
 
 impl From<FileError> for PlanFailure {

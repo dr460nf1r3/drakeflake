@@ -1,10 +1,10 @@
 #[cfg(test)]
 mod tests;
 
-use core::fmt;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
+use thiserror::Error;
 pub const NIX_STORE: &str = "/nix/store";
 
 const BUILD: Build = if cfg!(debug_assertions) {
@@ -19,47 +19,18 @@ enum Build {
     Release,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum ProgramError {
-    NoCache(drakeflake_fs::DirsError),
+    #[error("{0}")]
+    NoCache(#[source] drakeflake_fs::DirsError),
+    #[error("Cannot create the build folder {dir}: {source}")]
     BuildDir { dir: PathBuf, source: io::Error },
+    #[error("{0} is not installed.")]
     NotInstalled(String),
+    #[error("Cannot resolve {path}: {source}")]
     Unresolvable { path: PathBuf, source: io::Error },
+    #[error("Not running {0} as root: it is not in the Nix store.")]
     NotInStore(PathBuf),
-}
-
-impl fmt::Display for ProgramError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoCache(error) => error.fmt(f),
-            Self::BuildDir { dir, source } => write!(
-                f,
-                "Cannot create the build folder {}: {source}",
-                dir.display()
-            ),
-            Self::NotInstalled(name) => write!(f, "{name} is not installed."),
-            Self::Unresolvable { path, source } => {
-                write!(f, "Cannot resolve {}: {source}", path.display())
-            }
-            Self::NotInStore(path) => write!(
-                f,
-                "Not running {} as root: it is not in the Nix store.",
-                path.display()
-            ),
-        }
-    }
-}
-
-impl core::error::Error for ProgramError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NoCache(error) => Some(error),
-            Self::BuildDir { source, dir: _ } | Self::Unresolvable { source, path: _ } => {
-                Some(source)
-            }
-            Self::NotInstalled(_) | Self::NotInStore(_) => None,
-        }
-    }
 }
 
 pub(super) fn build_dir() -> Result<PathBuf, ProgramError> {

@@ -2,7 +2,6 @@ mod boot;
 mod build;
 mod save;
 
-use core::fmt;
 use std::sync::Arc;
 
 pub use boot::start_image;
@@ -10,6 +9,7 @@ pub(super) use build::build_args;
 pub use build::build_image;
 use drakeflake_flake::{FlakeError, ImageFormats, SystemKind, Target};
 pub use save::save_image;
+use thiserror::Error;
 
 use super::session::Session;
 use super::{Capabilities, Hub, HubError, ImagesMsg, Ticket};
@@ -32,33 +32,14 @@ const PROVEN: [&str; 13] = [
     "vmware",
 ];
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum ImageError {
-    Target(HubError),
+    #[error("{0}")]
+    Target(#[source] HubError),
+    #[error("This NixOS has no image builder (system.build.images needs NixOS 25.05 or newer).")]
     NoImageBuilder,
-    List(FlakeError),
-}
-
-impl fmt::Display for ImageError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Target(error) => error.fmt(f),
-            Self::NoImageBuilder => f.write_str(
-                "This NixOS has no image builder (system.build.images needs NixOS 25.05 or newer).",
-            ),
-            Self::List(error) => error.fmt(f),
-        }
-    }
-}
-
-impl core::error::Error for ImageError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::Target(error) => Some(error),
-            Self::List(error) => Some(error),
-            Self::NoImageBuilder => None,
-        }
-    }
+    #[error("{0}")]
+    List(#[source] FlakeError),
 }
 
 pub(super) fn image_target(session: &Session, host: Option<&str>) -> Result<Target, HubError> {

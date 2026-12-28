@@ -1,33 +1,23 @@
 use std::path::{Path, PathBuf};
 
 use drakeflake_fleet::{Node, SshTarget};
+use thiserror::Error;
 
 use crate::hub::argv::arg;
 use crate::hub::terminal::{self, command_line, wait_after};
 use crate::hub::{Hub, HubError};
 
 /// Why a node gets no terminal.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum NoTerminal {
+    #[error("This node is this machine. Open a terminal here instead.")]
     ThisMachine,
+    #[error("This node has no target host to log in to.")]
     LocalOnly,
     /// The host, user or port in the hive fails its check.
+    #[error("The target host, user or port of this node cannot be passed to ssh safely.")]
     UnsafeTarget,
 }
-
-impl core::fmt::Display for NoTerminal {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.write_str(match self {
-            Self::ThisMachine => "This node is this machine. Open a terminal here instead.",
-            Self::LocalOnly => "This node has no target host to log in to.",
-            Self::UnsafeTarget => {
-                "The target host, user or port of this node cannot be passed to ssh safely."
-            }
-        })
-    }
-}
-
-impl core::error::Error for NoTerminal {}
 
 /// Opens a terminal that logs in to `node` with ssh, and returns the script it runs.
 pub fn open_terminal(hub: &Hub, node: &Node, local_host: Option<&str>) -> Result<String, HubError> {

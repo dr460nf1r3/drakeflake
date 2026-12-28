@@ -1,7 +1,6 @@
-use core::fmt;
-
 use drakeflake_render::{OptionName, split_option_name};
 use drakeflake_state::{ManagedOption, ManagedState};
+use thiserror::Error;
 
 use super::declare::{Setting, expression};
 use super::names::{SecretName, path_expression};
@@ -19,31 +18,19 @@ const FILE_OPTIONS: [&str; 5] = [
     "credentialsFile",
 ];
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Error)]
 pub enum UseError {
+    #[error("The system has no secret {0}.")]
     NoSecret(String),
+    #[error("{0} takes no file with a secret.")]
     NoFileOption(OptionName),
+    #[error(
+        "The password of a user needs a secret that belongs to root. Remove the owner and the group of {0} from your configuration first."
+    )]
     Owned(String),
+    #[error("{0} uses this secret. Change that option first.")]
     UsedBy(OptionName),
 }
-
-impl fmt::Display for UseError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoSecret(name) => write!(f, "The system has no secret {name}."),
-            Self::NoFileOption(option) => write!(f, "{option} takes no file with a secret."),
-            Self::Owned(name) => write!(
-                f,
-                "The password of a user needs a secret that belongs to root. Remove the owner and the group of {name} from your configuration first."
-            ),
-            Self::UsedBy(option) => {
-                write!(f, "{option} uses this secret. Change that option first.")
-            }
-        }
-    }
-}
-
-impl core::error::Error for UseError {}
 
 pub fn takes_secret(option: &str) -> bool {
     let parts = split_option_name(option);

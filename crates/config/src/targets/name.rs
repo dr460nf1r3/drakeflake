@@ -2,6 +2,7 @@ use core::fmt;
 use core::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 const MAX_CHARS: usize = 40;
 const FALLBACK: &str = "System";
@@ -11,10 +12,13 @@ const FALLBACK: &str = "System";
 #[serde(into = "String", try_from = "String")]
 pub struct TargetName(String);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum BadTargetName {
+    #[error("The target needs a name.")]
     Empty,
+    #[error("The name can have at most {MAX_CHARS} characters.")]
     TooLong,
+    #[error("The name cannot contain line breaks or other control characters.")]
     ControlCharacter,
 }
 
@@ -86,20 +90,6 @@ impl fmt::Display for TargetName {
         f.write_str(&self.0)
     }
 }
-
-impl fmt::Display for BadTargetName {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Empty => f.write_str("The target needs a name."),
-            Self::TooLong => write!(f, "The name can have at most {MAX_CHARS} characters."),
-            Self::ControlCharacter => {
-                f.write_str("The name cannot contain line breaks or other control characters.")
-            }
-        }
-    }
-}
-
-impl core::error::Error for BadTargetName {}
 
 #[cfg(test)]
 mod tests;

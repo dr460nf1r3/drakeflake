@@ -6,6 +6,7 @@ use drakeflake_state::{
     Customisation, FlakeModule, ManagedOption, ModulePath, Origin, PinnedPackage,
 };
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 /// The variant names are those of the saved files, so staged changes from before still load.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -91,16 +92,9 @@ impl fmt::Display for SettingName {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("unknown change key \"{0}\"")]
 pub struct UnknownChangeKey(pub String);
-
-impl fmt::Display for UnknownChangeKey {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "unknown change key \"{}\"", self.0)
-    }
-}
-
-impl core::error::Error for UnknownChangeKey {}
 
 impl FromStr for ChangeKey {
     type Err = UnknownChangeKey;

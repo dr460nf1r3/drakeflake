@@ -1,6 +1,8 @@
 use core::fmt::{self, Write as _};
 use core::str::FromStr;
 
+use thiserror::Error;
+
 const SUFFIXES: [&str; 11] = [
     ".service",
     ".socket",
@@ -37,7 +39,8 @@ const DISRUPTIVE: [&str; 13] = [
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct UnitName(String);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("This is not a systemd unit name.")]
 pub struct NotAUnit;
 
 impl UnitName {
@@ -124,14 +127,6 @@ impl fmt::Display for UnitName {
         f.write_str(&self.0)
     }
 }
-
-impl fmt::Display for NotAUnit {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("This is not a systemd unit name.")
-    }
-}
-
-impl core::error::Error for NotAUnit {}
 
 #[cfg(test)]
 mod tests;
