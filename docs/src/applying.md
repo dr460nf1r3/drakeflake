@@ -254,7 +254,9 @@ installed. In the other cases the build and activation run in one go:
 
 The window switches to the **Console**, where you follow the output. While it
 runs, the banner says **Working… output appears below.** and the status bar
-says **Applying changes…**. Each step reports how it ended, so a successful
+says **Applying changes…**. While the dialog of polkit waits for your password, the
+status bar says **Waiting for your password…**. The dialog can be behind the
+window. Each step reports how it ended, so a successful
 apply shows "Finished successfully." more than once. Activating the built
 system prints little. The Console says "Activating the system (asks for
 administrator rights)…" before the dialog opens and then only reports how it

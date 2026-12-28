@@ -83,6 +83,8 @@ Item {
                 textFormat: Text.PlainText
                 opacity: bar.working ? 1 : 0.75
                 text: {
+                    if (bar.system.running && bar.system.asks_password)
+                        return qsTr("Waiting for your password…");
                     if (bar.system.running)
                         return Operations.describe(bar.system.operation).doing;
                     return bar.system.busy ? bar.system.activity.split("\n").join("  ·  ") : bar.idleText;

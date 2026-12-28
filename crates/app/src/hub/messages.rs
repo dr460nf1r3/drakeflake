@@ -202,6 +202,8 @@ pub enum SystemMsg {
     Unapplied(Option<super::Unapplied>),
     /// The new system runs until then, in seconds since the epoch, unless the user keeps it.
     GuardWaits(i64),
+    /// Whether a dialog waits for the password now.
+    AsksPassword(bool),
     /// Why a run ended that did not fail.
     Stopped(Stop),
     /// An update moved every input it should.

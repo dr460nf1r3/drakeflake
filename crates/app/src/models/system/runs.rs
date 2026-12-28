@@ -41,6 +41,7 @@ pub struct RunState {
     last_backup: Option<PathBuf>,
     last_commit: Option<String>,
     guard_until: Option<i64>,
+    asks_password: bool,
     mode: Option<Mode>,
     stop: Option<Stop>,
     apply_stop: Option<Stop>,
@@ -75,6 +76,14 @@ impl RunState {
 
     pub const fn answered(&mut self) {
         self.guard_until = None;
+    }
+
+    pub const fn asks_password(&self) -> bool {
+        self.asks_password
+    }
+
+    pub const fn ask_password(&mut self, asks: bool) {
+        self.asks_password = asks;
     }
 
     pub const fn mark_running(&mut self, operation: Operation) {
@@ -154,6 +163,7 @@ impl RunState {
         self.running = false;
         self.operation = None;
         self.guard_until = None;
+        self.asks_password = false;
         self.last_commit = commit;
         self.last_result = match outcome {
             Outcome::Succeeded => LastResult::Ok,

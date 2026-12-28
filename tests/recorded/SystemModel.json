@@ -64,6 +64,7 @@
   "properties": {
     "activity": "string",
     "apply_stop": "string",
+    "asks_password": "bool",
     "busy": "bool",
     "can_restore": "bool",
     "capabilities": "json",

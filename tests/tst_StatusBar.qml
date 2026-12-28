@@ -14,6 +14,7 @@ Item {
 
         property bool busy: true
         property bool running: false
+        property bool asks_password: false
         property string operation: ""
         property string activity: "one\ntwo"
         property string target_error: ""
@@ -57,6 +58,18 @@ Item {
             verify(cancel.visible);
             cancel.clicked();
             compare(fakeSystem.cancels, 1);
+        }
+
+        function test_theBarSaysThatThePasswordIsAwaited(): void {
+            fakeSystem.operation = "apply";
+            fakeSystem.running = true;
+            const text = findChild(createTemporaryObject(barComponent, root), "statusText");
+            const doing = text.text;
+            fakeSystem.asks_password = true;
+            verify(text.text.includes("password"));
+            fakeSystem.asks_password = false;
+            compare(text.text, doing);
+            fakeSystem.running = false;
         }
 
         function test_theBarStaysAndNamesTheTargetWhenNothingRuns(): void {

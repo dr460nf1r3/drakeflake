@@ -199,6 +199,7 @@ fn warning_ids(hub: &Hub, target: &Target) -> Vec<WarningId> {
                 error: _,
             }
             | SystemMsg::GuardWaits(_)
+            | SystemMsg::AsksPassword(_)
             | SystemMsg::Stopped(_)
             | SystemMsg::LockUpdated
             | SystemMsg::Unapplied(_)

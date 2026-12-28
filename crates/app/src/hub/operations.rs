@@ -16,7 +16,7 @@ use super::ids::OperationId;
 use super::impact::{ImpactMsg, running_system};
 use super::pty::Pty;
 use super::session::Session;
-use super::{ChangesMsg, ConsoleMsg, Hub, Mailbox, Mailboxes, SystemMsg, lock};
+use super::{ChangesMsg, ConsoleMsg, Hub, Mailbox, Mailboxes, SystemMsg, lock, password};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
@@ -316,7 +316,8 @@ pub fn start(
     };
 
     super::launch(hub, name, move |_| {
-        let outcome = as_own_change(|| job(&finish.run));
+        let outcome =
+            as_own_change(|| password::watched(&finish.run.mail().system, || job(&finish.run)));
 
         if outcome == Outcome::Failed {
             finish.run.explain_failure();

@@ -73,6 +73,11 @@ impl SystemModel {
     qproperty!("target_ready", Read = target_ready, Notify = state_changed);
     qproperty!("running", Read = running, Notify = state_changed);
     qproperty!("operation", Read = operation, Notify = state_changed);
+    qproperty!(
+        "asks_password",
+        Read = asks_password,
+        Notify = state_changed
+    );
     qproperty!("guard_until", Read = guard_until, Notify = state_changed);
     qproperty!("last_result", Read = last_result, Notify = state_changed);
     qproperty!("last_mode", Read = last_mode, Notify = state_changed);
@@ -142,6 +147,10 @@ impl SystemModel {
 
     pub fn operation(&self) -> String {
         self.run.operation().to_owned()
+    }
+
+    pub const fn asks_password(&self) -> bool {
+        self.run.asks_password()
     }
 
     pub fn guard_until(&self) -> i64 {

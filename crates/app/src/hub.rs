@@ -57,6 +57,7 @@ mod other_host;
 pub mod ownfiles;
 pub mod package_policy;
 pub mod package_sets;
+mod password;
 pub mod persistence;
 pub mod pins;
 pub mod portal;
