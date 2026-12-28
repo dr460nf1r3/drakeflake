@@ -37,6 +37,7 @@ Kirigami.ScrollablePage {
 
         onLoad: {
             page.app.upgradeModel.load();
+            page.app.vulnerabilityModel.load_summary();
             page.app.generationsModel.load_generations();
             page.app.generationsModel.load_history();
             page.app.generationsModel.load_git();

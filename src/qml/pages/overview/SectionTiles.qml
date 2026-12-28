@@ -53,18 +53,32 @@ ColumnLayout {
         return tiles.upgrade.rows.length > 0 ? qsTr("%1 should change").arg(tiles.upgrade.rows.length) : qsTr("Fits the newest inputs");
     }
     readonly property var pulls: tiles.app.pullsModel
-    // Only what has a state to tell or starts most visits. The sidebar lists every section.
-    readonly property var useful: ["changes", "options", "home", "packages", "recipes", "generations", "inputs", "upgrade", "pulls", "fleet"]
+    readonly property var vulnerabilities: tiles.app.vulnerabilityModel
+    readonly property int vulnerable: tiles.vulnerabilities.scanned_at > 0 ? tiles.vulnerabilities.search("", false, false).rows.length : 0
+    readonly property bool functionsReady: tiles.app.functionModel.state === Kinds.functionsReady
+    // Twelve fill rows of four, three and two. Sections with data come first, the rest fills up.
+    readonly property int count: 12
+    readonly property var useful: {
+        const data = ["changes", "options", "packages", "generations", "inputs", "upgrade", "fleet"];
+        const rest = ["recipes", "docs", "functions"];
+        (tiles.homeState === "none" ? rest : data).push("home");
+        (tiles.pulls.pulls.length > 0 ? data : rest).push("pulls");
+        if (tiles.vulnerabilities.scanned_at > 0)
+            data.push("vulnerabilities");
+        return data.concat(rest, ["checkup", "history", "installed"]);
+    }
     // Only the section list is the model, so a loading tick updates the labels and keeps the cards.
-    readonly property var entries: Sections.sidebar({
-        macos: tiles.app.macos,
-        wholeSystem: tiles.wholeSystem,
-        generations: tiles.generations,
-        hive: tiles.app.fleetModel?.available === true
-    }).filter(entry => tiles.useful.includes(entry.name))
-    readonly property int widest: Math.max(1, Math.min(4, Math.floor(tiles.width / (Kirigami.Units.gridUnit * 11))))
-    // One tile alone in the last row looks lost, so fewer columns are better.
-    readonly property int perRow: [4, 3, 2].find(count => count <= tiles.widest && tiles.entries.length % count !== 1) ?? tiles.widest
+    readonly property var entries: {
+        const offered = Sections.sidebar({
+            macos: tiles.app.macos,
+            wholeSystem: tiles.wholeSystem,
+            generations: tiles.generations,
+            hive: tiles.app.fleetModel?.available === true
+        });
+        const shown = tiles.useful.filter(name => offered.some(entry => entry.name === name)).slice(0, tiles.count);
+        return offered.filter(entry => shown.includes(entry.name));
+    }
+    readonly property int perRow: Math.max(1, Math.min(4, Math.floor(tiles.width / (Kirigami.Units.gridUnit * 11))))
     readonly property var rows: {
         const rows = [];
 
@@ -126,6 +140,20 @@ ColumnLayout {
             return tiles.unapplied ? qsTr("Saved, not applied") : qsTr("Nothing staged");
         case "fleet":
             return tiles.app.fleetModel.attention_count > 0 ? Helpers.nodesToCheck(tiles.app.fleetModel.attention_count) : qsTr("The hosts of your hive");
+        case "vulnerabilities":
+            if (tiles.vulnerable === 0)
+                return qsTr("None known");
+            return tiles.vulnerable === 1 ? qsTr("1 package affected") : qsTr("%1 packages affected").arg(Helpers.count(tiles.vulnerable));
+        case "docs":
+            return qsTr("How to use each page");
+        case "checkup":
+            return qsTr("Leftovers in your flake");
+        case "functions":
+            return tiles.functionsReady ? qsTr("%1 Nix functions").arg(Helpers.count(tiles.app.functionModel.size)) : qsTr("Look up Nix functions");
+        case "history":
+            return qsTr("Earlier saved settings");
+        case "installed":
+            return qsTr("What brings what in");
         default:
             return "";
         }
@@ -139,6 +167,8 @@ ColumnLayout {
             return tiles.mustChange > 0;
         case "pulls":
             return tiles.pulls.waiting_count > 0;
+        case "vulnerabilities":
+            return tiles.vulnerable > 0;
         case "changes":
             return tiles.staged > 0 || tiles.unapplied;
         default:
@@ -224,15 +254,6 @@ ColumnLayout {
                     }
 
                     onClicked: tiles.open(tile.modelData.name)
-                }
-            }
-
-            // Keeps the tiles of a short last row as wide as the others.
-            Repeater {
-                model: row.modelData.length > 1 ? tiles.perRow - row.modelData.length : 0
-
-                delegate: Item {
-                    Layout.fillWidth: true
                 }
             }
         }

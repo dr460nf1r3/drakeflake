@@ -24,7 +24,7 @@ function steps(test) {
             run: () => {
                 test.shot("01b-overview");
                 const tiles = test.findChild(test.app.pageStack.items[0].flickable, "sectionTiles");
-                test.check(tiles.entries.some(entry => entry.name === "changes") && !tiles.entries.some(entry => entry.name === "settings"), "tiles: " + tiles.entries.map(entry => entry.name));
+                test.check(tiles.entries.length === 12 && tiles.entries.some(entry => entry.name === "docs") && !tiles.entries.some(entry => entry.name === "settings"), "tiles: " + tiles.entries.map(entry => entry.name));
 
                 if (test.app.generationsModel.generations.length > 0)
                     test.check(/^(Generation \d|The running system)/.test(test.findChild(test.app.pageStack.items[0].flickable, "runningLabel").text), "the running generation is not shown");

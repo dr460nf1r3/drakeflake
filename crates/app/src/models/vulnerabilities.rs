@@ -8,7 +8,7 @@ use drakeflake_vulnix::{PackageCve, Report};
 use qtbridge::qobject;
 use serde_json::Value;
 
-use crate::hub::vulnerabilities::Scan;
+use crate::hub::vulnerabilities::{Scan, ShownOn};
 use crate::hub::{Hub, Request, VulnerabilitiesMsg, vulnerabilities};
 use crate::models::vec_model::hub_model;
 
@@ -81,7 +81,13 @@ impl VulnerabilityModel {
 
     #[qslot]
     pub fn load(&self) {
-        vulnerabilities::load(&self.hub);
+        vulnerabilities::load(&self.hub, ShownOn::Page);
+    }
+
+    /// Reads the last report for the Overview, which leaves new findings to the tray.
+    #[qslot]
+    pub fn load_summary(&self) {
+        vulnerabilities::load(&self.hub, ShownOn::Overview);
     }
 
     #[qslot]

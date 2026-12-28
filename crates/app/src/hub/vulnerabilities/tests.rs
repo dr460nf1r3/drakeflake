@@ -1,6 +1,7 @@
 use core::time::Duration;
 
 use drakeflake_exec::testing::{ScriptedRunner, failure};
+use drakeflake_vulnix::{Affected, Finding};
 
 use super::*;
 use crate::hub::Unanswered;
@@ -31,4 +32,41 @@ fn a_reload_does_not_end_a_scan() {
     };
 
     assert!(!matches!(reply.into_result(), Err(Unanswered::Stopped)));
+}
+
+#[test]
+fn only_the_page_takes_new_findings_from_the_tray() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::at(dir.path().join("cache"), dir.path());
+    let empty = Report {
+        system: "/nix/store/x-system".into(),
+        scanned_at: 7,
+        packages: Vec::new(),
+    };
+
+    store.mark_seen(&empty).unwrap();
+
+    let report = Report {
+        packages: vec![Affected {
+            name: "openssl".to_owned(),
+            version: "3.0".to_owned(),
+            findings: vec![Finding {
+                cve: "CVE-2026-0001".to_owned(),
+                score: Some(9.8_f64),
+                description: String::new(),
+            }],
+        }],
+        ..empty
+    };
+
+    store.save_report(&report).unwrap();
+
+    assert_eq!(
+        last_report(&store, ShownOn::Overview).as_ref(),
+        Some(&report)
+    );
+    assert_eq!(store.unseen(&report).unwrap().len(), 1);
+
+    assert_eq!(last_report(&store, ShownOn::Page).as_ref(), Some(&report));
+    assert!(store.unseen(&report).unwrap().is_empty());
 }

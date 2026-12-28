@@ -40,17 +40,25 @@ pub enum ScanError {
     Vulnix(#[source] VulnixError),
 }
 
-pub fn load(hub: &Arc<Hub>) {
-    hub.spawn_background("vulnerabilities", |hub, _| {
+/// Where the last report is shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShownOn {
+    /// Lists every finding, so the tray need not report them.
+    Page,
+    /// Counts the packages.
+    Overview,
+}
+
+pub fn load(hub: &Arc<Hub>, place: ShownOn) {
+    hub.spawn_background("vulnerabilities", move |hub, _| {
         let mail = &hub.mail.vulnerabilities;
         let kind = hub.capabilities().kind;
         let store = store_of(kind);
 
-        let report = store.as_ref().ok().and_then(Store::report);
-
-        if let (Ok(store), Some(report)) = (&store, &report) {
-            mark_seen(store, report);
-        }
+        let report = store
+            .as_ref()
+            .ok()
+            .and_then(|store| last_report(store, place));
 
         mail.post(VulnerabilitiesMsg::Shown {
             report,
@@ -97,6 +105,16 @@ fn store_of(kind: SystemKind) -> Result<Store, VulnixError> {
         SystemKind::NixOs | SystemKind::Darwin => Store::user(),
         SystemKind::Home => Store::home(),
     }
+}
+
+fn last_report(store: &Store, place: ShownOn) -> Option<Report> {
+    let report = store.report()?;
+
+    if place == ShownOn::Page {
+        mark_seen(store, &report);
+    }
+
+    Some(report)
 }
 
 /// The tray reports only what the page did not show yet.

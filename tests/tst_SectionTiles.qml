@@ -21,6 +21,9 @@ Item {
             };
         }
 
+        vulnerabilityModel: scans
+        functionModel: index
+
         systemModel: FakeModel {
             property bool target_ready: true
             property string target_error: ""
@@ -92,6 +95,40 @@ Item {
         }
     }
 
+    FakeModel {
+        id: scans
+
+        property int scanned_at: 0
+        property var rows: []
+
+        function search(query: string, high: bool, hidden: bool): var {
+            return scans.like("search", {
+                rows: scans.rows
+            });
+        }
+
+        of: "VulnerabilityModel"
+        helpers: ["rows"]
+    }
+
+    FakeModel {
+        id: index
+
+        property string state: "loading"
+        property int size: 0
+
+        of: "FunctionModel"
+    }
+
+    FakeModel {
+        id: hive
+
+        property bool available: true
+        property int attention_count: 0
+
+        of: "FleetModel"
+    }
+
     Component {
         id: tilesComponent
 
@@ -146,7 +183,7 @@ Item {
         function test_loadingTicksKeepTheCards(): void {
             const tiles = createTemporaryObject(tilesComponent, root);
             const before = cards(tiles);
-            compare(before.length, 8);
+            compare(before.length, 12);
             compare(tiles.noteFor("options"), "Loading options…");
             verify(tiles.busyFor("options"));
 
@@ -155,7 +192,7 @@ Item {
             fakeApp.changeModel.count = 2;
 
             const after = cards(tiles);
-            compare(after.length, 8);
+            compare(after.length, 12);
             for (let i = 0; i < after.length; ++i)
                 verify(after[i] === before[i], "card " + i + " was rebuilt");
             compare(tiles.noteFor("options"), Number(1200).toLocaleString(Qt.locale(), "f", 0) + " options");
@@ -175,11 +212,11 @@ Item {
             fakeApp.systemModel.home_state = "none";
         }
 
-        function test_onlySectionsWithAStateHaveATile(): void {
+        function test_otherSectionsStandInForMissingOnes(): void {
             const tiles = createTemporaryObject(tilesComponent, root);
             const shown = cards(tiles).map(card => card.modelData.name);
-            compare(shown, ["changes", "options", "home", "packages", "recipes", "inputs", "upgrade", "pulls"]);
-            for (const name of ["changes", "recipes", "upgrade", "pulls"])
+            compare(shown, ["changes", "options", "home", "packages", "recipes", "functions", "inputs", "upgrade", "checkup", "pulls", "history", "docs"]);
+            for (const name of ["changes", "recipes", "upgrade", "pulls", "docs", "checkup", "functions", "history", "installed"])
                 verify(tiles.noteFor(name).length > 0, name + " says nothing");
         }
 
@@ -191,35 +228,98 @@ Item {
             fakeApp.systemModel.target_error = "";
         }
 
-        function test_noTileIsAloneInTheLastRow_data(): var {
-            return [500, 640, 828].map(width => ({
-                        tag: width,
-                        width: width
-                    }));
+        function test_twelveTilesFillEveryRow_data(): var {
+            const systems = [
+                {
+                    tag: "hive",
+                    generations: true,
+                    whole_system: true,
+                    hive: true
+                },
+                {
+                    tag: "no hive",
+                    generations: true,
+                    whole_system: true
+                },
+                {
+                    tag: "home only",
+                    generations: false,
+                    whole_system: false
+                },
+                {
+                    tag: "mac",
+                    generations: false,
+                    whole_system: true,
+                    macos: true
+                }
+            ];
+            return [].concat(...[[300, 1], [420, 2], [640, 3], [828, 4], [1600, 4]].map(([width, columns]) => systems.map(system => Object.assign({}, system, {
+                        tag: system.tag + " " + width,
+                        width: width,
+                        columns: columns
+                    }))));
         }
 
-        function test_noTileIsAloneInTheLastRow(data: var): void {
+        function test_twelveTilesFillEveryRow(data: var): void {
+            const before = fakeApp.systemModel.capabilities;
+            fakeApp.macos = data.macos === true;
+            fakeApp.fleetModel = data.hive === true ? hive : null;
+            fakeApp.systemModel.capabilities = fakeApp.systemModel.like("capabilities", {
+                generations: data.generations,
+                whole_system: data.whole_system
+            });
             const tiles = createTemporaryObject(tilesComponent, root, {
                 width: data.width
             });
             verify(waitForRendering(tiles));
-            for (const without of [[], ["generations"], ["generations", "impermanence"]]) {
-                fakeApp.macos = without.includes("impermanence");
-                fakeApp.systemModel.capabilities = fakeApp.systemModel.like("capabilities", {
-                    generations: !without.includes("generations"),
-                    whole_system: true
-                });
-                wait(50);
-                const shown = cards(tiles);
-                const last = shown[shown.length - 1];
-                const isAlone = shown.filter(card => card.parent === last.parent).length === 1;
-                verify(!isAlone || last.width > data.width * 0.9, shown.length + " tiles leave one behind");
-                verify(shown.every(card => card.x + card.width <= data.width + 1));
-                const first = shown.filter(card => card.parent === shown[0].parent);
-                const even = isAlone ? shown.slice(0, -1) : shown;
-                verify(even.every(card => Math.abs(card.width - first[0].width) <= 1), "uneven: " + even.map(card => card.width));
+            const shown = cards(tiles);
+            compare(shown.length, 12);
+            compare(shown.some(card => card.modelData.name === "fleet"), data.hive === true);
+
+            for (const card of shown) {
+                compare(shown.filter(other => other.parent === card.parent).length, data.columns);
+                verify(Math.abs(card.width - shown[0].width) <= 1, "uneven: " + shown.map(each => each.width));
             }
             fakeApp.macos = false;
+            fakeApp.fleetModel = null;
+            fakeApp.systemModel.capabilities = before;
+        }
+
+        function test_sectionsWithDataComeFirst(): void {
+            fakeApp.systemModel.capabilities = fakeApp.systemModel.like("capabilities", {
+                generations: true,
+                whole_system: true
+            });
+            fakeApp.fleetModel = hive;
+            const tiles = createTemporaryObject(tilesComponent, root);
+            const has = name => tiles.entries.some(entry => entry.name === name);
+            compare(tiles.entries.length, 12);
+            verify(!has("vulnerabilities"), "nothing was scanned");
+            verify(has("functions") && has("home") && !has("checkup"));
+
+            scans.rows = [scans.like("search", {
+                    rows: [
+                        {
+                            name: "openssl"
+                        }
+                    ]
+                }).rows[0]];
+            scans.scanned_at = 7;
+            fakeApp.pullsModel.pulls = [
+                {}
+            ];
+            fakeApp.systemModel.home_state = "available";
+            compare(tiles.entries.length, 12);
+            verify(has("vulnerabilities") && has("pulls") && has("home") && has("docs") && has("recipes"));
+            verify(!has("functions"), "a section without data took a place");
+            compare(tiles.noteFor("vulnerabilities"), "1 package affected");
+            verify(tiles.accentFor("vulnerabilities"));
+
+            scans.scanned_at = 0;
+            scans.rows = [];
+            fakeApp.pullsModel.pulls = [];
+            fakeApp.systemModel.home_state = "none";
+            fakeApp.fleetModel = null;
             fakeApp.systemModel.capabilities = fakeApp.systemModel.like("capabilities", {
                 generations: false,
                 whole_system: true,

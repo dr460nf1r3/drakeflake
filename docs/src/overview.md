@@ -107,8 +107,9 @@ Clicking a hit opens it too. What happens depends on the hit:
 
 ## Go to a section
 
-Below the search are tiles for the sections that you use most or that have a
-state to show. Click a tile to open its section. The sidebar lists every section.
+Below the search are twelve tiles. Sections with data to show come first, and
+others fill the free places. Click a tile to open its section. The sidebar lists
+every section.
 
 | Tile                  | What it shows                                                                                                                                                  |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -122,10 +123,15 @@ state to show. Click a tile to open its section. The sidebar lists every section
 | **Pull Requests**     | The number of [tracked pull requests](pull-requests.md), or how many only wait for an update of the input                                                      |
 | **Fleet**             | How many nodes need a look. Only for a flake with a [colmena hive](fleet.md).                                                                                  |
 | **Changes**           | The number of staged changes, **Saved, not applied**, when the saved ones start or end, or **Nothing staged**                                                  |
+| **Vulnerabilities**   | The number of packages with [known vulnerabilities](vulnerabilities.md). Only after a scan.                                                                    |
+| **Documentation**     | Leads to this documentation                                                                                                                                    |
+
+**Functions**, **Check-Up**, **History** and **Installed** take the places that
+are left.
 
 While options and packages are still loading, their tiles show a spinner. The
-**Inputs**, **Upgrade Assistant**, **Pull Requests** and **Changes** tiles are
-highlighted when there is something to do.
+**Inputs**, **Upgrade Assistant**, **Pull Requests**, **Vulnerabilities** and
+**Changes** tiles are highlighted when there is something to do.
 
 ## Related
 
