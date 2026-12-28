@@ -16,8 +16,6 @@ Item {
     property var log: ({})
     property string refusal: ""
     property real indent: Kirigami.Units.gridUnit * 2
-    // The columns of the table above, which the details leave out.
-    property var shown: []
     readonly property bool online: details.modelData.reach === "online"
     readonly property var keys: details.modelData.keys || []
     readonly property var disks: details.modelData.disks || []
@@ -200,17 +198,12 @@ Item {
 
         Kirigami.Separator {
             Layout.fillWidth: true
-            visible: nodeValues.visible
         }
 
         NodeValues {
-            id: nodeValues
-
             objectName: "nodeValues"
             Layout.fillWidth: true
-            visible: nodeValues.any
             modelData: details.modelData
-            shown: details.shown
 
             onTagChosen: tag => details.tagChosen(tag)
         }

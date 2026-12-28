@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 
 import "../src/qml/pages/fleet"
+import "../src/qml/pages/fleet/columns.js" as Columns
 import "../src/qml/pages/fleet/filter.js" as Filter
 
 Item {
@@ -214,20 +215,12 @@ Item {
             verify(values.height < 16 * findChild(row, "nodeValue_kernel").height, "height " + values.height);
         }
 
-        function test_theDetailsLeaveOutWhatTheRowShows(): void {
-            const row = rowWith(online({
-                commit: "differs",
-                revision: "0123456789abcdef"
-            }), true);
-            const listed = name => findChild(row, "nodeValue_" + name).visible;
+        function test_theDetailsListEveryValueInAWideTable(): void {
+            const row = rowWith(online(), true);
+            compare(row.shown.length, Columns.columns().length);
 
-            verify(!listed("kernel"));
-            verify(!listed("tags"));
-            verify(listed("commit"), "a commit that differs is only a colour in the cell");
-            row.shown = ["node", "online", "state"];
-            verify(listed("kernel"));
-            verify(listed("tags"));
-            verify(!listed("state"));
+            for (const column of Columns.columns())
+                verify(findChild(row, "nodeValue_" + column.id).visible, column.id + " is missing");
         }
 
         // "no" is a tag, a value the node did not report is a dimmed dash.

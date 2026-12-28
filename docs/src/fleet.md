@@ -76,8 +76,8 @@ Checked. The first column in this order that does not fit hides every column
 after it, even a narrow one. A column without a value in any row is hidden too,
 for example Kernel before the first check. The box, Node, Online and the buttons
 always show. A wider window, or a closed sidebar, brings back the columns that
-did not fit. The [row details](#row-details) list the values of the hidden
-columns, so nothing is lost.
+did not fit. The [row details](#row-details) list the values of all columns, so
+nothing is lost.
 
 A cell with a dimmed dash has no value, for example before the first check
 or while the node is offline. "no" means the node answered and the answer is

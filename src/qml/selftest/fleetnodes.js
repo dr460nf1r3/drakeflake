@@ -58,7 +58,8 @@ function detailSteps(test) {
             then: () => {
                 test.check(!detailsOpen(test, "beta"), "opening alpha opened beta");
                 test.check(Fleet.visible(test, "alpha", "nodeFailedUnits"), "alpha details show no failed units");
-                test.check(Fleet.visible(test, "alpha", "nodeValues"), "alpha details show no values");
+                for (const value of ["state", "kernel", "uptime", "disk"])
+                    test.check(Fleet.visible(test, "alpha", "nodeValue_" + value), "alpha details show no " + value);
                 test.shot("fleet-row-details");
             },
             delay: 300
