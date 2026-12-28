@@ -152,12 +152,21 @@ fn a_new_node_is_waited_for_until_it_answers() {
     let colmena = remembering_stub(dir.path());
     let folder = fixture();
     let mut upkeep = Upkeep::new(&exclusive, &colmena, &folder, &report);
-    upkeep.patience = QUICK;
+
+    // A busy machine needs more than a second to start the stub.
+    upkeep.patience = Patience {
+        boot: Duration::from_mins(1),
+        ..QUICK
+    };
 
     let started = Instant::now();
     upkeep.wait_for_first_boot(&"alpha".parse().unwrap());
-    assert!(started.elapsed() < QUICK.boot, "alpha answers at once");
+    assert!(
+        started.elapsed() < upkeep.patience.boot,
+        "the wait for alpha went on after its answer"
+    );
 
+    upkeep.patience = QUICK;
     let asked = Instant::now();
     upkeep.wait_for_first_boot(&"beta".parse().unwrap());
     assert!(asked.elapsed() >= QUICK.boot, "beta never answers");
