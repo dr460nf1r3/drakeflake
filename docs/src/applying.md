@@ -258,7 +258,8 @@ says **Applying changes…**. Each step reports how it ended, so a successful
 apply shows "Finished successfully." more than once. Activating the built
 system prints little. The Console says "Activating the system (asks for
 administrator rights)…" before the dialog opens and then only reports how it
-ended. A failed activation shows what it wrote.
+ended. With **On next boot** it says "Making the system the default at boot"
+instead. A failed activation shows what it wrote.
 
 - When it worked, the output ends with "Finished successfully." and the banner
   says what happened to the system: **The new system is active.**, **The new

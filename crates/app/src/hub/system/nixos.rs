@@ -108,7 +108,7 @@ fn build_and_activate(
     }
 
     let command = activation_command(&elevation, helper, request.mode, &system);
-    let announce = format!("Activating the system ({})…", asks(Some(&elevation)));
+    let announce = announcement("the system", request.mode, &elevation);
 
     run.in_work_dir(|dir| {
         run.watching_units(request.mode, || {
@@ -130,6 +130,16 @@ pub(super) const fn question(mode: Mode) -> &'static str {
         Mode::Save | Mode::Build | Mode::Vm | Mode::Guard | Mode::Switch => {
             "Switch to the new system?"
         }
+    }
+}
+
+pub(super) fn announcement(what: &str, mode: Mode, elevation: &Elevation) -> String {
+    let asks = asks(Some(elevation));
+
+    if mode == Mode::Boot {
+        format!("Making {what} the default at boot ({asks})…")
+    } else {
+        format!("Activating {what} ({asks})…")
     }
 }
 
@@ -266,13 +276,7 @@ fn activate(run: &Exclusive, what: &str, mode: Mode, system: &Path) -> Outcome {
     };
 
     log::debug!("activating through {}", helper.display());
-    let asks = asks(Some(&elevation));
-    let announce = if mode == Mode::Boot {
-        format!("Making {what} the default at boot ({asks})…")
-    } else {
-        format!("Activating {what} ({asks})…")
-    };
-
+    let announce = announcement(what, mode, &elevation);
     let command = activation_command(&elevation, &helper, mode, system);
 
     run.console().log(announce);

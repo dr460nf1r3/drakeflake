@@ -14,8 +14,8 @@ use super::darwin::{
     switch_generation_command,
 };
 use super::nixos::{
-    activate_guarded, activation_command as nixos_activation, asks, rebuild_tool_command,
-    rollback_args,
+    activate_guarded, activation_command as nixos_activation, announcement, asks,
+    rebuild_tool_command, rollback_args,
 };
 use super::*;
 use crate::hub::argv::arg;
@@ -167,6 +167,17 @@ fn only_run0_names_its_time_limit() {
 
     assert!(asks(Some(&run0)).contains("25 seconds"));
     assert_eq!(asks(Some(&pkexec)), asks(None));
+}
+
+#[test]
+fn a_system_for_the_next_boot_is_not_said_to_be_activated() {
+    let pkexec = Elevation::Pkexec("/bin/pkexec".into());
+
+    assert_eq!(
+        announcement("the system", Mode::Boot, &pkexec),
+        "Making the system the default at boot (asks for administrator rights)…"
+    );
+    assert!(announcement("the system", Mode::Test, &pkexec).starts_with("Activating the system"));
 }
 
 #[test]
