@@ -70,8 +70,12 @@ fn helper_ends(script: &str) -> (Outcome, Vec<Stop>) {
     let hub = Arc::new(Hub::default());
     let command = ["sh", "-c", script].map(arg);
     let outcome = Exclusive::detached(&hub).stream_helper(&command, Path::new("/"), None);
-    let stops = hub
-        .mail()
+
+    (outcome, stops_of(&hub))
+}
+
+fn stops_of(hub: &Hub) -> Vec<Stop> {
+    hub.mail()
         .system
         .take()
         .into_iter()
@@ -82,9 +86,7 @@ fn helper_ends(script: &str) -> (Outcome, Vec<Stop>) {
                 None
             }
         })
-        .collect();
-
-    (outcome, stops)
+        .collect()
 }
 
 #[test]
@@ -97,6 +99,27 @@ fn an_end_that_somebody_chose_is_no_failure() {
         ("exit 6", Outcome::Cancelled, vec![Stop::WentBack]),
     ] {
         assert_eq!(helper_ends(script), (outcome, stops), "{script}");
+    }
+}
+
+#[test]
+fn a_password_refused_below_nh_is_no_failure() {
+    for (said, outcome, stops) in [
+        (
+            "Error executing command as another user: Request dismissed",
+            Outcome::Cancelled,
+            vec![Stop::NoRights],
+        ),
+        ("Error: the build failed", Outcome::Failed, vec![]),
+    ] {
+        let hub = Arc::new(Hub::default());
+        let script = format!("echo '{said}'; echo 'Error: Command failed'; exit 1");
+        let args = ["-c", &script].map(arg);
+        let run = Exclusive::detached(&hub);
+
+        let ended = run.stream_pty(OsStr::new("sh"), &args, Path::new("/"));
+
+        assert_eq!((ended, stops_of(&hub)), (outcome, stops), "{said}");
     }
 }
 

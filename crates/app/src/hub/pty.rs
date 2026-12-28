@@ -113,8 +113,8 @@ impl Output<'_> {
 
 impl Exclusive {
     pub(super) fn stream_pty(&self, program: &OsStr, args: &[OsString], workdir: &Path) -> Outcome {
-        let (exit, _) = self.run_pty(program, args, workdir, Watch::shown());
-        self.report_exit(exit)
+        let (exit, screen) = self.run_pty(program, args, workdir, Watch::shown());
+        self.report_end(exit, &screen)
     }
 
     /// As [`Self::stream_pty`], and each output line also goes to `lines` while the program runs.
@@ -125,8 +125,8 @@ impl Exclusive {
         workdir: &Path,
         lines: LineSink,
     ) -> Outcome {
-        let (exit, _) = self.run_pty(program, args, workdir, Watch::tapped(lines));
-        self.report_exit(exit)
+        let (exit, screen) = self.run_pty(program, args, workdir, Watch::tapped(lines));
+        self.report_end(exit, &screen)
     }
 
     pub(super) fn stream_pty_quiet(
@@ -141,7 +141,7 @@ impl Exclusive {
             self.show_final(&screen);
         }
 
-        self.report_exit(exit)
+        self.report_end(exit, &screen)
     }
 
     fn run_pty(

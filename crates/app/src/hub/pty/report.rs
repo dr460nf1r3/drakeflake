@@ -66,6 +66,14 @@ impl Exclusive {
         Outcome::Cancelled
     }
 
+    pub(super) fn report_end(&self, exit: Exit, screen: &Emulator) -> Outcome {
+        if !self.is_cancelled() && !exit.is_success() && refused_by_pkexec(screen) {
+            return self.stopped(Stop::NoRights);
+        }
+
+        self.report_exit(exit)
+    }
+
     pub(super) fn report_exit(&self, exit: Exit) -> Outcome {
         match exit {
             Exit::Status(status) if status.success() => {
@@ -98,6 +106,14 @@ impl Exclusive {
             }
         }
     }
+}
+
+/// nh ends with its own code when pkexec refuses.
+fn refused_by_pkexec(screen: &Emulator) -> bool {
+    screen.rows().any(|row| {
+        row.text()
+            .contains("Error executing command as another user")
+    })
 }
 
 fn helper_stop(ended: Exit) -> Option<Stop> {
