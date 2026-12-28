@@ -142,7 +142,7 @@ Item {
                     extra: {
                         upstream: ""
                     },
-                    text: "main follows no remote branch. Set one in a terminal with git branch --set-upstream-to."
+                    text: "main follows no remote branch. Set one in a terminal with git branch \u2011\u2011set\u2011upstream\u2011to."
                 }
             ];
         }

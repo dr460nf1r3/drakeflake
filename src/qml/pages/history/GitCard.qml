@@ -29,7 +29,7 @@ Card {
         case "detached":
             return qsTr("No branch is checked out, so no remote branch belongs to it. Check out a branch in a terminal.");
         case "local":
-            return qsTr("%1 follows no remote branch. Set one in a terminal with git branch --set-upstream-to.").arg(status.branch);
+            return qsTr("%1 follows no remote branch. Set one in a terminal with %2.").arg(status.branch, "git branch \u2011\u2011set\u2011upstream\u2011to");
         case "unfetched":
             return qsTr("%1 follows %2, which was not fetched yet.").arg(status.branch, status.upstream);
         case "same":

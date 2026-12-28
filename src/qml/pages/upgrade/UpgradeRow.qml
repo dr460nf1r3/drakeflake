@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 
 ListRow {
     id: row
@@ -49,15 +50,11 @@ ListRow {
                 }
             }
 
-            Controls.Label {
+            NameLabel {
                 objectName: "upgradeOption"
                 Layout.fillWidth: true
                 visible: text.length > 0
-                textFormat: Text.PlainText
-                text: row.modelData.option
-                wrapMode: Text.WrapAnywhere
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                font.bold: true
+                name: row.modelData.option
             }
         }
 
@@ -66,8 +63,8 @@ ListRow {
             Layout.fillWidth: true
             visible: row.modelData.to.length > 0
             textFormat: Text.PlainText
-            text: qsTr("New name: %1").arg(row.modelData.to)
-            wrapMode: Text.WrapAnywhere
+            text: qsTr("New name: %1").arg(Helpers.breakable(row.modelData.to))
+            wrapMode: Text.Wrap
         }
 
         Controls.Label {

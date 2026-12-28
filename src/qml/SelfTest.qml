@@ -200,7 +200,7 @@ Item {
         if (!item)
             return null;
 
-        if (item.objectName === name && String(item.text).indexOf(needle) >= 0)
+        if (item.objectName === name && String(item.name ?? item.text).indexOf(needle) >= 0)
             return item;
 
         for (const child of item.children || []) {

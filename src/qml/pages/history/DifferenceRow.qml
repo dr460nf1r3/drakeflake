@@ -25,14 +25,10 @@ Controls.ItemDelegate {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
-            Controls.Label {
+            NameLabel {
                 objectName: "differenceName"
                 Layout.fillWidth: true
-                textFormat: Text.PlainText
-                text: row.modelData.name
-                wrapMode: Text.WrapAnywhere
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                font.bold: true
+                name: row.modelData.name
             }
 
             Tag {

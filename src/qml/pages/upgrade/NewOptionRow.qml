@@ -22,14 +22,10 @@ ListRow {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
-            Controls.Label {
+            NameLabel {
                 objectName: "newOptionName"
                 Layout.fillWidth: true
-                textFormat: Text.PlainText
-                text: row.modelData.option
-                wrapMode: Text.WrapAnywhere
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                font.bold: true
+                name: row.modelData.option
             }
 
             Controls.Label {

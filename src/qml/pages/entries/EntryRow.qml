@@ -37,13 +37,9 @@ Controls.ItemDelegate {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            Controls.Label {
+            NameLabel {
                 Layout.fillWidth: true
-                textFormat: Text.PlainText
-                text: row.modelData.label
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                font.bold: true
-                wrapMode: Text.WrapAnywhere
+                name: row.modelData.label
             }
 
             Flow {
