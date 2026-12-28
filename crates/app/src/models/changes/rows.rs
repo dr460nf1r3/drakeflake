@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::collections::HashSet;
 
 use drakeflake_file::{
     ChangeKey, EntryChange, ManagedOptionExt, OptionChange, PackageChange, SettingName,
@@ -11,6 +12,7 @@ use serde_json::{Value, json};
 
 use super::ChangeModel;
 use super::check::CheckState;
+use super::customised::managed_customised;
 use super::more_rows::{action, exception_rows, managed_exceptions, managed_users, user_rows};
 use crate::hub::persistence::PersistenceMsg;
 use crate::hub::recipes::RecipesMsg;
@@ -28,6 +30,26 @@ pub(super) struct ManagedRow<'a> {
     pub place: String,
     /// The value goes next to what other files set.
     pub adds: bool,
+    /// Gone with the next save.
+    pub removed: bool,
+}
+
+impl<'a> ManagedRow<'a> {
+    pub fn named(kind: &'static str, name: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            kind,
+            name: name.into(),
+            value: String::new(),
+            specialisation: "",
+            place: String::new(),
+            adds: false,
+            removed: false,
+        }
+    }
+
+    fn identity(&self) -> (&'static str, String, String) {
+        (self.kind, self.name.to_string(), self.place.clone())
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, QModelItem)]
@@ -213,54 +235,48 @@ impl ChangeModel {
     }
 
     pub(super) fn managed_rows(&self) -> Value {
-        let inner = self
-            .managed
-            .specialisations
-            .iter()
-            .flat_map(|(name, state)| managed_in(name.as_str(), state));
+        let plan = self.plan();
+        let kept: HashSet<_> = rows_of(&plan).map(|row| row.identity()).collect();
 
-        let pinned = self
-            .managed
-            .pinned
-            .iter()
-            .map(|(attr, package)| ManagedRow {
-                kind: "package",
-                name: attr.as_str().into(),
-                value: package.from.label(),
-                specialisation: "",
-                place: String::new(),
-                adds: false,
-            });
-
-        let modules = self.managed.modules.iter().map(|path| ManagedRow {
-            kind: "module",
-            name: path.as_str().into(),
-            value: String::new(),
-            specialisation: "",
-            place: String::new(),
-            adds: false,
-        });
-
-        let flake_modules = self.managed.flake_modules.iter().map(|module| ManagedRow {
-            kind: "flake-module",
-            name: module.to_string().into(),
-            value: String::new(),
-            specialisation: "",
-            place: String::new(),
-            adds: false,
-        });
-
-        let rows: Vec<ManagedRow<'_>> = managed_in("", &self.managed)
-            .chain(pinned)
-            .chain(modules)
-            .chain(flake_modules)
-            .chain(managed_exceptions(&self.managed))
-            .chain(self.managed_customised())
-            .chain(inner)
+        let rows: Vec<ManagedRow<'_>> = rows_of(&self.managed)
+            .map(|row| ManagedRow {
+                removed: !kept.contains(&row.identity()),
+                ..row
+            })
             .collect();
 
         json!(rows)
     }
+}
+
+fn rows_of(managed: &ManagedState) -> impl Iterator<Item = ManagedRow<'_>> {
+    let inner = managed
+        .specialisations
+        .iter()
+        .flat_map(|(name, state)| managed_in(name.as_str(), state));
+
+    let pinned = managed.pinned.iter().map(|(attr, package)| ManagedRow {
+        value: package.from.label(),
+        ..ManagedRow::named("package", attr.as_str())
+    });
+
+    let modules = managed
+        .modules
+        .iter()
+        .map(|path| ManagedRow::named("module", path.as_str()));
+
+    let flake_modules = managed
+        .flake_modules
+        .iter()
+        .map(|module| ManagedRow::named("flake-module", module.to_string()));
+
+    managed_in("", managed)
+        .chain(pinned)
+        .chain(modules)
+        .chain(flake_modules)
+        .chain(managed_exceptions(managed))
+        .chain(managed_customised(managed))
+        .chain(inner)
 }
 
 fn module_row(kind: &str, name: &impl ToString, key: &ChangeKey, staged: EntryChange) -> ChangeRow {
@@ -278,21 +294,17 @@ fn managed_in<'a>(
     state: &'a ManagedState,
 ) -> impl Iterator<Item = ManagedRow<'a>> {
     let options = state.options.iter().map(move |(name, option)| ManagedRow {
-        kind: "option",
-        name: name.as_str().into(),
         value: one_line(&option.input, VALUE_WIDTH),
         specialisation,
         place: specialisation.to_owned(),
         adds: option.adds(),
+        ..ManagedRow::named("option", name.as_str())
     });
 
     let packages = state.packages.iter().map(move |attr| ManagedRow {
-        kind: "package",
-        name: attr.as_str().into(),
-        value: String::new(),
         specialisation,
         place: specialisation.to_owned(),
-        adds: false,
+        ..ManagedRow::named("package", attr.as_str())
     });
 
     options

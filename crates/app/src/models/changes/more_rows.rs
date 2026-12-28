@@ -75,12 +75,9 @@ fn managed_of<'a>(
     };
 
     packages.iter().map(move |attr| ManagedRow {
-        kind: "package",
-        name: attr.as_str().into(),
-        value: String::new(),
         specialisation,
         place: place.clone(),
-        adds: false,
+        ..ManagedRow::named("package", attr.as_str())
     })
 }
 
@@ -96,12 +93,7 @@ pub(super) fn managed_exceptions(state: &ManagedState) -> impl Iterator<Item = M
         .iter()
         .map(|name| (Exception::Insecure, name.as_str()));
 
-    unfree.chain(insecure).map(|(exception, name)| ManagedRow {
-        kind: exception.as_str(),
-        name: name.into(),
-        value: String::new(),
-        specialisation: "",
-        place: String::new(),
-        adds: false,
-    })
+    unfree
+        .chain(insecure)
+        .map(|(exception, name)| ManagedRow::named(exception.as_str(), name))
 }

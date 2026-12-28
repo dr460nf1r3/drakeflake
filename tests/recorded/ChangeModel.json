@@ -441,6 +441,7 @@
           "kind": "option",
           "name": "a.enable",
           "place": "",
+          "removed": false,
           "specialisation": "",
           "value": "true"
         },
@@ -449,6 +450,7 @@
           "kind": "package",
           "name": "git",
           "place": "",
+          "removed": false,
           "specialisation": "",
           "value": ""
         },
@@ -457,6 +459,7 @@
           "kind": "module",
           "name": "lenovo/thinkpad/t480",
           "place": "",
+          "removed": false,
           "specialisation": "",
           "value": ""
         },
@@ -465,6 +468,7 @@
           "kind": "option",
           "name": "a.enable",
           "place": "gaming",
+          "removed": false,
           "specialisation": "gaming",
           "value": "true"
         },
@@ -473,6 +477,7 @@
           "kind": "package",
           "name": "git",
           "place": "gaming",
+          "removed": false,
           "specialisation": "gaming",
           "value": ""
         }

@@ -160,6 +160,32 @@ fn stale_checks_are_dropped_by_normalize() {
 }
 
 #[test]
+fn a_managed_row_says_that_its_removal_is_staged() {
+    let mut model = model_with_managed();
+    model.stage_package_in("git".to_owned(), false, String::new());
+
+    let removed = |changes: &ChangeModel| -> Vec<(Value, Value)> {
+        let rows = changes.managed_list();
+        rows.as_array()
+            .unwrap()
+            .iter()
+            .map(|row| (row["name"].clone(), row["removed"].clone()))
+            .collect()
+    };
+
+    assert_eq!(
+        removed(&model),
+        [
+            ("a.enable".into(), false.into()),
+            ("git".into(), true.into())
+        ]
+    );
+
+    model.unstage("package:git".to_owned());
+    assert_eq!(removed(&model)[1], ("git".into(), false.into()));
+}
+
+#[test]
 fn managed_rows_name_their_specialisation() {
     let mut model = model_with_managed();
     let inner = model.managed.clone();
@@ -177,6 +203,7 @@ fn managed_rows_name_their_specialisation() {
                 "specialisation": specialisation,
                 "place": specialisation,
                 "adds": false,
+                "removed": false,
             })
         })
     };

@@ -1,6 +1,6 @@
 use drakeflake_file::{ChangeKey, CustomChange};
 use drakeflake_render::PackageAttr;
-use drakeflake_state::{CustomScope, Customisation};
+use drakeflake_state::{CustomScope, Customisation, ManagedState};
 
 use super::ChangeModel;
 use super::rows::{ChangeRow, ManagedRow};
@@ -41,20 +41,13 @@ impl ChangeModel {
             }
         })
     }
+}
 
-    pub(super) fn managed_customised(&self) -> impl Iterator<Item = ManagedRow<'_>> {
-        self.managed
-            .customised
-            .iter()
-            .map(|(attr, custom)| ManagedRow {
-                kind: "customised",
-                name: attr.as_str().into(),
-                value: summary(custom),
-                specialisation: "",
-                place: String::new(),
-                adds: false,
-            })
-    }
+pub(super) fn managed_customised(managed: &ManagedState) -> impl Iterator<Item = ManagedRow<'_>> {
+    managed.customised.iter().map(|(attr, custom)| ManagedRow {
+        value: summary(custom),
+        ..ManagedRow::named("customised", attr.as_str())
+    })
 }
 
 const fn scope(scope: CustomScope) -> &'static str {

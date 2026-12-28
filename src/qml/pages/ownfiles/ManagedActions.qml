@@ -31,6 +31,8 @@ RowLayout {
     }
 
     IconButton {
+        objectName: "removeSetting"
+        enabled: !actions.setting.removed
         text: qsTr("Stage Removal")
         icon.name: "edit-delete"
 

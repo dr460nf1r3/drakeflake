@@ -67,7 +67,8 @@ Item {
             setting: ({
                     kind: "option",
                     name: "a.b",
-                    specialisation: ""
+                    specialisation: "",
+                    removed: false
                 })
         }
     }
@@ -419,6 +420,19 @@ Item {
                 specialisation: ""
             };
             verify(!move.visible);
+        }
+
+        function test_aStagedRemovalIsNotStagedTwice(): void {
+            const actions = createTemporaryObject(managedComponent, root);
+            const remove = findChild(actions, "removeSetting");
+            verify(remove.enabled);
+            actions.setting = {
+                kind: "package",
+                name: "hello",
+                specialisation: "",
+                removed: true
+            };
+            verify(!remove.enabled);
         }
 
         function test_thePagesOutliveTheRowThatOpenedThem(): void {

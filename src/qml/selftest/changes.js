@@ -236,6 +236,19 @@ function apply(test) {
             run: () => test.shot("13-managed")
         },
         {
+            name: "a staged removal is not offered again",
+            skip: () => test.applyMode === "",
+            run: () => {
+                const changes = test.app.changeModel;
+                const isRemoved = () => changes.managed_list().find(row => row.kind === "package" && row.name === "hello").removed;
+                test.check(!isRemoved(), "hello counts as removed");
+                changes.stage_package_in("hello", false, "");
+                test.check(isRemoved(), "the removal of hello is still offered");
+                changes.unstage("package:hello");
+                test.check(changes.count === 0, "the removal stayed staged");
+            }
+        },
+        {
             name: "history after save",
             skip: () => test.applyMode === "",
             run: () => {
