@@ -298,6 +298,9 @@ in
           # nix caches under $HOME, which is not writable in the sandbox.
           export HOME="$TMPDIR/home"
           mkdir -p "$HOME"
+
+          # Tests that start nix at the same time fail while the first one still creates the store.
+          nix-instantiate --parse - <<< '{ }' > /dev/null
           status=0
 
           cargo nextest run --offline --show-progress=none -j "$NIX_BUILD_CORES" \
