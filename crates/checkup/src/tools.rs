@@ -57,6 +57,8 @@ struct LintedFile {
 #[derive(Deserialize)]
 struct Lint {
     code: u32,
+    #[serde(default)]
+    note: String,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -182,19 +184,28 @@ fn lints(answer: &str, files: &[SourceFile]) -> Result<Vec<Finding>, serde_json:
 
         // The code 0 is a syntax error, which every evaluation reports better.
         for lint in report.into_iter().filter(|lint| lint.code != 0) {
-            for diagnostic in lint.diagnostics {
-                let fix = diagnostic
-                    .suggestion
-                    .and_then(|suggestion| replacement(&source.text, suggestion));
+            // A key that is set several times is one lint with a diagnostic for each place.
+            let is_one_place = lint.diagnostics.len() == 1;
 
-                found.push(Finding {
-                    kind: Kind::Lint,
-                    file: name.to_owned(),
-                    site: diagnostic.at.from.into(),
-                    text: diagnostic.message,
-                    fix: fix.map(Fix::Replace),
-                });
-            }
+            let Some(diagnostic) = lint.diagnostics.into_iter().next() else {
+                continue;
+            };
+
+            let fix = diagnostic
+                .suggestion
+                .and_then(|suggestion| replacement(&source.text, suggestion));
+
+            found.push(Finding {
+                kind: Kind::Lint,
+                file: name.to_owned(),
+                site: diagnostic.at.from.into(),
+                text: if is_one_place {
+                    diagnostic.message
+                } else {
+                    lint.note
+                },
+                fix: fix.map(Fix::Replace),
+            });
         }
     }
 

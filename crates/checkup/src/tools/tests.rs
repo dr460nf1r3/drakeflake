@@ -53,6 +53,21 @@ fn a_suggestion_of_statix_replaces_the_bytes_it_names() {
 }
 
 #[test]
+fn a_lint_about_several_places_is_one_finding() {
+    let found = run(
+        Tool::Statix,
+        r#"{"file":"./a.nix","report":[{"code":20,"note":"Avoid repeated keys in attribute sets","diagnostics":[
+    {"at":{"from":{"line":2,"column":3},"to":{"line":2,"column":4}},"message":"The key `a` is first assigned here ...","suggestion":null},
+    {"at":{"from":{"line":2,"column":15},"to":{"line":2,"column":19}},"message":"... repeated here ...","suggestion":null}]}]}"#,
+    )
+    .unwrap();
+
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].text, "Avoid repeated keys in attribute sets");
+    assert_eq!(found[0].site, Site { line: 2, column: 3 });
+}
+
+#[test]
 fn deadnix_answers_with_one_line_per_file() {
     let found = run(
         Tool::Deadnix,
