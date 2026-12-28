@@ -11,14 +11,14 @@ a diff before a file is changed.
 The check runs when you open the page. After an edit in another program, click
 **Check for Leftovers**. With **Show** you choose one kind of entry.
 
-| Label                | Meaning                                                                           | Found by                                        |
-| -------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------- |
-| **unused input**     | No Nix file of the flake mentions the input                                       | DrakeFlake                                      |
-| **second copy**      | An input has its own locked copy of an input you have, for example `nixpkgs`      | DrakeFlake                                      |
-| **repeated package** | The configuration lists a package twice for the system or for a user              | DrakeFlake                                      |
-| **dead code**        | A binding, an argument or an import is never used                                 | [deadnix](https://github.com/astro/deadnix)     |
-| **improvement**      | A shorter or clearer way to write the same, for example `inherit` or no `== true` | [statix](https://github.com/oppiliappan/statix) |
-| **no effect**        | The system is the same without the setting                                        | DrakeFlake                                      |
+| Label                | Meaning                                                                      | Found by                                        |
+| -------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------- |
+| **unused input**     | No Nix file of the flake mentions the input                                  | DrakeFlake                                      |
+| **second copy**      | An input has its own locked copy of an input you have, for example `nixpkgs` | DrakeFlake                                      |
+| **repeated package** | The configuration lists a package twice for the system or for a user         | DrakeFlake                                      |
+| **dead code**        | A binding, an argument or an import is never used                            | [deadnix](https://github.com/astro/deadnix)     |
+| **improvement**      | A shorter or clearer way to write the same, for example `inherit`            | [statix](https://github.com/oppiliappan/statix) |
+| **no effect**        | The system is the same without the setting                                   | DrakeFlake                                      |
 
 deadnix and statix only run when they are installed. A message on the page names
 the missing ones, and its buttons open them in [Packages](packages.md). statix
