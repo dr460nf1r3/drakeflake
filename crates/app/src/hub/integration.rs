@@ -159,26 +159,31 @@ fn poll<T>(timeout: Duration, mut check: impl FnMut() -> Option<T>) -> Option<T>
     }
 }
 
+/// Answers every question with yes.
+fn read_console(hub: &Hub, console: &mut Vec<String>) {
+    for message in hub.mail.console.take() {
+        match message {
+            ConsoleMsg::HomeConflict(_) | ConsoleMsg::Explain(_) | ConsoleMsg::Prompt(None) => {}
+            ConsoleMsg::Prompt(Some(_)) => hub.answer(super::Answer::Yes),
+            ConsoleMsg::Lines(mut lines) => console.append(&mut lines),
+            ConsoleMsg::Error(line) => console.push(line),
+            ConsoleMsg::Screen {
+                session: _,
+                changes,
+            } => {
+                console.extend(changes.rows.iter().map(Row::text));
+                let excess = console.len().saturating_sub(CONSOLE_TAIL);
+                console.drain(..excess);
+            }
+        }
+    }
+}
+
 fn wait_for_finish(hub: &Hub, timeout: Duration) -> Option<Finished> {
     let mut console = Vec::new();
 
     let (ok, backup) = poll(timeout, || {
-        for message in hub.mail.console.take() {
-            match message {
-                ConsoleMsg::HomeConflict(_) | ConsoleMsg::Explain(_) => {}
-                ConsoleMsg::Prompt(_) => hub.answer(super::Answer::Yes),
-                ConsoleMsg::Lines(mut lines) => console.append(&mut lines),
-                ConsoleMsg::Error(line) => console.push(line),
-                ConsoleMsg::Screen {
-                    session: _,
-                    changes,
-                } => {
-                    console.extend(changes.rows.iter().map(Row::text));
-                    let excess = console.len().saturating_sub(CONSOLE_TAIL);
-                    console.drain(..excess);
-                }
-            }
-        }
+        read_console(hub, &mut console);
 
         hub.mail.system.take().into_iter().find_map(|message| {
             if let SystemMsg::Finished {

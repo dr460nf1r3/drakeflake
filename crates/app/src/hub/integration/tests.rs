@@ -12,8 +12,8 @@ use super::super::generations::GenerationAction;
 use super::super::{Answer, Hub, Mode, SystemMsg, test_support, try_package};
 use super::{
     Finished, copied_hub_target, current_generation, hub_target, lifecycle_target, poll,
-    record_generation, recorded_generation, running_generation, vm_guest, wait_for_finish,
-    wait_for_formats,
+    read_console, record_generation, recorded_generation, running_generation, vm_guest,
+    wait_for_finish, wait_for_formats,
 };
 use crate::hub::{apply, cleanup, generations, images, rebuild};
 
@@ -275,7 +275,10 @@ fn switch_guarded(answer: Answer) -> Finished {
     let hub = test_support::hub_with(Some(lifecycle_target()));
     rebuild::start(&hub, Mode::Guard).unwrap();
 
+    let mut console = Vec::new();
     let asked = poll(Duration::from_mins(45), || {
+        read_console(&hub, &mut console);
+
         hub.mail.system.take().into_iter().find(|message| {
             matches!(
                 message,
@@ -292,7 +295,7 @@ fn switch_guarded(answer: Answer) -> Finished {
     assert!(
         matches!(asked, Some(SystemMsg::GuardWaits(_))),
         "the safety timer never asked: {}",
-        test_support::console_lines(&hub).join("\n")
+        console.join("\n")
     );
 
     hub.answer(answer);
