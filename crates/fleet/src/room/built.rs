@@ -6,10 +6,10 @@ use drakeflake_exec::{Context, Invocation};
 
 use super::{BootParts, PARTS};
 use crate::checks::StorePath;
+use crate::review::NIX_FEATURES;
 
 const QUERY_TIMEOUT: Duration = Duration::from_mins(2);
 const MAX_OUTPUT: usize = 16 * 1024 * 1024;
-const NIX_FEATURES: [&str; 2] = ["--extra-experimental-features", "nix-command"];
 const CONTAINERS: &str = "etc/nixos-containers";
 const BINDS: [&str; 2] = ["--bind=", "--bind-ro="];
 

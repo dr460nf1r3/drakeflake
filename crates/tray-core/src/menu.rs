@@ -1,7 +1,6 @@
 //! The whole menu, decided once. The trays only draw it.
 
-use std::time::SystemTime;
-
+use drakeflake_exec::unix_now;
 use drakeflake_open::{OpenRequest, Section};
 
 use crate::fleet::{flake_name, shown};
@@ -305,12 +304,6 @@ fn specialisations(found: &Specialisations) -> Option<MenuEntry> {
             .chain(found.names.iter().map(|name| entry(name, name)))
             .collect(),
     })
-}
-
-fn unix_now() -> i64 {
-    SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0, |age| i64::try_from(age.as_secs()).unwrap_or(i64::MAX))
 }
 
 #[cfg(test)]

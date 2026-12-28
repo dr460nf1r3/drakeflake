@@ -2,6 +2,7 @@ use drakeflake_git::{RepositoryError, Revision};
 use thiserror::Error;
 
 use crate::hub::changeset::FileError;
+use crate::hub::names::first_names;
 
 const NAMED: usize = 5;
 const SHORT_HASH: usize = 7;
@@ -28,9 +29,9 @@ pub enum Refusal {
     Merge(String),
     #[error("Commit {} is not part of the branch that is checked out.", short(.0))]
     LeftBehind(String),
-    #[error("These files have uncommitted changes: {}. Commit or undo these changes first.", named(.0))]
+    #[error("These files have uncommitted changes: {}. Commit or undo these changes first.", first_names(.0, NAMED))]
     Uncommitted(Vec<String>),
-    #[error("Changes wait in git for the next commit: {}. Commit or unstage them first.", named(.0))]
+    #[error("Changes wait in git for the next commit: {}. Commit or unstage them first.", first_names(.0, NAMED))]
     Staged(Vec<String>),
     #[error("The save cannot be undone, because {}.", conflict(.files, .later))]
     Conflict {
@@ -45,7 +46,7 @@ fn conflict(files: &[String], later: &[Revision]) -> String {
     if later.is_empty() {
         return format!(
             "these files changed since: {}. No file was changed",
-            named(files)
+            first_names(files, NAMED)
         );
     }
 
@@ -56,25 +57,11 @@ fn conflict(files: &[String], later: &[Revision]) -> String {
 
     format!(
         "later commits change the same place in {}. No file was changed. Later commits of these files: {}",
-        named(files),
-        named(&later)
+        first_names(files, NAMED),
+        first_names(&later, NAMED)
     )
 }
 
 fn short(commit: &str) -> &str {
     commit.get(..SHORT_HASH).unwrap_or(commit)
-}
-
-fn named(names: &[String]) -> String {
-    let shown = names
-        .iter()
-        .take(NAMED)
-        .map(String::as_str)
-        .collect::<Vec<_>>()
-        .join(", ");
-
-    match names.len().saturating_sub(NAMED) {
-        0 => shown,
-        more => format!("{shown} and {more} more"),
-    }
 }

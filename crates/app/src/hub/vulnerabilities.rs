@@ -4,11 +4,11 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use drakeflake_exec::unix_now;
 use drakeflake_flake::SystemKind;
 use drakeflake_vulnix::{PackageCve, Report, Store, VulnixError};
 use thiserror::Error;
 
-use super::fleet::now;
 use super::job::Job;
 use super::try_package::{ToolError, find_or_build};
 use super::{Hub, Reply, Ticket, generations};
@@ -80,7 +80,7 @@ fn scanned(job: &Job) -> Result<Scan, ScanError> {
 
     activity.update("Looking for known vulnerabilities…");
 
-    let report = drakeflake_vulnix::scan(nix.context(), &vulnix, system, &store.data(), now())
+    let report = drakeflake_vulnix::scan(nix.context(), &vulnix, system, &store.data(), unix_now())
         .map_err(ScanError::Vulnix)?;
 
     if let Err(error) = store.save_report(&report) {

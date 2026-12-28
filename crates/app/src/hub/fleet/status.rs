@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::Instant;
 
 use drakeflake_config::Fleet;
-use drakeflake_exec::Context;
+use drakeflake_exec::{Context, unix_now};
 use drakeflake_flake::Nix;
 use drakeflake_fleet::{Colmena, Escalation, Reach};
 use drakeflake_fleet_check::{Check, CheckNode, Checked, Place};
@@ -128,7 +128,7 @@ pub(super) fn status_now(
     FleetStatus {
         pending: pending(nix.context(), dir, &reach),
         reach,
-        checked_at: now(),
+        checked_at: unix_now(),
         started,
         problem,
         flake: flake_revisions(nix.context(), dir),
@@ -158,15 +158,6 @@ fn flake_revisions(context: &Context, dir: &Path) -> FlakeRevisions {
         dirty,
         nixpkgs,
     }
-}
-
-/// Seconds since the epoch, as status checks record their time.
-pub fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .ok()
-        .and_then(|since| i64::try_from(since.as_secs()).ok())
-        .unwrap_or_default()
 }
 
 /// The status bar text while a check runs, for a timer check as well.

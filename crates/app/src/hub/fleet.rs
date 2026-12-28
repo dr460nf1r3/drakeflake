@@ -35,7 +35,7 @@ use records::{RecordFile, flake_key};
 pub use rollback::{RollbackRequest, RolledBack, roll_back};
 pub use shell::open_terminal;
 use source::programs;
-pub use status::{Dirty, FlakeRevisions, FleetStatus, check_status, now};
+pub use status::{Dirty, FlakeRevisions, FleetStatus, check_status};
 pub use upkeep::{Chore, ChoreState, ChoreStates, UpkeepRequest, upkeep};
 
 use super::load::Loader;

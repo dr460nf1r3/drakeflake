@@ -2,10 +2,11 @@
 
 use drakeflake_config::{Config, SavedTarget};
 use drakeflake_evaluate::{PreviewError, UpgradeRecord, UpgradeRecordFile, newest_notices};
+use drakeflake_exec::unix_now;
 use drakeflake_flake::Nix;
 
 use crate::evaluate::{lower_priority, resolve_target};
-use crate::pulls::{Ask, now};
+use crate::pulls::Ask;
 use crate::run::daily::{Checked, DAY};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,7 +62,7 @@ pub fn check_upgrade(nix: &Nix, config: &Config, ask: Ask) -> Checked<Upgrade> {
         };
 
         let known = file.read();
-        let due = ask == Ask::WhenDue && known.as_ref().is_none_or(|it| is_old(it, now()));
+        let due = ask == Ask::WhenDue && known.as_ref().is_none_or(|it| is_old(it, unix_now()));
 
         let record = if due {
             all.tried = true;
@@ -98,7 +99,7 @@ fn fresh(nix: &Nix, saved: &SavedTarget, file: &UpgradeRecordFile) -> Option<Upg
         .inspect_err(|error| drakeflake_log::warn!("{} not checked: {error}", saved.name))
         .ok()?;
 
-    let record = UpgradeRecord::new(&notices, now());
+    let record = UpgradeRecord::new(&notices, unix_now());
 
     if let Err(error) = file.save(&record) {
         drakeflake_log::warn!("the upgrade check is not kept: {error}");

@@ -3,14 +3,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_closure::SYSTEM_PROFILE;
-use drakeflake_exec::LineSink;
+use drakeflake_exec::{LineSink, unix_now};
 use drakeflake_file::Elevation;
 use drakeflake_flake::Target;
 use drakeflake_plan::guard::{WAIT, WAITING};
 
 use super::{NhElevation, REVIEW_NEEDS_NH, System, probe_nh};
 use crate::hub::argv::{arg, echo};
-use crate::hub::fleet::now;
 use crate::hub::generations::Generation;
 use crate::hub::operations::{Exclusive, Outcome};
 use crate::hub::rebuild::{Rebuild, console_elevation};
@@ -160,7 +159,9 @@ pub(super) fn activate_guarded(run: &Exclusive, command: &[OsString], dir: &Path
             // The helper reads only the letters, and ssh may have asked for a whole word before.
             hub.operations().pty().expect(false, false);
             let wait = i64::try_from(WAIT.as_secs()).unwrap_or_default();
-            hub.mail().system.post(SystemMsg::GuardWaits(now() + wait));
+            hub.mail()
+                .system
+                .post(SystemMsg::GuardWaits(unix_now() + wait));
         }
     });
 

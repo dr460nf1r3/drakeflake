@@ -1,11 +1,11 @@
 mod recorded;
 
 use drakeflake_config::{Config, PullCheck, PullRequests};
+use drakeflake_exec::unix_now;
 use drakeflake_flake::lock::{InputKind, LockedInput};
 use drakeflake_pulls::PullState;
 
 use super::*;
-use crate::hub::fleet::now;
 use crate::models::config::SaveTo;
 use crate::startup::Overrides;
 
@@ -146,7 +146,7 @@ fn a_check_waits_for_the_interval_and_for_a_reason() {
     };
 
     let fresh = Tracked {
-        checked_at: now(),
+        checked_at: unix_now(),
         ..merged(1)
     };
 
@@ -176,11 +176,11 @@ fn a_failed_check_is_repeated_only_after_the_interval_or_a_new_lock() {
 #[test]
 fn a_reached_limit_stops_the_checks_until_it_ends() {
     let mut model = with_check(PullCheck::App, vec![merged(1)]);
-    model.limited_until = now() + 600;
+    model.limited_until = unix_now() + 600;
 
     assert!(!model.start_if_due());
 
-    model.limited_until = now() - 1;
+    model.limited_until = unix_now() - 1;
 
     assert!(model.start_if_due());
 }

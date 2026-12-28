@@ -1,8 +1,9 @@
+use drakeflake_exec::unix_now;
 use drakeflake_fleet::{Escalation, Node, NodeStatus, Reach, Reboot, TestLive};
 use serde_json::{Map, Value, json};
 
 use super::{Checked, FleetModel, Phase};
-use crate::hub::fleet::{CheckNode, Dirty, FlakeRevisions, FleetStatus, now};
+use crate::hub::fleet::{CheckNode, Dirty, FlakeRevisions, FleetStatus};
 use crate::hub::{HubError, fleet};
 
 /// A configuration revision this short could match many commits.
@@ -55,7 +56,7 @@ impl FleetModel {
         let every = i64::try_from(every.as_secs()).unwrap_or(i64::MAX);
 
         self.last_check
-            .is_none_or(|last| now().saturating_sub(last) >= every)
+            .is_none_or(|last| unix_now().saturating_sub(last) >= every)
     }
 
     pub(super) fn start_check(&mut self, nodes: Vec<CheckNode>) -> String {

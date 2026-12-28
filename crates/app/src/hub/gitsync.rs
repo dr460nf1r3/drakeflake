@@ -9,6 +9,7 @@ use drakeflake_git::{
 };
 
 use super::argv::{arg, echo};
+use super::names::first_names;
 use super::operations::{Exclusive, Operation, Outcome};
 use super::{GenerationsMsg, Hub, HubError, Mailboxes};
 
@@ -183,18 +184,7 @@ fn refusal(files: &[String]) -> String {
         return "Git did not pull. The Console shows why.".to_owned();
     }
 
-    let mut named = files
-        .iter()
-        .take(FILES_NAMED)
-        .map(String::as_str)
-        .collect::<Vec<_>>()
-        .join(", ");
-
-    let more = files.len().saturating_sub(FILES_NAMED);
-
-    if more > 0 {
-        named = format!("{named} and {more} more");
-    }
+    let named = first_names(files, FILES_NAMED);
 
     format!(
         "Git did not pull, because the new commits change files with uncommitted changes: {named}. Commit or undo these changes first."

@@ -17,7 +17,7 @@ use crate::summary::failure_summary;
 pub const MAX_CHANGE_LINES: usize = 400;
 const DIFF_TIMEOUT: Duration = Duration::from_mins(2);
 const MAX_OUTPUT: usize = 4 * 1024 * 1024;
-const NIX_FEATURES: [&str; 2] = ["--extra-experimental-features", "nix-command"];
+pub const NIX_FEATURES: [&str; 2] = ["--extra-experimental-features", "nix-command"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Review {

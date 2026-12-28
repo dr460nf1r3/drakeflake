@@ -1,9 +1,9 @@
 //! The search index of the loaded target, made from what the app and the tray cached.
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use drakeflake_evaluate::Cache;
-use drakeflake_exec::Context;
+use drakeflake_exec::{Context, lock};
 use drakeflake_flake::{
     Host, OptionSource, SystemKind, Target, find_host, normalize_flake, validate_host,
 };
@@ -244,10 +244,6 @@ fn hit_of(tree: &OptionSource, name: &str) -> Option<Hit> {
         OptionSource::System | OptionSource::Home => Some(Hit::Option(name.parse().ok()?)),
         OptionSource::HomeManager(user) => format!("home:{user}:{name}").parse().ok(),
     }
-}
-
-pub fn lock<T>(shared: &Mutex<T>) -> MutexGuard<'_, T> {
-    shared.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]

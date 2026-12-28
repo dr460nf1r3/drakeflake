@@ -2,13 +2,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use drakeflake_exec::unix_now;
 use drakeflake_fleet::{Colmena, NodeName, NodeStatus, Reach, RollbackGoal, RollbackRecord};
 
 use super::super::FleetMsg;
 use super::super::check::{NodeCheck, Stopped};
 use super::super::records::flake_key;
 use super::{CANCELLED, Deploy, Report};
-use crate::hub::fleet::now;
 use crate::hub::operations::Exclusive;
 
 /// What the nodes ran before the deploy. The health check compares with it.
@@ -47,7 +47,7 @@ impl Exclusive {
             .check_nodes(&check, &names, report)
             .map_err(|Stopped| CANCELLED.to_owned())?;
 
-        let (mut before, records) = split(recording, &reach, now());
+        let (mut before, records) = split(recording, &reach, unix_now());
 
         let Some(file) = deploy.records else {
             self.console()

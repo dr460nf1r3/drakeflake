@@ -7,13 +7,14 @@ mod repository;
 use core::time::Duration;
 use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 
 pub use repository::{clone_in, commit, run_git};
 
 use crate::cancel::CancelToken;
 use crate::context::Context;
 use crate::error::ExecError;
+use crate::mutex::lock;
 use crate::process::{Captured, Invocation, LineSink, Lines};
 use crate::runner::Runner;
 
@@ -132,8 +133,4 @@ pub fn success(stdout: &str) -> Captured {
 #[must_use = "the reply is only built"]
 pub fn failure(stderr: &str) -> Captured {
     Captured::new(Some(1), Vec::new(), stderr.to_owned())
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

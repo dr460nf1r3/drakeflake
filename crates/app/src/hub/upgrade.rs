@@ -9,10 +9,10 @@ use additions::Compared;
 pub use additions::NewOptions;
 pub(super) use additions::package_name;
 use drakeflake_evaluate::{Cache, OtherLock, UpgradeRecord, UpgradeRecordFile, read_local_lock};
+use drakeflake_exec::unix_now;
 use drakeflake_flake::{Fix, Nix, Notice, Problem, Target, lock, upgrade_notices};
 
 use super::editor::{Location, locate};
-use super::fleet::now;
 use super::{Hub, PreviewError, Reply, Ticket};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,7 +96,7 @@ fn tell_tray(target: &Target, report: &UpgradeReport) {
     };
 
     let notices = report.notices.iter().map(|(notice, _)| notice);
-    let record = UpgradeRecord::new(notices, now());
+    let record = UpgradeRecord::new(notices, unix_now());
 
     let saved = UpgradeRecordFile::of(&dir, target.host.as_str())
         .map_err(std::io::Error::other)

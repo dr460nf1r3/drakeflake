@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use std::panic::resume_unwind;
 use std::sync::Mutex;
 
-use crate::pool::lock;
+use drakeflake_exec::lock;
 
 /// Empties the queue when an item panics, so the other workers stop after their current item.
 struct StopOnPanic<'a, T>(&'a Mutex<VecDeque<T>>);

@@ -1,10 +1,10 @@
 use std::time::Instant;
 
 use drakeflake_config::{BadPullSetting, PullCheck, PullRequests};
+use drakeflake_exec::unix_now;
 use drakeflake_pulls::Closed;
 
 use super::PullsModel;
-use crate::hub::fleet::now;
 use crate::hub::{LoginUse, pulls};
 
 impl PullsModel {
@@ -38,12 +38,12 @@ impl PullsModel {
         if settings.check == PullCheck::Off
             || self.checking.is_running()
             || tried_lately
-            || self.limited_until > now()
+            || self.limited_until > unix_now()
         {
             return false;
         }
 
-        let oldest = now().saturating_sub_unsigned(every.as_secs());
+        let oldest = unix_now().saturating_sub_unsigned(every.as_secs());
 
         self.sources.any_due(&self.pulls, oldest)
     }

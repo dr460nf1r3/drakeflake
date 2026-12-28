@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
-use drakeflake_exec::{ExecError, LONG_TIMEOUT};
+use drakeflake_exec::{ExecError, LONG_TIMEOUT, lock};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -12,7 +12,7 @@ use crate::command::{failure, json_arg, parse_json, run_nix_raw};
 use crate::error::FlakeError;
 use crate::nix::Nix;
 use crate::parallel::par_map;
-use crate::pool::{eval_jobs, eval_slot, lock};
+use crate::pool::{eval_jobs, eval_slot};
 use crate::tree::flatten_options;
 
 /// Marks a skip list entry that `options-doc.nix` keeps without the part that fails.

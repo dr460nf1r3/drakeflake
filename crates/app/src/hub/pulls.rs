@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use drakeflake_exec::Context;
+use drakeflake_exec::{Context, unix_now};
 use drakeflake_flake::SystemKind;
 pub use drakeflake_pulls::PullsError;
 use drakeflake_pulls::{
@@ -11,7 +11,6 @@ use drakeflake_pulls::{
 };
 use drakeflake_render::PackageAttr;
 
-use super::fleet::now;
 use super::job::Job;
 use super::{CacheRoot, Hub, Reply, Ticket, lock};
 
@@ -76,7 +75,7 @@ pub fn check(hub: &Arc<Hub>, closed: Closed, login: LoginUse) -> Ticket {
             let about = Job::of_target(&job.hub);
             let board = open(&about, exec)?;
             let login = login.login(exec);
-            let (checked, _) = board.check(Github::new(exec, &login), closed, now())?;
+            let (checked, _) = board.check(Github::new(exec, &login), closed, unix_now())?;
             show(&about, board)?;
             Ok(checked)
         },
@@ -99,7 +98,7 @@ pub fn add(hub: &Arc<Hub>, reference: PullReference, input: String, login: Login
             let board = open(&about, exec)?;
             let login = login.login(exec);
             let github = Github::new(exec, &login);
-            let (checked, _) = board.add(github, reference, &input, now())?;
+            let (checked, _) = board.add(github, reference, &input, unix_now())?;
             show(&about, board)?;
             Ok(checked)
         },

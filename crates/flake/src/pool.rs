@@ -1,9 +1,9 @@
 //! Urgent work gets free slots before other work, so quick results the UI needs are not stuck behind long bulk evaluations.
 
 use core::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Condvar, LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{Condvar, LazyLock, Mutex};
 
-use drakeflake_exec::{ExecError, POLL_INTERVAL};
+use drakeflake_exec::{ExecError, POLL_INTERVAL, lock};
 
 use crate::nix::Nix;
 
@@ -200,11 +200,6 @@ pub fn eval_slot(nix: &Nix) -> Option<EvalSlot> {
     *used += 1;
     drop(used);
     Some(EvalSlot)
-}
-
-/// Locks also after a panic of another holder, the guarded data stays usable.
-pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]

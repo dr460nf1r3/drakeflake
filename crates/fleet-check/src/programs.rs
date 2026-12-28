@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::Mutex;
 
 use drakeflake_config::{Fleet, ProgramSource};
 use drakeflake_evaluate::FleetProblem;
+use drakeflake_exec::lock;
 use drakeflake_flake::{FlakeError, Nix};
 use drakeflake_fleet::{COLMENA_ENV, Colmena, NIXOS_ANYWHERE_ENV, Version};
 
@@ -182,10 +183,6 @@ pub fn forget_builds(flake_dir: &Path) {
 /// The path itself where it cannot be resolved.
 fn real_path(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]

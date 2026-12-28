@@ -5,11 +5,12 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use drakeflake_config::Config;
+use drakeflake_exec::unix_now;
 use drakeflake_flake::Nix;
 use drakeflake_vulnix::{PackageCve, Report, Store, VulnixError};
 
 use crate::evaluate::lower_priority;
-use crate::pulls::{Ask, now};
+use crate::pulls::Ask;
 use crate::run::daily::{Checked, DAY};
 
 const PROGRAM: &str = "vulnix";
@@ -51,12 +52,12 @@ pub fn check_vulnerabilities(nix: &Nix, _: &Config, ask: Ask) -> Checked<Vulnera
         |data: &Path| {
             lower_priority();
             drakeflake_log::info!("looking for known vulnerabilities");
-            drakeflake_vulnix::scan(nix.context(), vulnix, system, data, now())
+            drakeflake_vulnix::scan(nix.context(), vulnix, system, data, unix_now())
         }
     });
 
     Store::user()
-        .and_then(|store| check_in(&store, scan, ask, now()))
+        .and_then(|store| check_in(&store, scan, ask, unix_now()))
         .inspect_err(|error| drakeflake_log::warn!("vulnerabilities not read: {error}"))
         .unwrap_or_default()
 }

@@ -52,6 +52,7 @@ pub mod lock;
 mod mailbox;
 mod mailboxes;
 mod messages;
+mod names;
 mod operations;
 mod other_host;
 pub mod ownfiles;
@@ -96,7 +97,7 @@ pub mod vm;
 pub mod vulnerabilities;
 
 use core::time::Duration;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 
 pub use ask::{Reply, Request, Ticket, Unanswered};
 use cache_root::CacheRoot;
@@ -106,6 +107,7 @@ use commit::PendingFiles;
 use console::Console;
 pub use dependencies::DependenciesMsg;
 pub use drakeflake_evaluate::CacheUse;
+pub use drakeflake_exec::lock;
 use drakeflake_exec::{CancelToken, Context};
 use drakeflake_flake::Nix;
 pub use error::HubError;
@@ -281,8 +283,4 @@ impl Hub {
             hub.mail.system.post(SystemMsg::CheckUi);
         });
     }
-}
-
-pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

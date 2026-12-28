@@ -5,12 +5,13 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use drakeflake_exec::lock;
 use drakeflake_open::{OpenRequest, open_manager};
 use zbus::connection::Builder;
 use zbus::{Variant, interface};
 
 use crate::hit::Hit;
-use crate::library::{Library, locate_active, lock};
+use crate::library::{Library, locate_active};
 use crate::query::{Found, MIN_LETTERS, find};
 
 const BUS_NAME: &str = "org.dr460nf1r3.drakeflake.krunner";

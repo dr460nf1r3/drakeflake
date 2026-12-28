@@ -1,9 +1,7 @@
 //! The tray's check of the tracked pull requests with `check = "app_tray"`.
 
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use drakeflake_config::{Config, PullRequests, SavedTarget, TargetName};
-use drakeflake_exec::Context;
+use drakeflake_exec::{Context, unix_now};
 use drakeflake_flake::Nix;
 use drakeflake_pulls::{Arrival, Board, Closed, Github, Login, PullsError, Store};
 
@@ -180,7 +178,7 @@ fn round_in(
 
     if task.ask == Ask::WhenDue && is_due(&board, settings)? {
         let login = login(exec, settings);
-        let (checked, _) = board.check(Github::new(exec, &login), Closed::Skip, now())?;
+        let (checked, _) = board.check(Github::new(exec, &login), Closed::Skip, unix_now())?;
 
         round.asked = true;
         round.failure = checked.stopped.map(|error| error.to_string());
@@ -209,7 +207,7 @@ fn round_in(
 }
 
 fn is_due(board: &Board, settings: &PullRequests) -> Result<bool, PullsError> {
-    let oldest = now().saturating_sub_unsigned(settings.every().as_secs());
+    let oldest = unix_now().saturating_sub_unsigned(settings.every().as_secs());
 
     Ok(board.sources().any_due(&board.load()?.pulls, oldest))
 }
@@ -220,14 +218,6 @@ fn login(exec: &Context, settings: &PullRequests) -> Login {
     } else {
         Login::anonymous()
     }
-}
-
-pub fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .ok()
-        .and_then(|since| i64::try_from(since.as_secs()).ok())
-        .unwrap_or_default()
 }
 
 fn shown(arrivals: &[Arrival], line: impl Fn(&Arrival) -> String) -> Vec<String> {

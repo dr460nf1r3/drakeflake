@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use drakeflake_closure::SYSTEM_PROFILE;
+use drakeflake_exec::unix_now;
 use drakeflake_file::Elevation;
 use drakeflake_flake::{SystemKind, Target};
 use drakeflake_plan::exit;
@@ -19,7 +20,6 @@ use super::nixos::{
 };
 use super::*;
 use crate::hub::argv::arg;
-use crate::hub::fleet::now;
 use crate::hub::test_support::{console_lines, texts};
 use crate::hub::{Answer, ConsoleMsg, Hub, SystemMsg};
 
@@ -297,7 +297,7 @@ fn guarded(answer: Answer) -> Outcome {
 
         let deadline = Instant::now() + Duration::from_secs(20);
         while Instant::now() < deadline && !run.is_finished() {
-            let waits = |message: &SystemMsg| matches!(message, SystemMsg::GuardWaits(until) if *until > now());
+            let waits = |message: &SystemMsg| matches!(message, SystemMsg::GuardWaits(until) if *until > unix_now());
 
             if hub.mail().system.take().iter().any(waits) {
                 hub.answer(answer);
