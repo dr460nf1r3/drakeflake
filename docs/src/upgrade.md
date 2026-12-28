@@ -19,6 +19,9 @@ something you already use.
 The last entry is only there when an input follows a release branch or channel.
 Your flake and `flake.lock` are not changed by a check.
 
+The page shows the result for the chosen inputs only. It is empty after you choose
+others, until you check again.
+
 ## Result
 
 Entries with a red label stop the build. The others still work, but only until

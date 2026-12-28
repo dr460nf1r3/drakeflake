@@ -205,6 +205,31 @@ Item {
             compare(fakeUpgrade.checks, ["current"]);
         }
 
+        function test_anotherChoiceEmptiesThePageUntilTheNextCheck(): void {
+            show("current", [notice("renamed", false)]);
+            fakeUpgrade.new_options = [added("used", 0)];
+            const placeholder = findChild(page, "upgradePlaceholder");
+            verify(!placeholder.visible);
+
+            const box = findChild(page, "upgradeBasis");
+            box.picked("newest");
+            verify(placeholder.visible);
+            verify(placeholder.helpfulAction !== null);
+            compare(findChild(page, "upgradeList").count, 0);
+
+            box.picked("current");
+            verify(!placeholder.visible);
+        }
+
+        function test_aCheckStartedElsewhereIsTheChosenOne(): void {
+            show("newest", [notice("renamed", false)]);
+            compare(findChild(page, "upgradeBasis").currentValue, "newest");
+
+            const later = createTemporaryObject(pageComponent, root);
+            compare(findChild(later, "upgradeBasis").currentValue, "newest");
+            compare(findChild(later, "upgradeList").count, 1);
+        }
+
         function test_aRollingBranchHasNoNextRelease(): void {
             compare(findChild(page, "upgradeBasis").options.length, 2);
         }

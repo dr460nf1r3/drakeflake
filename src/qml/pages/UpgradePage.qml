@@ -17,10 +17,14 @@ Kirigami.ScrollablePage {
     readonly property var upgrade: page.app.upgradeModel
     readonly property var changes: page.app.changeModel
     readonly property bool targetReady: page.app.systemModel.target_ready
-    readonly property bool checked: page.upgrade.basis.length > 0
-    readonly property bool current: page.upgrade.basis === "current"
-    readonly property var renames: page.upgrade.rows.filter(row => row.kind === "renamed")
-    readonly property int newCount: page.upgrade.new_options.length
+    readonly property string reported: page.upgrade.basis
+    // A result of other inputs would look like the one of the chosen ones.
+    readonly property bool checked: page.reported.length > 0 && page.reported === page.basis
+    readonly property bool current: page.checked && page.basis === "current"
+    readonly property var rows: page.checked ? page.upgrade.rows : []
+    readonly property var newOptions: page.checked ? page.upgrade.new_options : []
+    readonly property var renames: page.rows.filter(row => row.kind === "renamed")
+    readonly property int newCount: page.newOptions.length
     readonly property string newOptionsNote: {
         switch (page.upgrade.new_options_state) {
         case "nothing-older":
@@ -97,7 +101,7 @@ Kirigami.ScrollablePage {
             objectName: "upgradeCheck"
             displayHint: Kirigami.DisplayHint.KeepVisible
             // The empty page offers the first check itself.
-            visible: page.upgrade.checking || page.checked || list.count + page.newCount > 0
+            visible: page.upgrade.checking || page.checked
             text: page.upgrade.checking ? qsTr("Cancel") : qsTr("Check for Changed Options")
             icon.name: page.upgrade.checking ? "process-stop" : "view-refresh"
             tooltip: page.upgrade.checking ? qsTr("Stop the check") : qsTr("Evaluate your system and look for renamed, removed and new options")
@@ -145,13 +149,13 @@ Kirigami.ScrollablePage {
         Controls.Label {
             objectName: "upgradeSummary"
             Layout.fillWidth: true
-            visible: page.checked && list.count + page.newCount > 0
+            visible: list.count + page.newCount > 0
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             wrapMode: Text.Wrap
             text: {
-                const blocking = page.upgrade.rows.filter(row => row.blocks).length;
-                const other = page.upgrade.rows.length - blocking;
+                const blocking = page.rows.filter(row => row.blocks).length;
+                const other = page.rows.length - blocking;
                 return qsTr("Must change: %1 · should change: %2 · new options: %3").arg(blocking, other, page.newCount);
             }
         }
@@ -159,7 +163,7 @@ Kirigami.ScrollablePage {
         InlineMessage {
             objectName: "upgradeStopped"
             Layout.fillWidth: true
-            visible: page.upgrade.rows.some(row => row.kind === "unknown")
+            visible: page.rows.some(row => row.kind === "unknown")
             type: Kirigami.MessageType.Warning
             text: qsTr("Nix stops at the first unknown option. Change it and check again, there can be more.")
         }
@@ -173,6 +177,11 @@ Kirigami.ScrollablePage {
         }
     }
 
+    // The Overview starts a check of the newest inputs itself.
+    onReportedChanged: {
+        if (page.reported.length > 0)
+            page.pickedBasis = page.reported;
+    }
     onTargetReadyChanged: {
         if (!page.targetReady)
             page.message = "";
@@ -189,9 +198,9 @@ Kirigami.ScrollablePage {
         id: list
 
         objectName: "upgradeList"
-        model: page.upgrade.rows
+        model: page.rows
         currentIndex: -1
-        footer: page.checked && list.count + page.newCount > 0 ? newOptions : null
+        footer: list.count + page.newCount > 0 ? newOptionsFooter : null
 
         delegate: UpgradeRow {
             id: row
@@ -207,7 +216,7 @@ Kirigami.ScrollablePage {
         }
 
         Component {
-            id: newOptions
+            id: newOptionsFooter
 
             ColumnLayout {
                 width: list.width
@@ -233,7 +242,7 @@ Kirigami.ScrollablePage {
                 }
 
                 Repeater {
-                    model: page.upgrade.new_options
+                    model: page.newOptions
 
                     delegate: NewOptionRow {
                         id: added

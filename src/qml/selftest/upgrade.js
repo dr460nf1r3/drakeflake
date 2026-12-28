@@ -89,6 +89,20 @@ function steps(test) {
             run: () => test.shot("09o-upgrade")
         },
         {
+            name: "another choice hides the result until the next check",
+            run: () => test.findChild(page(test), "upgradeBasis").picked("newest"),
+            then: () => {
+                test.check(test.findChild(page(test), "upgradePlaceholder").visible && test.findChild(page(test), "upgradeList").count === 0, "the old result stands under the new choice");
+                test.shot("09o-upgrade-other-choice");
+            },
+            delay: 600
+        },
+        {
+            name: "the checked choice shows its result again",
+            run: () => test.findChild(page(test), "upgradeBasis").picked("current"),
+            delay: 600
+        },
+        {
             name: "the new name opens",
             skip: () => !isHome(),
             run: () => page(test).openOption("services.xserver.xkb.layout"),
