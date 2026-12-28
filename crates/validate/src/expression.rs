@@ -12,7 +12,7 @@ use crate::source::site_at;
 const CONTEXT: &str = "{ config, lib, pkgs, ... }:\n";
 
 fn wanted_text(kinds: &[SyntaxKind]) -> String {
-    let names: Vec<&str> = kinds.iter().copied().map(token_text).collect();
+    let names: Vec<String> = kinds.iter().copied().map(token_text).collect();
     names.join(", ")
 }
 
