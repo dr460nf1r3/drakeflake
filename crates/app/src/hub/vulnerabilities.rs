@@ -22,8 +22,14 @@ pub enum VulnerabilitiesMsg {
         /// The store path of the system that runs now.
         system: Option<PathBuf>,
     },
-    Scanned(Reply<Report, ScanError>),
+    Scanned(Reply<Scan, ScanError>),
     Hidden(Result<BTreeSet<PackageCve>, VulnixError>),
+}
+
+#[derive(Debug)]
+pub struct Scan {
+    pub kind: SystemKind,
+    pub report: Report,
 }
 
 #[derive(Debug, Error)]
@@ -58,13 +64,13 @@ pub fn load(hub: &Arc<Hub>) {
 
 /// The system that runs is scanned, so a reload of the flake changes nothing about it.
 pub fn scan(hub: &Arc<Hub>) -> Ticket {
-    hub.ask("vulnix", report, |mail, reply| {
+    hub.ask("vulnix", scanned, |mail, reply| {
         mail.vulnerabilities
             .post(VulnerabilitiesMsg::Scanned(reply));
     })
 }
 
-fn report(job: &Job) -> Result<Report, ScanError> {
+fn scanned(job: &Job) -> Result<Scan, ScanError> {
     let (hub, nix) = (&job.hub, &job.nix);
     let kind = hub.capabilities().kind;
     let system = generations::running(kind).ok_or(ScanError::Vulnix(VulnixError::NoSystem))?;
@@ -83,7 +89,7 @@ fn report(job: &Job) -> Result<Report, ScanError> {
 
     mark_seen(&store, &report);
 
-    Ok(report)
+    Ok(Scan { kind, report })
 }
 
 fn store_of(kind: SystemKind) -> Result<Store, VulnixError> {

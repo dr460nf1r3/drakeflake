@@ -8,6 +8,7 @@ use drakeflake_vulnix::{PackageCve, Report};
 use qtbridge::qobject;
 use serde_json::Value;
 
+use crate::hub::vulnerabilities::Scan;
 use crate::hub::{Hub, Request, VulnerabilitiesMsg, vulnerabilities};
 use crate::models::vec_model::hub_model;
 
@@ -30,14 +31,16 @@ impl VulnerabilityModel {
                 self.report = report;
                 self.system = system;
             }
-            // A home has another report than the whole system.
+            // A home has another report than the whole system. A scan goes on, since it takes minutes.
             VulnerabilitiesMsg::Reset => {
-                self.request.reset();
+                self.request.clear_error();
                 self.report = None;
                 self.system = None;
             }
             VulnerabilitiesMsg::Scanned(reply) => {
-                if let Some(report) = self.request.answer(reply) {
+                if let Some(Scan { kind, report }) = self.request.answer(reply)
+                    && kind == self.hub.capabilities().kind
+                {
                     self.system = Some(report.system.clone());
                     self.report = Some(report);
                 }

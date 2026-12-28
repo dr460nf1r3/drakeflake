@@ -20,6 +20,10 @@ is sent. The download starts by itself only if you turn on the
 The result stays until the next check. **The system changed since this check.**
 appears after a rebuild.
 
+A running check goes on when you select another [target](targets.md). Between a
+system and a home of Home Manager, its result shows once you are back at the
+target it was started for.
+
 ## Read the result
 
 The package with the highest score comes first. Click it to see each CVE with
