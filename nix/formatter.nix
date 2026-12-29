@@ -30,6 +30,7 @@ treefmt-nix.lib.evalModule pkgs {
     global.excludes = [
       "target/**"
       "*.lock"
+      "docs/site/pnpm-lock.yaml"
       "crates/flake/src/expr/*.nix"
     ];
     formatter = {

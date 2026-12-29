@@ -17,7 +17,7 @@ Read the matching note in `docs/agents/` before changing its area:
 | [toolchain.md](docs/agents/toolchain.md) | `Cargo.toml`, lints, flake checks, CI, the dev loop                                 |
 | [selftest.md](docs/agents/selftest.md)   | running or extending the self-test                                                  |
 | [recipes.md](docs/agents/recipes.md)     | writing or changing a recipe in `crates/recipes/data`                               |
-| [docs.md](docs/agents/docs.md)           | the user guide in `docs/src/`, its screenshots and `SUMMARY.md`                     |
+| [docs.md](docs/agents/docs.md)           | the user guide in `docs/src/`, its site, screenshots and `SUMMARY.md`               |
 
 ## Layout
 

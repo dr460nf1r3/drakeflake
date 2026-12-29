@@ -4,8 +4,16 @@
 
 - `docs/src/SUMMARY.md` is the table of contents. A new page needs an entry, and
   its title must match.
-- `scripts/build-docs.sh` builds into `docs/book`. `docs.yml` publishes every
-  push to `main` and builds every pull request.
+- The site is Starlight in `docs/site`. `docs/site/guide.mjs` writes its pages
+  from `docs/src` and the sidebar from `SUMMARY.md`. Never edit
+  `docs/site/src/content`, which is generated and ignored by git.
+- `guide.mjs` turns the first `# Title` line into the page title, `> **Note:**`
+  and `> **Warning:**` quotes into asides, and `page.md#anchor` links into site
+  addresses. `introduction.md` is the start page.
+- `scripts/build-docs.sh` builds into `docs/site/dist`. `pnpm dev` in `docs/site`
+  shows the site and follows edits of the pages in `docs/src`. Restart it after a
+  change to `SUMMARY.md` or an image. `docs.yml` publishes every push to `main`
+  and builds every pull request.
 - Screenshots: `SELFTEST_DESKTOP_THEME=1 scripts/selftest.sh <suite>`, then copy
   from the run's `shots/`. Retina shots are 3200 x 1800. Scale to 1600 x 900
   with `sips -z 900 1600`.

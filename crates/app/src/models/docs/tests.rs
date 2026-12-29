@@ -62,7 +62,7 @@ fn page_names_are_plain_markdown_files() {
 }
 
 #[test]
-fn anchors_match_mdbook() {
+fn anchors_match_the_site() {
     assert_eq!(anchor_of("Change an option"), "change-an-option");
     assert_eq!(anchor_of("Where is this set?"), "where-is-this-set");
     assert_eq!(anchor_of("3. Import"), "3-import");

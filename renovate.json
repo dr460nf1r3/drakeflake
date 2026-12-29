@@ -19,17 +19,6 @@
   "nix": {
     "enabled": true
   },
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "The mdBook release that the docs workflow downloads.",
-      "managerFilePatterns": ["scripts/build-docs.sh"],
-      "matchStrings": ["\\nversion=(?<currentValue>\\S+)"],
-      "depNameTemplate": "rust-lang/mdBook",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.+)$"
-    }
-  ],
   "packageRules": [
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
@@ -76,6 +65,12 @@
       "groupName": "flake lock",
       "groupSlug": "flake-lock",
       "automerge": false
+    },
+    {
+      "description": "The weekly refresh of pnpm-lock.yaml would open a fifth pull request.",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "enabled": false
     },
     {
       "matchManagers": ["cargo"],

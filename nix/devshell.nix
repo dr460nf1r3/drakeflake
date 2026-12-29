@@ -53,6 +53,8 @@ let
         pkgs.cargo-nextest
         pkgs.cargo-llvm-cov
         pkgs.watchexec
+        pkgs.nodejs
+        pkgs.pnpm
         devLoop
         release
         pkgs.git-cliff

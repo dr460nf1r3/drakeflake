@@ -1,2 +1,5 @@
-book
-mdbook
+/site/.astro/
+/site/dist/
+/site/node_modules/
+/site/public/images/
+/site/src/content/

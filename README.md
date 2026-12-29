@@ -30,11 +30,11 @@ wrote yourself only when you ask for it, and shows the diff first.
 The user guide lives at
 **[dr460nf1r3.github.io/drakeflake](https://dr460nf1r3.github.io/drakeflake/)**. Good places to start:
 
-- [Installation and requirements](https://dr460nf1r3.github.io/drakeflake/installation.html)
-- [First start: the setup assistant](https://dr460nf1r3.github.io/drakeflake/setup.html)
-- [Reviewing and applying](https://dr460nf1r3.github.io/drakeflake/applying.html)
-- [Troubleshooting](https://dr460nf1r3.github.io/drakeflake/troubleshooting.html)
-- [Privacy and security](https://dr460nf1r3.github.io/drakeflake/security.html)
+- [Installation and requirements](https://dr460nf1r3.github.io/drakeflake/installation/)
+- [First start: the setup assistant](https://dr460nf1r3.github.io/drakeflake/setup/)
+- [Reviewing and applying](https://dr460nf1r3.github.io/drakeflake/applying/)
+- [Troubleshooting](https://dr460nf1r3.github.io/drakeflake/troubleshooting/)
+- [Privacy and security](https://dr460nf1r3.github.io/drakeflake/security/)
 
 Its sources are in [`docs/`](docs/src/SUMMARY.md).
 
@@ -74,14 +74,14 @@ ones of `pkexec`.
 
 To install it, add this repository as an input of your system flake and put
 `drakeflake.packages.${pkgs.stdenv.hostPlatform.system}.default` into `environment.systemPackages`. The
-[installation guide](https://dr460nf1r3.github.io/drakeflake/installation.html) has the full example. A system-wide
+[installation guide](https://dr460nf1r3.github.io/drakeflake/installation/) has the full example. A system-wide
 install also brings the polkit actions that give the password prompts a clear description.
 
 ## Found any issue?
 
 [Open an issue](https://github.com/dr460nf1r3/drakeflake/issues/new) on this repository and attach the log file
 `~/.local/state/drakeflake/drakeflake.log`. The
-[troubleshooting page](https://dr460nf1r3.github.io/drakeflake/troubleshooting.html) covers the common problems.
+[troubleshooting page](https://dr460nf1r3.github.io/drakeflake/troubleshooting/) covers the common problems.
 
 ## How to release a new version?
 
