@@ -18,6 +18,10 @@
 - `rust-tests`, `qml-tests` and `selftest` publish JUnit. `selftest` builds its
   report with `scripts/selftest-junit.sh`.
 - `coverage` runs `scripts/coverage.sh` and never fails on test failures.
+- `cache` uploads the package to the Gradient cache `dr460nf1r3` after every green
+  push to `main`. It uploads only the runtime paths that cache.nixos.org did not
+  sign, with the secret `GRADIENT_TOKEN`. Gradient does not build this flake,
+  because it stores every source and build dependency of what it builds.
 - Live tests stay out of CI.
 - `renovate.json` lets Renovate open at most four pull requests a week: GitHub
   Actions and the npm packages of `docs/site`, `Cargo.lock`, `flake.lock`, and breaking updates. The first
